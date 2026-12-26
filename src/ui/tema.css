@@ -685,7 +685,12 @@ li.posto strong + span {
 /* Il telecomando: si usa in piedi, con una mano sola. */
 
 .telecomando {
-  gap: 18px;
+  padding-top: 16px;
+  gap: 14px;
+}
+
+.telecomando > h1 {
+  font-size: 30px;
 }
 
 .telecomando .scheda {
@@ -733,7 +738,41 @@ li.posto strong + span {
   font-size: 20px;
 }
 
+/* Compatto, per lasciare in vista «Mostra i punti». */
+.in-tv ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.in-tv li {
+  display: grid;
+  grid-template-columns: 1.2em minmax(0, 1fr) auto;
+  column-gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.in-tv li > span:first-child {
+  font-weight: 700;
+  color: var(--tenue);
+}
+
+.in-tv li.giusto > :not(:first-child) {
+  font-weight: 700;
+  color: var(--verde);
+}
+
+.in-tv li:not(.giusto) strong {
+  font-weight: 500;
+  color: var(--tenue);
+}
+
 .telecomando .bottone.principale {
+  /* Se lo schermo è troppo basso si appoggia in fondo: si preme senza scorrere. */
+  position: sticky;
+  bottom: 8px;
   min-height: 88px;
   border-radius: 44px;
   font-size: 26px;

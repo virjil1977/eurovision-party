@@ -149,17 +149,28 @@ function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: 
     <section className="scheda in-tv" aria-label="In TV adesso">
       <h2>In TV adesso</h2>
       {corrente && !conclusa ? (
-        <div className="chi">
-          <Ritratto api={api} persona={corrente} lato={56} />
-          <div>
-            <strong>{nomeIntero(corrente)}{!corrente.presente && <> <DaCasa /></>}</strong>
-            <span>
-              {corrente.totale === null
-                ? 'I suoi 5 pronostici'
-                : `${corrente.totale} punti. ${commento(top5.classifica, corrente.id)}`}
-            </span>
+        <>
+          <div className="chi">
+            <Ritratto api={api} persona={corrente} lato={56} />
+            <div>
+              <strong>{nomeIntero(corrente)}{!corrente.presente && <> <DaCasa /></>}</strong>
+              <span>
+                {corrente.totale === null
+                  ? 'I suoi 5 pronostici'
+                  : `${corrente.totale} punti. ${commento(top5.classifica, corrente.id)}`}
+              </span>
+            </div>
           </div>
-        </div>
+          <ol aria-label="I suoi pronostici">
+            {corrente.pronostici.map(({ posto, paese, punti }) => (
+              <li key={posto} className={punti ? 'giusto' : undefined}>
+                <span>{posto}</span>
+                <span>{paese}</span>
+                {punti !== null && <strong>{punti ? `+${punti}` : 0}</strong>}
+              </li>
+            ))}
+          </ol>
+        </>
       ) : !top5Finito && <p>{top5 ? 'Chi apre la classifica?' : 'Il codice per entrare e le foto della festa.'}</p>}
       {top5Finito && top5 && top5.classifica.length > 0 && (
         <p>{conclusa ? 'Il podio.' : 'Dopo gli ultimi punti arriva il podio.'} {vittoria(top5.classifica)}</p>

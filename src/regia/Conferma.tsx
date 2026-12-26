@@ -6,7 +6,6 @@ interface Proprieta extends ProprietaDomanda {
   /** Il pulsante che apre la domanda. */
   testo: string
   aspetto?: string
-  disabled?: boolean
   /** L'id della nota che spiega quando premerlo. */
   descritto?: string
 }
@@ -20,7 +19,7 @@ export function Conferma({ testo, aspetto = 'bottone contorno', disabled, descri
   if (passo === 'conferma') {
     return (
       <Domanda
-        {...domanda} rinuncia={() => setPasso('tornato')}
+        {...domanda} disabled={disabled} rinuncia={() => setPasso('tornato')}
         fatto={() => {
           setPasso('tornato')
           domanda.fatto?.()
@@ -40,6 +39,8 @@ export function Conferma({ testo, aspetto = 'bottone contorno', disabled, descri
 }
 
 interface ProprietaDomanda {
+  /** Per esempio mentre un altro comando lavora: spegne anche il «Sì» di una domanda già aperta. */
+  disabled?: boolean
   /** Che cosa succede se si conferma. */
   chiede: ReactNode
   si: string
@@ -53,7 +54,7 @@ interface ProprietaDomanda {
   fatto?: () => void
 }
 
-function Domanda({ chiede, si, azione, rileggi, inDubbio, consiglio, fatto, rinuncia }: ProprietaDomanda & { rinuncia: () => void }) {
+function Domanda({ disabled, chiede, si, azione, rileggi, inDubbio, consiglio, fatto, rinuncia }: ProprietaDomanda & { rinuncia: () => void }) {
   const { occupato, errore, fai } = useAzione(rileggi)
   return (
     <div className="conferma">
@@ -61,7 +62,7 @@ function Domanda({ chiede, si, azione, rileggi, inDubbio, consiglio, fatto, rinu
       {errore && <p className="errore" role="alert">{spiega(errore)}.{consiglio?.(errore)}</p>}
       <div className="scelta">
         <button
-          type="button" className="bottone" disabled={occupato}
+          type="button" className="bottone" disabled={occupato || disabled}
           onClick={async () => {
             if (await fai(azione, inDubbio)) fatto?.()
           }}

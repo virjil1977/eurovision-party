@@ -119,6 +119,57 @@ describe('telecomando', () => {
     expect(api.stato.risultati[ED]).toHaveLength(3)
   })
 
+  describe('i pronostici di chi è in scena', () => {
+    const pronostici = () =>
+      within(screen.getByRole('list', { name: 'I suoi pronostici' })).getAllByRole('listitem')
+        .map((r) => [...r.children].map((c) => c.textContent))
+    const inScena = async (chi: string, stato: Partial<StatoFinto> = {}) => {
+      const { api } = await apriShow(stato)
+      await fai(api, 'avvia_top5')
+      await fai(api, 'scegli', chi)
+      await screen.findByRole('button', { name: 'Mostra i punti' })
+      return api
+    }
+    const DI_GINO = [['1', 'Malta'], ['2', 'Belgio'], ['3', 'Islanda'], ['4', 'Albania'], ['5', 'Cipro']]
+
+    it('scelto l’ospite sono senza punti; mostrati, ognuno ha i suoi; «Indietro» li toglie', async () => {
+      const api = await inScena('gino')
+      expect(pronostici()).toEqual(DI_GINO)
+      expect(inTv()).not.toMatch(/punti|\+/)
+      await tocca('Mostra i punti')
+      await screen.findByText('12 punti. Apre la classifica.')
+      expect(pronostici()).toEqual(DI_GINO.map((r, i) => [...r, i === 0 ? '+12' : '0']))
+      await tocca('Indietro')
+      await screen.findByRole('button', { name: 'Mostra i punti' })
+      expect(pronostici()).toEqual(DI_GINO)
+      expect(inTv()).not.toMatch(/punti|\+/)
+      expect(api.stato.show[ED]!.passi).toHaveLength(2)
+    })
+
+    it('chi li ha indovinati tutti ha i punti di ogni posto', async () => {
+      await inScena('pina')
+      await tocca('Mostra i punti')
+      await screen.findByText(/^43 punti/)
+      expect(pronostici().map((r) => r[2])).toEqual(['+12', '+10', '+8', '+7', '+6'])
+    })
+
+    it('chi non ne ha indovinato nessuno vede cinque zeri', async () => {
+      await inScena('gino', { votiAltrui: { [ED]: { gino: ['c2', 'c3', 'c4', 'c5', 'c6'] } } })
+      await tocca('Mostra i punti')
+      await screen.findByText(/^0 punti/)
+      expect(pronostici().map((r) => r[2])).toEqual(['0', '0', '0', '0', '0'])
+    })
+
+    it('vengono solo dalla vista: nessun’altra lettura', async () => {
+      const { api } = await apriShow()
+      await fai(api, 'avvia_top5')
+      const letture = (['canzoni', 'segreti', 'statoSerata'] as const).map((metodo) => vi.spyOn(api, metodo))
+      await fai(api, 'scegli', 'gino')
+      await waitFor(() => expect(pronostici()).toEqual(DI_GINO))
+      for (const lettura of letture) expect(lettura).not.toHaveBeenCalled()
+    })
+  })
+
   it('un comando che non conosce non compare', async () => {
     const vista: VistaShow = {
       versione: 4, fase: 'fermo', azioni: ['avvia_piatti', 'piatto', 'svela', 'avvia_finale', 'prossimo'], top5Finito: false, piattiFinito: false,
