@@ -19,11 +19,14 @@ interface Proprieta {
   api: Api
   edizione: MiaEdizione
   ospite: StatoOspite
+  /** Vero da quando si svelano i punti della top 5, anche a punti finiti. */
+  showIniziato: boolean
   rileggi: () => Promise<void>
 }
 
 /** Una riga dell'elenco: come va il suo voto e, a richiesta, che cosa può fare la regia. */
-export function Ospite({ api, edizione, ospite, rileggi }: Proprieta) {
+export function Ospite(proprieta: Proprieta) {
+  const { api, ospite } = proprieta
   const id = useId()
   const [aperto, setAperto] = useState(false)
   const nome = `${ospite.nome} ${ospite.cognome}`
@@ -44,19 +47,23 @@ export function Ospite({ api, edizione, ospite, rileggi }: Proprieta) {
         </button>
       </div>
       <div id={id} className="gestione" hidden={!aperto}>
-        {aperto && <Gestione {...{ api, edizione, ospite, rileggi }} />}
+        {aperto && <Gestione {...proprieta} />}
       </div>
     </li>
   )
 }
 
-function Gestione({ api, edizione, ospite, rileggi }: Proprieta) {
+const RIAPERTO = 'Voto riaperto.'
+
+function Gestione(proprieta: Proprieta) {
+  const { api, edizione, ospite, rileggi } = proprieta
   const [rinomina, setRinomina] = useState(false)
   const [esito, setEsito] = useState<string | null>(null)
   const { persona, nome } = ospite
-  if (rinomina) return <Rinomina {...{ api, edizione, ospite, rileggi }} chiudi={() => setRinomina(false)} />
+  if (rinomina) return <Rinomina {...proprieta} chiudi={() => setRinomina(false)} />
   return (
     <>
+      {ospite.top5_chiuso && edizione.stato !== 'conclusa' && <Riapri {...proprieta} fatto={() => setEsito(RIAPERTO)} />}
       <button type="button" className="bottone contorno piccolo" onClick={() => setRinomina(true)}>Rinomina</button>
       <Conferma
         testo="Azzera il PIN" si="Sì, azzera" aspetto="bottone contorno piccolo"
@@ -70,8 +77,22 @@ function Gestione({ api, edizione, ospite, rileggi }: Proprieta) {
           azione={() => api.rimuoviPartecipante(edizione.id, persona)} rileggi={rileggi}
         />
       )}
-      {esito && <p className="nota" role="status">{esito}</p>}
+      {/* Se poi l'ospite richiude, non è più vero. */}
+      {esito && !(esito === RIAPERTO && ospite.top5_chiuso) && <p className="nota" role="status">{esito}</p>}
     </>
+  )
+}
+
+/** Per chi ha chiuso il voto per errore. */
+function Riapri({ api, edizione, ospite, showIniziato, rileggi, fatto }: Proprieta & { fatto: () => void }) {
+  if (showIniziato) return <p className="nota">Lo show è iniziato: il voto non si può più riaprire.</p>
+  if (!edizione.top5_aperta) return <p className="nota">Per riaprire il suo voto, prima riapri la votazione per tutti.</p>
+  return (
+    <Conferma
+      testo="Riapri il voto" si="Sì, riapri" aspetto="bottone contorno piccolo"
+      chiede={`Vuoi riaprire il voto di ${ospite.nome}? Le sue scelte restano e potrà cambiarle finché la votazione è aperta.`}
+      azione={() => api.riapriVoto(edizione.id, ospite.persona, 'top5')} rileggi={rileggi} fatto={fatto}
+    />
   )
 }
 

@@ -15,14 +15,15 @@ async function leggi(api: Api, edizione: MiaEdizione) {
 
 export function Vota(schermata: Schermata) {
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
-  // Il database ha confermato la chiusura: vale anche se la rilettura tarda.
-  const [chiusaOra, setChiusaOra] = useState<string | null>(null)
+  // Quando il database ha confermato la chiusura: vale più di una lettura partita prima, ma non di una partita dopo,
+  // perché la regia può riaprire il voto.
+  const [chiusaAlle, setChiusaAlle] = useState(-Infinity)
   const [eraAperta, setEraAperta] = useState(false)
 
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
-  const { edizione, resto: { canzoni, vista }, salvato, archivio } = serata
+  const { edizione, resto: { canzoni, vista }, dal, salvato, archivio } = serata
   const letta = faseTop5(edizione, vista)
-  const fase = letta === 'aperta' && chiusaOra === edizione.id ? 'chiusa_da_me' : letta
+  const fase = letta === 'aperta' && dal < chiusaAlle ? 'chiusa_da_me' : letta
   if (fase === 'aperta' && !eraAperta) setEraAperta(true)
   const scelti = quanteScelte(salvato)
 
@@ -41,7 +42,7 @@ export function Vota(schermata: Schermata) {
               canzoni={canzoni} voto={voto} archivio={archivio} errore={errore}
               chiudi={() => schermata.api.chiudiVoto(edizione.id, 'top5')}
               chiusa={() => {
-                setChiusaOra(edizione.id)
+                setChiusaAlle(performance.now())
                 void rileggi()
               }}
               rileggi={() => void rileggi()}

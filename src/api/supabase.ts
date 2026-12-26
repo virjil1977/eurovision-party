@@ -245,6 +245,8 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     eliminaProva: (edizione) => chiamaECancella('elimina_prova', { p_edizione: edizione }),
     impostaVotazione: (edizione, gioco, aperta) =>
       chiama('imposta_votazione', { p_edizione: edizione, p_gioco: gioco, p_aperta: aperta }),
+    riapriVoto: (edizione, persona, gioco) =>
+      chiama('riapri_voto', { p_edizione: edizione, p_persona: persona, p_gioco: gioco }),
     escludiGioco: (edizione, gioco, escluso) =>
       chiama('escludi_gioco', { p_edizione: edizione, p_gioco: gioco, p_escluso: escluso }),
     impostaCanzoni: (edizione, righe) => chiama('imposta_canzoni', { p_edizione: edizione, p_righe: righe }),

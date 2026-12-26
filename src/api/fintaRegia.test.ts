@@ -73,6 +73,27 @@ describe('come il database', () => {
     await rifiuta(regia.impostaRisultato(ED, ['a', 'b', 'c', 'd', 'e']), 'show_iniziato')
   })
 
+  it('riapre il voto di un ospite solo a votazione aperta e prima dello show', async () => {
+    const chiuse = () => regia.stato.partecipazioni.map((p) => p.top5_chiuso)
+    const { ospite, regia } = crea({
+      edizioni: [edizioneFinta({ top5_aperta: true })],
+      partecipazioni: [parte('pina', { top5_chiuso: true }), parte('gino', { top5_chiuso: true })],
+    })
+    await rifiuta(regia.riapriVoto(ED, 'nessuno', 'top5'), 'dati_non_validi')
+    await rifiuta(regia.riapriVoto(ED, 'pina', 'piatti'), 'votazione_chiusa')
+    await regia.riapriVoto(ED, 'pina', 'top5')
+    await regia.riapriVoto(ED, 'pina', 'top5')
+    expect(chiuse()).toEqual([false, true])
+    const [e] = ospite.stato.edizioni
+    e!.top5_aperta = false
+    await rifiuta(regia.riapriVoto(ED, 'gino', 'top5'), 'votazione_chiusa')
+    e!.in_rivelazione = 'top5'
+    await rifiuta(regia.riapriVoto(ED, 'gino', 'top5'), 'show_iniziato')
+    e!.stato = 'conclusa'
+    await rifiuta(regia.riapriVoto(ED, 'gino', 'top5'), 'edizione_conclusa')
+    expect(chiuse()).toEqual([false, true])
+  })
+
   it('azzera il PIN, rinomina e rimuove', async () => {
     const { ospite, regia } = crea({ io: 'pina' })
     await rifiuta(regia.rinominaPersona('pina', 'GINO', 'finta'), 'nome_gia_presente')

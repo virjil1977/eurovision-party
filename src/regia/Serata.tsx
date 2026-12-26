@@ -8,8 +8,11 @@ import { CANZONI_MINIME, spiega } from './testi'
 import { useDati } from './useDati'
 
 async function leggi(api: Api, edizione: string) {
-  const [ospiti, canzoni] = await Promise.all([api.statoSerata(edizione), api.canzoni(edizione)])
-  return { ospiti, canzoni: canzoni.length }
+  const [ospiti, canzoni, vista] = await Promise.all([
+    api.statoSerata(edizione), api.canzoni(edizione), api.showVista(edizione),
+  ])
+  // Anche a punti già svelati: da lì in poi il voto non si riapre.
+  return { ospiti, canzoni: canzoni.length, showIniziato: vista.fase === 'top5' || vista.top5Finito }
 }
 
 // La diretta non segue i voti: i conteggi si rileggono a intervalli.
@@ -20,7 +23,7 @@ export function Serata(schermata: Schermata) {
   const { api, edizione } = schermata
   const { dati, errore, rileggi } = useDati(schermata, leggi, OGNI)
   if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
-  const { ospiti, canzoni } = dati
+  const { ospiti, canzoni, showIniziato } = dati
   return (
     <main className="colonna">
       <h1>Serata</h1>
@@ -35,7 +38,11 @@ export function Serata(schermata: Schermata) {
           <p>{ospiti.length ? conteggio(ospiti) : 'Non è ancora entrato nessuno.'}</p>
           {ospiti.length > 0 && (
             <ul className="ospiti">
-              {ospiti.map((o) => <Ospite key={o.persona} api={api} edizione={edizione} ospite={o} rileggi={rileggi} />)}
+              {ospiti.map((o) => (
+                <Ospite
+                  key={o.persona} api={api} edizione={edizione} ospite={o} showIniziato={showIniziato} rileggi={rileggi}
+                />
+              ))}
             </ul>
           )}
         </section>

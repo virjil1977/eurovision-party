@@ -124,6 +124,14 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       e[gioco === 'top5' ? 'top5_aperta' : 'piatti_aperta'] = aperta
       avvisa()
     },
+    async riapriVoto(ed, chi, gioco) {
+      const e = daCambiare(ed)
+      if (gioco === 'top5' && top5Iniziata(ed)) no('show_iniziato')
+      if (!(gioco === 'top5' ? e.top5_aperta : e.piatti_aperta)) no('votazione_chiusa')
+      const sua = partecipanti(ed).find((p) => p.persona === chi) ?? no('dati_non_validi')
+      sua[gioco === 'top5' ? 'top5_chiuso' : 'piatti_chiuso'] = false
+      avvisa()
+    },
     async impostaCanzoni(ed, righe) {
       daCambiare(ed)
       const tolte = (stato.canzoni[ed] ?? []).filter((c) => !righe.some((r) => r.id === c.id)).map((c) => c.id)

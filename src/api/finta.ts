@@ -254,6 +254,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     eliminaPersona: nonSimulato('eliminaPersona'),
     eliminaProva: nonSimulato('eliminaProva'),
     impostaVotazione: nonSimulato('impostaVotazione'),
+    riapriVoto: nonSimulato('riapriVoto'),
     escludiGioco: nonSimulato('escludiGioco'),
     impostaCanzoni: nonSimulato('impostaCanzoni'),
     impostaRisultato: nonSimulato('impostaRisultato'),

@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StatoFinto } from '../api/finta'
 import { scenario } from '../api/scenari'
-import type { Edizione } from '../api/tipi'
+import type { AzioneShow, Edizione } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
 import { Sito } from '../Sito'
 import { apri, avvisi, bottone, ED, parte, persona, premi, premiPronto, rispostaPersa, scrivi, senzaEdizioni, titolo } from './banco'
@@ -111,6 +111,102 @@ describe('ospiti', () => {
     gestisci('Lia')
     expect(within(riga('Lia')).queryByRole('button', { name: 'Togli dalla serata' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Apri la votazione' })).toBeNull()
+  })
+})
+
+describe('riaprire il voto di chi l’ha chiuso', () => {
+  const RIAPRI = 'Riapri il voto'
+  const PRIMA_TUTTI = 'Per riaprire il suo voto, prima riapri la votazione per tutti.'
+  const TROPPO_TARDI = 'Lo show è iniziato: il voto non si può più riaprire.'
+  const dentro = (nome: string) => within(riga(nome))
+
+  it('chiede conferma, poi lo dice e lo stato cambia; le scelte restano', async () => {
+    const { api } = await apriSerata()
+    gestisci('Pina')
+    premi(RIAPRI)
+    expect(avvisi()).toEqual([
+      'Vuoi riaprire il voto di Pina? Le sue scelte restano e potrà cambiarle finché la votazione è aperta.',
+    ])
+    expect(api.stato.partecipazioni[0]!.top5_chiuso).toBe(true)
+    premi('Sì, riapri')
+    await dentro('Pina').findByText('Voto riaperto.')
+    dentro('Pina').getByText('Presente, voto completo')
+    expect(dentro('Pina').queryByRole('button', { name: RIAPRI })).toBeNull()
+    expect(api.stato.votiAltrui[ED]!.pina).toEqual(TUTTI)
+  })
+
+  it('se poi l’ospite richiude, «Voto riaperto.» sparisce e si può riaprire di nuovo', async () => {
+    const { api } = await apriSerata()
+    gestisci('Pina')
+    premi(RIAPRI)
+    premi('Sì, riapri')
+    await screen.findByText('Voto riaperto.')
+    api.stato.partecipazioni[0]!.top5_chiuso = true
+    await act(async () => api.avvisa())
+    await screen.findByRole('button', { name: RIAPRI })
+    expect(screen.queryByText('Voto riaperto.')).toBeNull()
+  })
+
+  it('a chi non ha chiuso non si propone nulla', async () => {
+    await apriSerata()
+    gestisci('Gino')
+    dentro('Gino').getByRole('button', { name: 'Azzera il PIN' })
+    expect(riga('Gino').textContent).not.toMatch(/riapri/i)
+  })
+
+  it('a votazione chiusa per tutti dice che cosa fare prima', async () => {
+    await apriSerata({})
+    gestisci('Pina')
+    dentro('Pina').getByText(PRIMA_TUTTI)
+    expect(screen.queryByRole('button', { name: RIAPRI })).toBeNull()
+    gestisci('Gino')
+    expect(riga('Gino').textContent).not.toContain(PRIMA_TUTTI)
+  })
+
+  it('a show avviato, e anche finito, dice che non si può più', async () => {
+    const { api } = await apriSerata({}, { ...ospiti, ufficiali: { [ED]: TUTTI } })
+    gestisci('Pina')
+    const passo = async (azione: AzioneShow, chi?: string) =>
+      act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)))
+    await passo('avvia_top5')
+    await dentro('Pina').findByText(TROPPO_TARDI)
+    expect(riga('Pina').textContent).not.toContain(PRIMA_TUTTI)
+    for (const chi of ['pina', 'gino']) {
+      await passo('scegli', chi)
+      await passo('mostra')
+    }
+    expect(api.stato.edizioni[0]!.in_rivelazione).toBeNull()
+    dentro('Pina').getByText(TROPPO_TARDI)
+    expect(screen.queryByRole('button', { name: RIAPRI })).toBeNull()
+  })
+
+  it('a serata conclusa non se ne parla', async () => {
+    await apriSerata({ stato: 'conclusa', top5_aperta: true })
+    gestisci('Pina')
+    dentro('Pina').getByRole('button', { name: 'Azzera il PIN' })
+    expect(riga('Pina').textContent).not.toMatch(/riapri/i)
+  })
+
+  it('se intanto la votazione si è chiusa, la domanda lascia il posto alla spiegazione', async () => {
+    const { api } = await apriSerata()
+    gestisci('Pina')
+    premi(RIAPRI)
+    // Qui l'avviso della diretta non è ancora arrivato.
+    api.stato.edizioni[0]!.top5_aperta = false
+    premi('Sì, riapri')
+    await screen.findByText(PRIMA_TUTTI)
+    expect(api.stato.partecipazioni[0]!.top5_chiuso).toBe(true)
+  })
+
+  it('senza rete lo dice, e si può ritentare', async () => {
+    const { api } = await apriSerata()
+    vi.spyOn(api, 'riapriVoto').mockRejectedValueOnce(new ErroreApi('rete'))
+    gestisci('Pina')
+    premi(RIAPRI)
+    premi('Sì, riapri')
+    await screen.findByText('Manca il collegamento. Controlla la rete e riprova.')
+    premi('Sì, riapri')
+    await screen.findByText('Voto riaperto.')
   })
 })
 

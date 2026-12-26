@@ -13,10 +13,11 @@ const NIENTE = () => () => {}
 export function useSerata<T>({ api, voti, fuori }: Schermata, altro: (api: Api, edizione: MiaEdizione) => Promise<T | null>) {
   const { dati, errore, rileggi } = useLettura(
     useCallback(async () => {
+      const dal = performance.now()
       const mie = await api.mieEdizioni()
       const edizione = mie.find((e) => e.stato === 'in_corso') ?? mie[0]
       const resto = edizione ? await altro(api, edizione) : null
-      return { serata: edizione && resto !== null ? { edizione, resto } : null }
+      return { serata: edizione && resto !== null ? { edizione, resto, dal } : null }
     }, [api, altro]),
   )
 
@@ -46,7 +47,7 @@ export function useSerata<T>({ api, voti, fuori }: Schermata, altro: (api: Api, 
   }, [tolto, fuori])
 
   return {
-    /** null finché manca qualcosa da mostrare. */
+    /** null finché manca qualcosa da mostrare. `dal`: quando è partita la lettura, sull'orologio di performance.now(). */
     serata: serata && archivio && voto.salvato && { ...serata, archivio, salvato: voto.salvato },
     voto,
     /** Di una scelta non salvata parla invece AvvisoVoto: si ritenta da sola, e chi guarda non deve fare nulla. */

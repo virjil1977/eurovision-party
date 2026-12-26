@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { apiFinta, edizioneFinta, type ApiFinta, type StatoFinto } from '../api/finta'
+import { regiaFinta } from '../api/fintaRegia'
 import type { Edizione, VistaShow } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
 
@@ -382,6 +383,60 @@ describe('chiudi la votazione', () => {
     fireEvent.click(await conferma())
     await attese[0]!.cade(true)
     await screen.findByText(/^La tua votazione è chiusa/)
+  })
+})
+
+describe('la regia riapre il voto', () => {
+  const riapre = (api: ApiFinta) => act(async () => regiaFinta(api).riapriVoto(ED, 'pina', 'top5'))
+  const chiudi = async () => {
+    fireEvent.click(bottone('Chiudi la votazione'))
+    fireEvent.click(await conferma())
+  }
+  const CHIUSA = 'La tua votazione è chiusa. Ora aspetta la rivelazione dei punti.'
+
+  it.each([['chiuso prima', chiusaDaMe], ['chiuso su questa pagina', {}]])(
+    '%s: senza ricaricare torna modificabile con le sue scelte, e si può richiudere',
+    async (_caso, stato) => {
+      const { api } = await apri({ ...conVoto(PIENO), regiaDentro: true, ...stato })
+      if (!('partecipazioni' in stato)) await chiudi()
+      await screen.findByText(CHIUSA)
+      await riapre(api)
+      await waitFor(() => expect(scelte()).toEqual(PIENO))
+      expect(posto(5).disabled).toBe(false)
+      scegli(5, 'c6')
+      await waitFor(() => expect(accanto(5)).toBe('Salvato'))
+      await chiudi()
+      await screen.findByText(CHIUSA)
+      expect(api.stato.voti[ED]).toEqual(['c1', 'c2', 'c3', 'c4', 'c6'])
+      expect(api.stato.partecipazioni[0]!.top5_chiuso).toBe(true)
+    },
+  )
+
+  it('anche se dopo la chiusura il telefono non è più riuscito a rileggere', async () => {
+    const { api } = await apri({ ...conVoto(PIENO), regiaDentro: true })
+    const mie = vi.spyOn(api, 'mieEdizioni').mockRejectedValue(new ErroreApi('rete'))
+    await chiudi()
+    await screen.findByText(CHIUSA)
+    await riapre(api)
+    screen.getByText(CHIUSA)
+    mie.mockRestore()
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(scelte()).toEqual(PIENO))
+  })
+
+  it('una lettura partita prima della chiusura non fa credere che sia riaperto', async () => {
+    const { api } = await apri(conVoto(PIENO))
+    let arriva = () => {}
+    const vecchia = await api.mieEdizioni()
+    vi.spyOn(api, 'mieEdizioni')
+      .mockImplementationOnce(() => new Promise((si) => (arriva = () => si(vecchia))))
+      .mockRejectedValue(new ErroreApi('rete'))
+    await act(async () => api.avvisa())
+    api.avvisa = () => {}
+    await chiudi()
+    await screen.findByText(CHIUSA)
+    await act(async () => arriva())
+    screen.getByText(CHIUSA)
   })
 })
 

@@ -239,6 +239,8 @@ export interface Api {
   eliminaPersona(persona: string): Promise<void>
   eliminaProva(edizione: string): Promise<void>
   impostaVotazione(edizione: string, gioco: Gioco, aperta: boolean): Promise<void>
+  /** Le scelte restano. Se il voto è già aperto non cambia nulla. */
+  riapriVoto(edizione: string, persona: string, gioco: Gioco): Promise<void>
   escludiGioco(edizione: string, gioco: Gioco, escluso: boolean): Promise<void>
   impostaCanzoni(edizione: string, righe: RigaCanzone[]): Promise<void>
   impostaRisultato(edizione: string, canzoni: string[]): Promise<void>
