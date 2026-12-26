@@ -389,7 +389,8 @@ end $$;
 
 -- Funzioni già definite, con i controlli dello show ----------------------
 
--- Dal finale in poi i presenti restano quelli.
+-- Dal finale in poi chi era già entrato da casa non diventa più presente. Chi entra per la prima volta
+-- con il codice della festa è comunque presente: lo decide entra().
 create or replace function private.presenza_modificabile(p_edizione uuid) returns boolean
 language sql stable set search_path = '' as $$
   select exists (select 1 from public.edizioni where id = p_edizione and stato = 'in_corso')
@@ -426,7 +427,8 @@ begin
    where id = p_edizione;
 end $$;
 
--- In entrambi i versi la votazione del gioco resta chiusa: si riapre a mano. Se il gioco è già così, nessun effetto.
+-- In entrambi i versi la votazione del gioco resta chiusa: si riapre a mano. Se il gioco è già così, nessun
+-- effetto; ma da avvia_finale in poi risponde show_iniziato anche in quel caso.
 create or replace function public.escludi_gioco(p_edizione uuid, p_gioco text, p_escluso boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
