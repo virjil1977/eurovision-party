@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Api } from './api/tipi'
 import { Ingresso } from './ospite/Ingresso'
+import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
 import { SEZIONI } from './ospite/sezioni'
 import { sostituisci, usePercorso } from './percorso'
@@ -20,9 +21,11 @@ export function App({ api }: { api: Api }) {
       return { io, mie: io ? await api.mieEdizioni() : [] }
     }, [api, giro]),
   )
+  // Dopo «Esci» si torna subito all'ingresso, senza aspettare nessuna risposta.
+  const [uscito, setUscito] = useState(false)
   const daCapo = useCallback(() => setGiro((g) => g + 1), [])
 
-  const io = accesso?.io ?? null
+  const io = uscito ? null : accesso?.io ?? null
   const invitoInutile = accesso !== null && io !== null && codice !== null && giaUsato(codice, accesso.mie)
   useEffect(() => {
     if (invitoInutile) sostituisci('')
@@ -38,6 +41,7 @@ export function App({ api }: { api: Api }) {
           entrato={(usato, edizione) => {
             ricordaInvito(usato, edizione)
             sostituisci('')
+            setUscito(false)
             daCapo()
           }}
           rimanda={() => sostituisci('')}
@@ -51,10 +55,11 @@ export function App({ api }: { api: Api }) {
     <Pagina>
       <Testata
         voci={SEZIONI} attuale={id}
-        esci={async () => {
-          await api.esci()
+        esci={() => {
           dimenticaInvito()
-          daCapo()
+          setUscito(true)
+          // L'Api promette di riuscire sempre: un errore qui è un difetto, e codiceDi lo annota.
+          api.esci().catch(codiceDi)
         }}
       />
       <Schermata key={giro} api={api} fuori={daCapo} />

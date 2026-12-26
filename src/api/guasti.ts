@@ -8,8 +8,9 @@ const IN_PAUSA = 540
 
 /** Gli errori delle parti di supabase-js (dati, accessi, file) hanno forme diverse: qui diventano un codice. */
 export async function traduci(errore: unknown, stato: number | undefined, diagnosi: Diagnosi): Promise<ErroreApi> {
-  const e = (errore ?? {}) as { message?: string; code?: string; status?: number }
-  const s = stato ?? e.status
+  const e = (errore ?? {}) as { message?: string; code?: string; status?: number; statusCode?: string }
+  // Lo spazio dei file risponde 400 anche a un rifiuto: il motivo vero è in statusCode, se è un numero.
+  const s = stato ?? (Number(e.statusCode) || e.status)
   // `raise exception 'codice'` nelle funzioni del database.
   if (e.code === 'P0001' && e.message) return new ErroreApi(e.message)
   if (!s) return new ErroreApi((await diagnosi()) ?? 'rete')
@@ -29,6 +30,15 @@ export async function diagnosi(url: string, chiave: string): ReturnType<Diagnosi
   if (archivio) return archivio.status === IN_PAUSA ? 'archivio_in_pausa' : null
   const sito = await prova(location.href, { method: 'HEAD', cache: 'no-store' })
   return sito ? 'archivio_in_pausa' : 'rete'
+}
+
+/** Le richieste cadute insieme condividono la stessa diagnosi. */
+export function unaAllaVolta(diagnosi: Diagnosi): Diagnosi {
+  let inCorso: ReturnType<Diagnosi> | null = null
+  return () =>
+    (inCorso ??= diagnosi().finally(() => {
+      inCorso = null
+    }))
 }
 
 function prova(indirizzo: string, opzioni: RequestInit): Promise<Response | null> {

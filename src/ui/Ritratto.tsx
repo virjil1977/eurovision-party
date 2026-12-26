@@ -8,9 +8,27 @@ interface Proprieta {
   lato: number
 }
 
-/** La foto profilo o, se manca o non arriva, il simbolo. Decorativo: il nome va sempre scritto accanto. */
-export function Ritratto({ api, persona: { nome, cognome, foto }, lato }: Proprieta) {
+/**
+ * La foto profilo o, se manca o non arriva, il simbolo. Decorativo: il nome va sempre scritto accanto.
+ * Il collegamento si richiede a ogni rilettura (`persona` nuova), quando torna la rete e quando la pagina torna
+ * in primo piano: così si riprova dopo un errore e si rinnova prima che scada. Finché vale, l'Api ridà lo stesso.
+ */
+export function Ritratto({ api, persona, lato }: Proprieta) {
+  const { nome, cognome, foto } = persona
+  const [giro, setGiro] = useState(0)
   const [pronta, setPronta] = useState<{ foto: string; indirizzo: string } | null>(null)
+
+  useEffect(() => {
+    const riprova = () => {
+      if (document.visibilityState !== 'hidden') setGiro((g) => g + 1)
+    }
+    window.addEventListener('online', riprova)
+    document.addEventListener('visibilitychange', riprova)
+    return () => {
+      window.removeEventListener('online', riprova)
+      document.removeEventListener('visibilitychange', riprova)
+    }
+  }, [])
 
   useEffect(() => {
     if (!foto) return
@@ -22,7 +40,7 @@ export function Ritratto({ api, persona: { nome, cognome, foto }, lato }: Propri
     return () => {
       attuale = false
     }
-  }, [api, foto])
+  }, [api, persona, foto, giro])
 
   if (!foto || pronta?.foto !== foto) return <Simbolo nome={`${nome} ${cognome}`} lato={lato} />
   return (

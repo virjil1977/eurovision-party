@@ -1,7 +1,7 @@
 import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
-import { ErroreApi } from '../lib/errori'
+import { codiceDi, ErroreApi } from '../lib/errori'
 import { segui } from './diretta'
-import { traduci, type Diagnosi } from './guasti'
+import { traduci, unaAllaVolta, type Diagnosi } from './guasti'
 import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Risultato, Spazio } from './tipi'
 
 export type Ruolo = 'ospite' | 'regia'
@@ -23,7 +23,10 @@ const EDIZIONE =
 const VALE = 60 * 60
 const RIUSA = 50 * 60 * 1000
 
-export function creaApi(sb: SupabaseClient, ruolo: Ruolo, diagnosi: Diagnosi): Api {
+export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi): Api {
+  const diagnosi = unaAllaVolta(cercaGuasto)
+  /** Finisce quando l'ultima uscita ha tolto l'accesso dal telefono. */
+  let uscita: Promise<void> = Promise.resolve()
   const collegamenti = new Map<string, { indirizzo: string; scade: number }>()
 
   async function dati<T>(richiesta: PromiseLike<Risposta>): Promise<T> {
@@ -60,6 +63,19 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, diagnosi: Diagnosi): A
     }
   }
 
+  // A foto chiuse è già lo spazio a rifiutare, prima di registra_foto(), e non dice perché.
+  async function caricaInGalleria(edizione: string, percorso: string, immagine: Blob): Promise<void> {
+    try {
+      await carica('foto', percorso, immagine)
+    } catch (errore) {
+      if (codiceDi(errore) !== 'non_autorizzato') throw errore
+      const serata = await dati<{ foto_aperte: boolean } | null>(
+        sb.from('edizioni').select('foto_aperte').eq('id', edizione).maybeSingle(),
+      )
+      throw serata?.foto_aperte === false ? new ErroreApi('foto_chiuse') : errore
+    }
+  }
+
   async function mioId(): Promise<string> {
     const io = await api.mioProfilo()
     if (!io) throw new ErroreApi('non_autorizzato')
@@ -70,24 +86,36 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, diagnosi: Diagnosi): A
     async entra(codice, nome, cognome, pin) {
       const parametri = { p_codice: codice, p_nome: nome, p_cognome: cognome, p_pin: pin ?? null }
       const accedi = () => dati(sb.auth.signInAnonymously())
+      await uscita
       if (!(await haAccesso())) await accedi()
       let risposta: Risposta = await sb.rpc('entra', parametri)
       // Chiave esterna mancante: l'accesso di questo telefono è stato cancellato dal progetto.
       if ((risposta.error as { code?: string } | null)?.code === '23503') {
-        await sb.auth.signOut({ scope: 'local' })
+        await api.esci()
         await accedi()
         risposta = await sb.rpc('entra', parametri)
       }
       return dati(Promise.resolve(risposta))
     },
-    async esci() {
+    esci() {
       collegamenti.clear()
-      // Toglie subito l'accesso dal telefono; se il server non lo sa, non cambia nulla per chi esce.
-      await sb.auth.signOut({ scope: 'local' })
+      uscita = new Promise((fatto) => {
+        // SIGNED_OUT arriva appena l'accesso è tolto dal telefono: la revoca sul server prosegue da sola e,
+        // se non riesce, per chi esce non cambia nulla.
+        const { data } = sb.auth.onAuthStateChange((evento) => {
+          if (evento === 'SIGNED_OUT') fatto()
+        })
+        void sb.auth.signOut({ scope: 'local' }).catch(() => null).finally(() => {
+          data.subscription.unsubscribe()
+          fatto()
+        })
+      })
+      return uscita
     },
 
     async mioProfilo() {
-      if (!(await haAccesso())) return null
+      // La regia legge le partecipazioni di tutti: nessuna è la sua.
+      if (ruolo === 'regia' || !(await haAccesso())) return null
       // Un ospite legge solo le proprie partecipazioni: quindi la persona è lui.
       const mia = await dati<{ persone: Persona } | null>(
         sb.from('partecipazioni').select('persone(id, nome, cognome, foto)').limit(1).maybeSingle(),
@@ -152,8 +180,8 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, diagnosi: Diagnosi): A
     chiudiVoto: (edizione, gioco) => chiama('chiudi_voto', { p_edizione: edizione, p_gioco: gioco }),
     async caricaFoto(edizione, file, immagine, miniatura) {
       const percorso = `${edizione}/${await mioId()}/${file}`
-      await carica('foto', `${percorso}.jpg`, immagine)
-      await carica('foto', `${percorso}_m.jpg`, miniatura)
+      await caricaInGalleria(edizione, `${percorso}.jpg`, immagine)
+      await caricaInGalleria(edizione, `${percorso}_m.jpg`, miniatura)
       return api.registraFoto(edizione, `${percorso}.jpg`, `${percorso}_m.jpg`)
     },
     registraFoto: (edizione, percorso, miniatura) =>

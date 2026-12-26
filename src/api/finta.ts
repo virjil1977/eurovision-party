@@ -182,6 +182,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     },
     async caricaFoto(ed, file, immagine, miniatura) {
       const percorso = `${ed}/${io().id}/${file}`
+      if (!edizione(ed).foto_aperte) throw new ErroreApi('foto_chiuse')
       conserva(`${percorso}.jpg`, immagine)
       conserva(`${percorso}_m.jpg`, miniatura)
       return this.registraFoto(ed, `${percorso}.jpg`, `${percorso}_m.jpg`)

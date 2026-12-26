@@ -12,7 +12,10 @@ beforeEach(() => {
   localStorage.clear()
   history.replaceState(null, '', '/')
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 const apri = (stato: Partial<StatoFinto> = {}, indirizzo = '') => {
   if (indirizzo) location.hash = indirizzo
@@ -73,7 +76,7 @@ describe('ingresso', () => {
     expect(campo('Codice della festa').value).toBe('VECCHIO')
   })
 
-  it('non chiama la regia per campi vuoti', async () => {
+  it('con i campi vuoti dice che cosa manca e non manda nulla', async () => {
     const { api } = apri()
     await ingresso()
     premi('Entra')
@@ -180,6 +183,26 @@ describe('accesso già valido', () => {
     unmount()
     render(<App api={api} />)
     await ingresso()
+  })
+
+  it.each([
+    ['non risponde', () => new Promise<void>(() => {})],
+    ['dà errore', () => Promise.reject(new Error('guasto'))],
+  ])("«Esci» porta subito all'ingresso anche se il server %s", async (_caso, esci) => {
+    localStorage.setItem('ep-invito', JSON.stringify({ codice: 'FESTA234', edizione: 'ed-2027' }))
+    const { api } = apri(dentro)
+    vi.spyOn(api, 'esci').mockImplementation(esci)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await profilo()
+    premi('Esci')
+    screen.getByRole('heading', { name: 'Entra alla festa' })
+    expect(localStorage).toHaveLength(0)
+    // E si può rientrare.
+    scrivi('Codice della festa', 'FESTA234')
+    await presenta()
+    scrivi('PIN', (await screen.findByLabelText('PIN')) ? '1234' : '')
+    premi('Entra')
+    await profilo()
   })
 
   it('da casa, con il codice del QR chiede solo il PIN e diventa presente', async () => {

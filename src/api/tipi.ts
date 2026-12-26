@@ -173,11 +173,11 @@ export interface Api {
   // Ingresso
   /** Crea l'accesso anonimo se manca. Ripeterla con gli stessi dati dopo una risposta persa è sicuro. */
   entra(codice: string, nome: string, cognome: string, pin?: string): Promise<Ingresso>
-  /** Riesce sempre su questo telefono, anche senza rete. */
+  /** Riesce sempre su questo telefono, anche senza rete, e non aspetta la revoca sul server. */
   esci(): Promise<void>
 
   // Letture
-  /** null se questo telefono non è collegato a nessuno: serve l'ingresso. */
+  /** null se questo telefono non è collegato a nessuno (serve l'ingresso) e, sempre, per la regia. */
   mioProfilo(): Promise<Persona | null>
   /** Dalla più recente. Per la regia, tutte. */
   mieEdizioni(): Promise<MiaEdizione[]>

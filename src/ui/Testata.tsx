@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Logo } from './Simbolo'
 
 export interface Voce {
@@ -7,8 +6,7 @@ export interface Voce {
 }
 
 /** Marchio, sezioni ed «Esci», comuni a tutte le schermate di chi è entrato. */
-export function Testata({ voci, attuale, esci }: { voci: Voce[]; attuale: string; esci: () => Promise<void> }) {
-  const [uscendo, setUscendo] = useState(false)
+export function Testata({ voci, attuale, esci }: { voci: Voce[]; attuale: string; esci: () => void }) {
   return (
     <header className="testata">
       <div className="marchio"><Logo lato={36} /><span>Eurovision Party</span></div>
@@ -18,15 +16,7 @@ export function Testata({ voci, attuale, esci }: { voci: Voce[]; attuale: string
         ))}
       </nav>
       <div className="uscita">
-        <button
-          type="button" className="bottone bianco piccolo" disabled={uscendo}
-          onClick={() => {
-            setUscendo(true)
-            void esci()
-          }}
-        >
-          Esci
-        </button>
+        <button type="button" className="bottone bianco piccolo" onClick={esci}>Esci</button>
       </div>
     </header>
   )
