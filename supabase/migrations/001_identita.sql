@@ -167,6 +167,7 @@ begin
 
     -- Un tentativo alla volta per persona: senza blocco, molte richieste insieme
     -- leggerebbero lo stesso conteggio e supererebbero i cinque errori.
+    -- Non togliere «for update»: PGlite ha un solo collegamento e nessun test se ne accorgerebbe.
     select id into v_persona from public.persone where chiave = v_chiave for update;
     select * into v_pin from private.persone_pin where persona = v_persona;
 
@@ -174,7 +175,8 @@ begin
       select 1 from public.partecipazioni where edizione = v_edizione.id and persona = v_persona
     ) then
       v_esito := 'serata_chiusa';
-    elsif v_pin.persona is null and p_pin is null then
+    elsif v_pin.persona is null and (p_pin is null or v_persona is null) then
+      -- v_persona manca se la regia ha rinominato la persona in questo istante.
       v_esito := 'pin_da_creare';
     elsif v_pin.persona is null then
       insert into private.persone_pin (persona, impronta)
@@ -287,6 +289,7 @@ begin
   perform private.esigi_host();
   perform private.edizione_da_cambiare(p_edizione);
   delete from public.partecipazioni where edizione = p_edizione and persona = p_persona;
+  if not found then raise exception 'dati_non_validi'; end if;
 end $$;
 
 create function public.imposta_votazione(p_edizione uuid, p_gioco text, p_aperta boolean) returns void

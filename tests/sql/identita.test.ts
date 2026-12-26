@@ -221,6 +221,20 @@ describe('ingresso', () => {
     })
   })
 
+  it('nome sparito per una rinomina contemporanea: pin_da_creare, senza errori', async () => {
+    await db.prova(async () => {
+      const { cod } = await edizione(2027)
+      // Un solo collegamento non permette due richieste insieme: qui l'inserimento non lascia la riga.
+      await db.admin("create function pg_temp.salta() returns trigger language plpgsql as 'begin return null; end'")
+      await db.admin('create trigger salta before insert on persone for each row execute function pg_temp.salta()')
+      expect(await entra(T1, cod, 'Nicolò', 'Rossi', '1234')).toEqual({
+        esito: 'pin_da_creare',
+        persona: null,
+        edizione: null,
+      })
+    })
+  })
+
   it('il PIN è conservato solo come impronta', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
@@ -350,8 +364,7 @@ describe('accessi', () => {
     expect(funzioni.filter((f) => f.ospite && !f.definer)).toEqual([])
     // Le sole interne eseguibili sono quelle chiamate dalle policy.
     const interne = funzioni.filter((f) => f.schema === 'private' && f.ospite).map((f) => f.nome)
-    expect(interne).toEqual(expect.arrayContaining(['sono_host', 'mia_persona', 'partecipo']))
-    expect(interne).not.toContain('genera_codice')
+    expect(interne.sort()).toEqual(['mia_persona', 'partecipo', 'sono_host', 'stessa_edizione'])
     await expect(leggi(T1, 'select private.sono_host()')).rejects.toThrow('permission denied')
   })
 })
@@ -460,10 +473,12 @@ describe('regia', () => {
     })
   })
 
-  it('rimuovi_partecipante rifiuta le edizioni concluse o inesistenti', async () => {
+  it('rimuovi_partecipante rifiuta le edizioni concluse o inesistenti e chi non c’è', async () => {
     await db.prova(async () => {
       const { id, cod } = await edizione(2027)
       const { persona } = await entra(T1, cod, 'Nicolò', 'Rossi', '1234')
+      const altra = await edizione(2028, 'preparazione')
+      await expect(chiama(REGIA, 'rimuovi_partecipante', altra.id, persona)).rejects.toThrow('dati_non_validi')
       await expect(chiama(REGIA, 'rimuovi_partecipante', uid(99), persona)).rejects.toThrow('dati_non_validi')
       await concludi(id)
       await expect(chiama(REGIA, 'rimuovi_partecipante', id, persona)).rejects.toThrow('edizione_conclusa')
