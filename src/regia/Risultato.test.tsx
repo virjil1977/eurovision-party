@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StatoFinto } from '../api/finta'
 import type { Edizione } from '../api/tipi'
-import { apri, avvisi, bottone, campo, ED, premi, scrivi, titolo } from './banco'
+import { apri, avvisi, bottone, campo, ED, premi, rispostaPersa, scrivi, titolo, vai } from './banco'
 
 afterEach(() => {
   cleanup()
@@ -67,5 +67,33 @@ describe('risultato della finale', () => {
     await apriRisultato({ canzoni: {} })
     screen.getByText(/Prima servono almeno 5 canzoni/)
     expect(screen.queryByRole('button', { name: 'Salva il risultato' })).toBeNull()
+  })
+})
+
+describe('bozza e risposte perse', () => {
+  it('le scelte non salvate restano cambiando sezione; una canzone sparita si libera', async () => {
+    const { api } = await apriRisultato()
+    scegli(1, 'c6')
+    scegli(2, 'c1')
+    vai('serata')
+    await titolo('Serata')
+    api.stato.canzoni[ED] = api.stato.canzoni[ED]!.filter((c) => c.id !== 'c6')
+    vai('risultato')
+    await titolo('Risultato della finale')
+    expect(scelte()).toEqual(['', 'c1', '', '', ''])
+  })
+
+  it.each([
+    ['in corso', 'in_corso', ['Salva il risultato']],
+    ['conclusa', 'conclusa', ['Salva il risultato', 'Sì, correggi']],
+  ] as const)('a serata %s, salvato con risposta persa: dice solo che è salvato', async (_c, stato, passi) => {
+    const { api } = await apriRisultato({ ufficiali: { [ED]: CINQUE } }, { stato })
+    scegli(1, 'c6')
+    rispostaPersa(api, 'impostaRisultato')
+    passi.forEach(premi)
+    await screen.findByText('Il risultato è salvato.')
+    await waitFor(() => bottone('Salva il risultato'))
+    expect(avvisi()).toEqual([])
+    expect(scelte()[0]).toBe('c6')
   })
 })

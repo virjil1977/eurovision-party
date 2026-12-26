@@ -45,6 +45,8 @@ label.bottone:focus-within {
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
+  /* Taglia come hidden, ma lascia funzionare position: sticky. */
+  overflow: clip;
   display: flex;
   flex-direction: column;
   color: #ffffff;
@@ -519,6 +521,30 @@ li.posto strong + span {
   padding: 10px 18px;
   border: 2px dashed var(--rosa);
   border-radius: 28px;
+}
+
+/* Resta in vista scorrendo: chi ha premuto un pulsante in fondo alla pagina deve leggerla lo stesso. */
+.esito {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  width: calc(100% - 2 * clamp(16px, 4vw, 40px));
+  max-width: 1160px;
+  margin: 14px auto 0;
+  padding: 12px 20px;
+  border-radius: 20px;
+  background: var(--scheda);
+  box-shadow: 0 0 0 1px var(--riga);
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+/* Resta nella pagina anche vuoto: così il lettore di schermo annuncia ciò che vi compare. */
+.esito:empty {
+  box-shadow: none;
+  margin: 0 auto;
+  padding: 0;
 }
 
 .schede {

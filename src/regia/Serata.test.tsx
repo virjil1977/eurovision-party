@@ -2,7 +2,8 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StatoFinto } from '../api/finta'
 import type { Edizione } from '../api/tipi'
-import { apri, avvisi, bottone, ED, parte, persona, premi, premiPronto, scrivi, titolo } from './banco'
+import { ErroreApi } from '../lib/errori'
+import { apri, avvisi, bottone, ED, parte, persona, premi, premiPronto, rispostaPersa, scrivi, senzaEdizioni, titolo } from './banco'
 
 afterEach(() => {
   cleanup()
@@ -132,4 +133,51 @@ describe('votazione', () => {
     premi('Sì, apri')
     await screen.findByText('Lo show è già iniziato: ora non si può fare.')
   })
+})
+
+describe('una domanda aperta non cambia significato', () => {
+  it.each([
+    ['chiudere', { top5_aperta: true }, 'Chiudi la votazione', 'Sì, chiudi', 'Fatto: la votazione è chiusa.', 'Apri la votazione'],
+    ['aprire', {}, 'Apri la votazione', 'Sì, apri', 'Fatto: la votazione è aperta.', 'Chiudi la votazione'],
+  ])('risposta persa nel %s: dice che è fatto, senza chiedere il contrario', async (_c, campi, testo, si, esito, dopo) => {
+    const { api } = await apriSerata(campi)
+    rispostaPersa(api, 'impostaVotazione')
+    premi(testo)
+    premi(si)
+    await screen.findByText(esito)
+    bottone(dopo)
+    expect(screen.queryByRole('button', { name: /^Sì, / })).toBeNull()
+    expect(document.body.textContent).not.toContain('Manca il collegamento')
+  })
+
+  it('se manca anche la rilettura lo dice, e dà l’esito quando la rete torna', async () => {
+    const { api } = await apriSerata()
+    rispostaPersa(api, 'impostaVotazione')
+    premi('Chiudi la votazione')
+    const torna = senzaEdizioni(api)
+    premi('Sì, chiudi')
+    await screen.findByText('Manca il collegamento. Controlla la rete e riprova.')
+    torna()
+    await act(async () => api.avvisa())
+    await screen.findByText('Fatto: la votazione è chiusa.')
+    expect(screen.queryByRole('button', { name: /^Sì, / })).toBeNull()
+  })
+
+  it('chiusa da un altro dispositivo a domanda aperta: la domanda sparisce', async () => {
+    const { api } = await apriSerata()
+    premi('Chiudi la votazione')
+    api.stato.edizioni[0]!.top5_aperta = false
+    await act(async () => api.avvisa())
+    await screen.findByRole('button', { name: 'Apri la votazione' })
+    expect(screen.queryByRole('button', { name: /^Sì, / })).toBeNull()
+  })
+})
+
+it("se la rilettura a intervalli viene negata ricontrolla l'accesso", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const { api } = await apriSerata()
+  vi.spyOn(api, 'statoSerata').mockRejectedValue(new ErroreApi('non_autorizzato'))
+  vi.spyOn(api, 'accessoRegia').mockResolvedValue(false)
+  await act(() => vi.advanceTimersByTimeAsync(10_000))
+  await screen.findByRole('heading', { name: 'Regia' })
 })

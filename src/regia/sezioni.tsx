@@ -12,8 +12,8 @@ export interface Schermata {
   edizioni: MiaEdizione[]
   /** Rilegge le edizioni. */
   ricarica: () => Promise<void>
-  /** Passa a lavorare su un'altra edizione. */
-  scegli: (edizione: string) => void
+  /** Passa a lavorare su un'edizione appena creata, appena una lettura la dà. */
+  apri: (edizione: string) => void
 }
 
 type Sezione = Voce & { Schermata: ComponentType<Schermata> }

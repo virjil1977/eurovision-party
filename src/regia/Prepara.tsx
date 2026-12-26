@@ -1,6 +1,7 @@
-import type { Api } from '../api/tipi'
+import type { Api, MiaEdizione } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
 import { Conferma } from './Conferma'
+import { useContesto } from './contesto'
 import { ElencoCanzoni } from './ElencoCanzoni'
 import { Inviti } from './Inviti'
 import { NuovaEdizione } from './NuovaEdizione'
@@ -25,7 +26,7 @@ export function Prepara(schermata: Schermata) {
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <div className="schede">
         <div>
-          <Stato {...schermata} rileggi={rileggi} />
+          <Stato key={edizione.stato} {...schermata} rileggi={rileggi} />
           <Inviti api={api} edizione={edizione} segreti={dati.segreti} rileggi={rileggi} />
         </div>
         <div>
@@ -47,6 +48,9 @@ function Stato({ api, edizione, ricarica, rileggi }: Schermata & { rileggi: () =
   const { occupato, errore, fai } = useAzione(rileggi)
   const { id, stato, prova } = edizione
   const nome = nomeEdizione(edizione)
+  const { segna } = useContesto()
+  const segnaStato = (nuovo: MiaEdizione['stato'], esito: string) => () =>
+    segna({ riuscita: (edizioni) => edizioni.some((e) => e.id === id && e.stato === nuovo), esito })
   return (
     <section className="scheda" aria-label="La serata">
       <h2>{prova ? nome : `Serata ${nome}`}</h2>
@@ -54,7 +58,8 @@ function Stato({ api, edizione, ricarica, rileggi }: Schermata & { rileggi: () =
       {errore && <p className="errore" role="alert">{spiega(errore)}.</p>}
       {stato === 'preparazione' && (
         <button
-          type="button" className="bottone" disabled={occupato} onClick={() => void fai(() => api.impostaStato(id, 'in_corso'))}
+          type="button" className="bottone" disabled={occupato}
+          onClick={() => void fai(() => api.impostaStato(id, 'in_corso'), segnaStato('in_corso', 'Fatto: la serata è in corso.'))}
         >
           {occupato ? 'Un momento…' : 'Metti in corso'}
         </button>
@@ -64,6 +69,7 @@ function Stato({ api, edizione, ricarica, rileggi }: Schermata & { rileggi: () =
           testo="Rimetti in preparazione" si="Sì, rimetti"
           chiede="Vuoi rimetterla in preparazione? Finché resta così nessuno può entrare né votare. I voti già dati restano."
           azione={() => api.impostaStato(id, 'preparazione')} rileggi={rileggi}
+          inDubbio={segnaStato('preparazione', 'Fatto: la serata è in preparazione.')}
         />
       )}
       {prova && (
@@ -74,6 +80,9 @@ function Stato({ api, edizione, ricarica, rileggi }: Schermata & { rileggi: () =
             'di chi ha fatto solo questa prova. Non si torna indietro.'
           }
           azione={() => api.eliminaProva(id)} rileggi={ricarica}
+          inDubbio={() => segna({
+            riuscita: (edizioni) => !edizioni.some((e) => e.id === id), esito: `Fatto: la ${nome.toLowerCase()} è eliminata.`,
+          })}
         />
       )}
     </section>

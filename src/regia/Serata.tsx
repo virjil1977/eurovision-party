@@ -1,6 +1,7 @@
 import type { Api, StatoOspite } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
 import { Conferma } from './Conferma'
+import { useContesto } from './contesto'
 import { Ospite, votoCompleto } from './Ospite'
 import type { Schermata } from './sezioni'
 import { CANZONI_MINIME, spiega } from './testi'
@@ -25,7 +26,10 @@ export function Serata(schermata: Schermata) {
       <h1>Serata</h1>
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <div className="schede">
-        <Votazione {...schermata} ospiti={ospiti} canzoni={canzoni} rileggi={rileggi} />
+        {/* Aperta e chiusa hanno domande opposte: se cambia, si riparte da capo. */}
+        <Votazione
+          key={String(edizione.top5_aperta)} {...schermata} ospiti={ospiti} canzoni={canzoni} rileggi={rileggi}
+        />
         <section className="scheda" aria-label="Ospiti">
           <h2>Ospiti</h2>
           <p>{ospiti.length ? conteggio(ospiti) : 'Non è ancora entrato nessuno.'}</p>
@@ -49,6 +53,15 @@ type ProprietaVotazione = Schermata & { ospiti: StatoOspite[]; canzoni: number; 
 
 function Votazione({ api, edizione, ospiti, canzoni, rileggi }: ProprietaVotazione) {
   const { id, stato, top5_aperta: aperta } = edizione
+  const { segna } = useContesto()
+  const imposta = (apre: boolean) => ({
+    azione: () => api.impostaVotazione(id, 'top5', apre),
+    inDubbio: () => segna({
+      riuscita: (edizioni) => edizioni.some((e) => e.id === id && e.top5_aperta === apre),
+      esito: `Fatto: la votazione è ${apre ? 'aperta' : 'chiusa'}.`,
+    }),
+    rileggi,
+  })
   const manca =
     stato === 'preparazione' ? 'Prima metti la serata in corso'
     : canzoni < CANZONI_MINIME ? `Prima servono almeno ${CANZONI_MINIME} canzoni`
@@ -63,7 +76,7 @@ function Votazione({ api, edizione, ospiti, canzoni, rileggi }: ProprietaVotazio
           <Conferma
             testo="Chiudi la votazione" si="Sì, chiudi" aspetto="bottone largo"
             chiede={`Vuoi chiudere la votazione per tutti? ${chiRestaFuori(ospiti)}`}
-            azione={() => api.impostaVotazione(id, 'top5', false)} rileggi={rileggi}
+            {...imposta(false)}
           />
         </>
       ) : (
@@ -73,7 +86,7 @@ function Votazione({ api, edizione, ospiti, canzoni, rileggi }: ProprietaVotazio
           <Conferma
             testo="Apri la votazione" si="Sì, apri" aspetto="bottone largo" disabled={manca !== null}
             chiede="Vuoi aprire la votazione? Da subito tutti gli ospiti possono scegliere i loro primi 5."
-            azione={() => api.impostaVotazione(id, 'top5', true)} rileggi={rileggi}
+            {...imposta(true)}
           />
         </>
       )}

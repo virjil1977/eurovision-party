@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { vi } from 'vitest'
+import { apiFinta, edizioneFinta, type ApiFinta, type StatoFinto } from '../api/finta'
 import { regiaFinta } from '../api/fintaRegia'
 import type { Api, Edizione } from '../api/tipi'
+import { ErroreApi } from '../lib/errori'
 import { Sito } from '../Sito'
 
 // Solo per i test delle schermate della regia.
@@ -30,6 +32,25 @@ export function apri(sezione: string, stato: Partial<StatoFinto> = {}, edizione:
   const pagina = render(<Sito api={(ruolo) => (ruolo === 'regia' ? api : ospite)} />)
   return { api, ospite, ...pagina }
 }
+type Metodo = 'creaEdizione' | 'impostaStato' | 'impostaVotazione' | 'eliminaProva' | 'rigeneraCodice' | 'impostaCanzoni' | 'impostaRisultato'
+/** La prossima chiamata arriva al database, ma la risposta si perde. */
+export function rispostaPersa(api: ApiFinta, metodo: Metodo) {
+  const vero = api[metodo] as (...a: unknown[]) => Promise<unknown>
+  const spia = vi.spyOn(api, metodo) as unknown as { mockImplementationOnce(f: (...a: unknown[]) => Promise<never>): void }
+  spia.mockImplementationOnce(async (...a) => {
+    await vero.apply(api, a)
+    throw new ErroreApi('rete')
+  })
+}
+/** Senza rete le edizioni non si rileggono; restituisce come farla tornare. */
+export function senzaEdizioni(api: ApiFinta) {
+  const spia = vi.spyOn(api, 'mieEdizioni').mockRejectedValue(new ErroreApi('rete'))
+  return () => spia.mockRestore()
+}
+export const vai = (sezione: string) => act(() => {
+  location.hash = `#/regia/${sezione}`
+  window.dispatchEvent(new Event('hashchange'))
+})
 export const bottone = (nome: string) => screen.getByRole('button', { name: nome }) as HTMLButtonElement
 export const premi = (nome: string) => fireEvent.click(bottone(nome))
 export const premiPronto = async (nome: string) => fireEvent.click(await screen.findByRole('button', { name: nome }))

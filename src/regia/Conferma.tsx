@@ -9,7 +9,10 @@ interface Proprieta extends ProprietaDomanda {
   disabled?: boolean
 }
 
-/** Un pulsante che prima di agire chiede conferma, nella pagina. */
+/**
+ * Un pulsante che prima di agire chiede conferma, nella pagina. A domanda aperta il suo senso non deve cambiare: se
+ * dipende da un dato che può cambiare da solo, quel dato va nella `key`, così la domanda si chiude.
+ */
 export function Conferma({ testo, aspetto = 'bottone contorno', disabled, ...domanda }: Proprieta) {
   const [passo, setPasso] = useState<'fermo' | 'conferma' | 'tornato'>('fermo')
   if (passo === 'conferma') {
@@ -39,21 +42,25 @@ interface ProprietaDomanda {
   si: string
   azione: () => Promise<unknown>
   rileggi: () => Promise<unknown>
+  /** Se si è persa la risposta: vedi useAzione. */
+  inDubbio?: () => void
+  /** Che cosa aggiungere a un errore. */
+  consiglio?: (codice: string) => string
   /** Dopo che è riuscita. */
   fatto?: () => void
 }
 
-function Domanda({ chiede, si, azione, rileggi, fatto, rinuncia }: ProprietaDomanda & { rinuncia: () => void }) {
+function Domanda({ chiede, si, azione, rileggi, inDubbio, consiglio, fatto, rinuncia }: ProprietaDomanda & { rinuncia: () => void }) {
   const { occupato, errore, fai } = useAzione(rileggi)
   return (
     <div className="conferma">
       <p role="alert">{chiede}</p>
-      {errore && <p className="errore" role="alert">{spiega(errore)}.</p>}
+      {errore && <p className="errore" role="alert">{spiega(errore)}.{consiglio?.(errore)}</p>}
       <div className="scelta">
         <button
           type="button" className="bottone" disabled={occupato}
           onClick={async () => {
-            if (await fai(azione)) fatto?.()
+            if (await fai(azione, inDubbio)) fatto?.()
           }}
         >
           {occupato ? 'Un momento…' : si}

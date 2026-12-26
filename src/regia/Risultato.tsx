@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import type { Api, Voto } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
 import { inOrdineDiPaese, Posto, restano } from '../ui/Posto'
 import { Conferma } from './Conferma'
+import { useBozza } from './contesto'
 import type { Schermata } from './sezioni'
 import { CANZONI_MINIME, spiega } from './testi'
 import { useAzione } from './useAzione'
@@ -20,14 +20,15 @@ export function Risultato(schermata: Schermata) {
   const { api, edizione } = schermata
   const { dati, errore, rileggi } = useDati(schermata, leggi)
   /** Le scelte non ancora salvate; null se si guarda il risultato salvato. */
-  const [bozza, setBozza] = useState<Voto | null>(null)
+  const [bozza, setBozza] = useBozza<Voto>(`${edizione.id}/risultato`)
   const azione = useAzione(rileggi)
   if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
 
   const { salvato } = dati
   const canzoni = inOrdineDiPaese(dati.canzoni)
   const conclusa = edizione.stato === 'conclusa'
-  const scelte = bozza ?? salvato ?? VUOTO
+  // Una canzone tolta nel frattempo libera il suo posto.
+  const scelte = (bozza ?? salvato ?? VUOTO).map((id) => (canzoni.some((c) => c.id === id) ? id : null))
   const manca = scelte.filter((c) => !c).length
   const uguale = scelte.join() === (salvato ?? VUOTO).join()
   const pronto = !manca && !uguale
@@ -55,7 +56,7 @@ export function Risultato(schermata: Schermata) {
               />
             ))}
           </div>
-          {azione.errore && (
+          {azione.errore && !uguale && (
             <p className="errore" role="alert">
               {spiega(azione.errore)}.
               {azione.errore === 'show_iniziato' && ' Per cambiare il risultato, torna indietro nello show a prima della top 5.'}
@@ -63,7 +64,7 @@ export function Risultato(schermata: Schermata) {
           )}
           {conclusa ? (
             <Conferma
-              key={scelte.join()} testo="Salva il risultato" si="Sì, correggi" aspetto="bottone largo" disabled={!pronto}
+              key={`${scelte}|${salvato}`} testo="Salva il risultato" si="Sì, correggi" aspetto="bottone largo" disabled={!pronto}
               chiede="La serata è già conclusa. Se correggi il risultato, la classifica e i punteggi di tutti si ricalcolano."
               azione={salva} rileggi={rileggi} fatto={fatto}
             />

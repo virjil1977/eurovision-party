@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
+import type { MiaEdizione } from '../api/tipi'
 import { Campo } from '../ui/Campo'
 import { Conferma } from './Conferma'
+import { useContesto } from './contesto'
 import type { Schermata } from './sezioni'
 import { spiega } from './testi'
 import { useAzione } from './useAzione'
 
-type Proprieta = Pick<Schermata, 'api' | 'edizioni' | 'ricarica' | 'scegli'>
+type Proprieta = Pick<Schermata, 'api' | 'edizioni' | 'ricarica' | 'apri'>
 
 /** L'anno della prossima finale, che è a maggio, o il primo dopo che non ha ancora la sua edizione vera. */
 function annoProposto(edizioni: Proprieta['edizioni']): number {
@@ -15,7 +17,7 @@ function annoProposto(edizioni: Proprieta['edizioni']): number {
   return anno
 }
 
-export function NuovaEdizione({ api, edizioni, ricarica, scegli }: Proprieta) {
+export function NuovaEdizione({ api, edizioni, ricarica, apri }: Proprieta) {
   const [scritto, setScritto] = useState<string | null>(null)
   const [sbagliato, setSbagliato] = useState<string>()
   const { occupato, errore, fai } = useAzione(ricarica)
@@ -33,11 +35,30 @@ export function NuovaEdizione({ api, edizioni, ricarica, scegli }: Proprieta) {
   }
 
   const creata = useRef<string | null>(null)
-  const crea = (prova: boolean) => async () => void (creata.current = await api.creaEdizione(anno, prova))
-  const apri = () => {
-    setScritto(null)
-    if (creata.current) scegli(creata.current)
+  const { segna } = useContesto()
+  function crea(prova: boolean) {
+    const nuova = (tutte: MiaEdizione[]) =>
+      tutte.find((e) => e.anno === anno && e.prova === prova && !edizioni.some((x) => x.id === e.id))
+    return {
+      azione: async () => {
+        // L'anno proposto non deve muoversi mentre si crea, né dopo un errore.
+        setScritto(valore)
+        // Un tentativo di prima può essere arrivato senza che si sapesse: si apre quella, non se ne crea un'altra.
+        const gia = nuova(await api.mieEdizioni())
+        creata.current = gia?.id ?? (await api.creaEdizione(anno, prova))
+      },
+      inDubbio: () => segna({
+        riuscita: (tutte) => nuova(tutte) !== undefined,
+        esito: `Fatto: ${prova ? 'la prova' : "l'edizione"} ${anno} è creata.`,
+        apre: (tutte) => nuova(tutte)?.id,
+      }),
+    }
   }
+  const fatto = () => {
+    setScritto(null)
+    if (creata.current) apri(creata.current)
+  }
+  const prova = crea(true)
 
   return (
     <section className="scheda" aria-label="Nuova edizione">
@@ -54,7 +75,7 @@ export function NuovaEdizione({ api, edizioni, ricarica, scegli }: Proprieta) {
       <button
         type="button" className="bottone" disabled={occupato}
         onClick={async () => {
-          if (controlla(true) && (await fai(crea(true)))) apri()
+          if (controlla(true) && (await fai(prova.azione, prova.inDubbio))) fatto()
         }}
       >
         {occupato ? 'Un momento…' : 'Crea una prova'}
@@ -63,7 +84,7 @@ export function NuovaEdizione({ api, edizioni, ricarica, scegli }: Proprieta) {
         // Se cambia l'anno la domanda di prima non vale più.
         key={valore} testo="Crea l'edizione vera" si="Sì, crea" disabled={occupato || !/^20\d\d$/.test(valore.trim())}
         chiede={`Vuoi creare l'edizione vera del ${anno}? Dopo non si può eliminare.`}
-        azione={crea(false)} rileggi={ricarica} fatto={apri}
+        {...crea(false)} rileggi={ricarica} fatto={fatto}
       />
     </section>
   )

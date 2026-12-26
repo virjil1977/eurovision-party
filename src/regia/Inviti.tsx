@@ -15,6 +15,8 @@ const invito = (codice: string) => `${new URL(import.meta.env.BASE_URL, location
 
 /** I due modi di entrare: il QR da esporre in casa e il link per chi segue da casa sua. */
 export function Inviti({ api, edizione, segreti, rileggi }: Proprieta) {
+  /** I codici che si stavano cambiando quando si è persa la risposta. */
+  const [inDubbio, setInDubbio] = useState<string | null>(null)
   return (
     <section className="scheda" aria-label="Inviti">
       <h2>Inviti</h2>
@@ -31,13 +33,17 @@ export function Inviti({ api, edizione, segreti, rileggi }: Proprieta) {
       </div>
       <button type="button" className="bottone" onClick={() => window.print()}>Stampa il QR</button>
       <LinkDaCasa key={segreti.codice_casa} anno={edizione.anno} indirizzo={invito(segreti.codice_casa)} />
+      {inDubbio !== null && inDubbio !== segreti.codice && (
+        <p className="nota" role="status">Fatto: i codici sono cambiati.</p>
+      )}
       <Conferma
-        testo="Cambia i codici" si="Sì, cambia"
+        key={segreti.codice} testo="Cambia i codici" si="Sì, cambia"
         chiede={
           'Vuoi cambiare tutti e due i codici? Il QR stampato e il link già inviato smettono di funzionare: andranno ' +
           'rifatti. Chi è già entrato resta dentro.'
         }
         azione={() => api.rigeneraCodice(edizione.id)} rileggi={rileggi}
+        inDubbio={() => setInDubbio(segreti.codice)}
       />
     </section>
   )

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { edizioneFinta } from '../api/finta'
 import { ErroreApi } from '../lib/errori'
-import { apri, avvisi, bottone, campo, ED, parte, persona, premi, premiPronto, PROVA, scrivi, titolo } from './banco'
+import { apri, avvisi, bottone, campo, ED, parte, persona, premi, premiPronto, PROVA, rispostaPersa, scrivi, senzaEdizioni, titolo, vai } from './banco'
 
 afterEach(() => {
   cleanup()
@@ -254,5 +254,165 @@ describe('edizioni', () => {
     expect(prova).toHaveBeenCalledOnce()
     await act(async () => cade(new ErroreApi('rete')))
     await screen.findByText('Manca il collegamento. Controlla la rete e riprova.')
+  })
+})
+
+describe('risposte perse', () => {
+  const scelta = () => (campo('Edizione') as unknown as HTMLSelectElement).selectedOptions[0]!.text
+  const creazioni = [
+    ['prova', true, ['Crea una prova'], 'Prova 2028, in preparazione', 'Fatto: la prova 2028 è creata.'],
+    ['vera', false, ["Crea l'edizione vera", 'Sì, crea'], '2028, in preparazione', "Fatto: l'edizione 2028 è creata."],
+  ] as const
+  const apriCon2028 = async () => {
+    const { api } = apri('prepara')
+    await pronta()
+    // Il 2028 è l'anno proposto, non scritto: deve restare fermo anche così.
+    vi.spyOn(api, 'creaEdizione')
+    return api
+  }
+  const oggi = () => vi.useFakeTimers({ now: new Date('2027-12-01'), toFake: ['Date'] })
+
+  it.each(creazioni)('edizione %s creata ma risposta persa: lo dice e la apre', async (_c, _prova, passi, nome, esito) => {
+    oggi()
+    const api = await apriCon2028()
+    rispostaPersa(api, 'creaEdizione')
+    passi.forEach(premi)
+    await screen.findByText(esito)
+    expect(scelta()).toBe(nome)
+    expect(api.stato.edizioni).toHaveLength(2)
+    expect(screen.queryByText(/Manca il collegamento/)).toBeNull()
+  })
+
+  it.each(creazioni)('edizione %s, senza rilettura: tiene anno e messaggio, e riprovando non ne crea un’altra', async (_c, _prova, passi, nome, esito) => {
+    oggi()
+    const api = await apriCon2028()
+    rispostaPersa(api, 'creaEdizione')
+    const torna = senzaEdizioni(api)
+    passi.forEach(premi)
+    await screen.findByText('Manca il collegamento. Controlla la rete e riprova.')
+    expect(campo('Anno').value).toBe('2028')
+    torna()
+    premi(passi.at(-1)!)
+    await screen.findByText(esito)
+    expect(scelta()).toBe(nome)
+    expect(api.stato.edizioni.map((e) => e.anno)).toEqual([2027, 2028])
+  })
+
+  it.each(creazioni)('edizione %s mai arrivata: il messaggio resta e l’anno non si muove', async (_c, _prova, passi) => {
+    oggi()
+    const api = await apriCon2028()
+    vi.mocked(api.creaEdizione).mockRejectedValueOnce(new ErroreApi('rete'))
+    passi.forEach(premi)
+    await screen.findByText('Manca il collegamento. Controlla la rete e riprova.')
+    expect(campo('Anno').value).toBe('2028')
+    expect(api.stato.edizioni).toHaveLength(1)
+  })
+
+  it('creata, ma le edizioni non si rileggono: appena tornano apre quella nuova', async () => {
+    vi.useFakeTimers({ now: new Date('2027-12-01'), shouldAdvanceTime: true })
+    const { api } = apri('prepara', { edizioni: [] })
+    await screen.findByRole('button', { name: 'Crea una prova' })
+    const vere = api.mieEdizioni.bind(api)
+    // La lettura prima di creare riesce, quelle dopo no.
+    const letture = vi.spyOn(api, 'mieEdizioni').mockImplementationOnce(vere).mockRejectedValue(new ErroreApi('rete'))
+    premi('Crea una prova')
+    await screen.findByText('Edizione creata. La apro appena torna il collegamento.')
+    expect(screen.queryByText(/Non c'è ancora nessuna edizione/)).toBeNull()
+    api.stato.edizioni.unshift(edizioneFinta())
+    letture.mockImplementation(vere)
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    await waitFor(() => expect(scelta()).toBe('Prova 2028, in preparazione'))
+    expect(screen.queryByText(/La apro appena/)).toBeNull()
+  })
+
+  it.each([
+    ['in corso', 'preparazione', ['Metti in corso'], 'Fatto: la serata è in corso.', 'Rimetti in preparazione'],
+    ['in preparazione', 'in_corso', ['Rimetti in preparazione', 'Sì, rimetti'], 'Fatto: la serata è in preparazione.', 'Metti in corso'],
+  ] as const)('serata messa %s', async (_c, stato, passi, esito, dopo) => {
+    const { api } = apri('prepara', {}, { stato })
+    await pronta()
+    rispostaPersa(api, 'impostaStato')
+    passi.forEach(premi)
+    await screen.findByText(esito)
+    bottone(dopo)
+    expect(screen.queryByText(/Manca il collegamento/)).toBeNull()
+  })
+
+  it('prova eliminata', async () => {
+    const { api } = apri('prepara', { edizioni: [edizioneFinta({ id: PROVA, prova: true }), edizioneFinta({ stato: 'preparazione' })] })
+    await pronta()
+    rispostaPersa(api, 'eliminaProva')
+    premi('Elimina la prova')
+    premi('Sì, elimina')
+    await screen.findByText('Fatto: la prova 2027 è eliminata.')
+    expect(scelta()).toBe('2027, in preparazione')
+  })
+
+  it('codici cambiati: non invita a cambiarli di nuovo', async () => {
+    const { api } = apri('prepara')
+    await pronta()
+    rispostaPersa(api, 'rigeneraCodice')
+    premi('Cambia i codici')
+    premi('Sì, cambia')
+    await screen.findByText('Fatto: i codici sono cambiati.')
+    bottone('Cambia i codici')
+    expect(screen.queryByText(/Manca il collegamento/)).toBeNull()
+  })
+
+  it('canzoni salvate', async () => {
+    const { api } = apri('prepara')
+    await pronta()
+    premi("Modifica l'elenco")
+    incolla(`${testo().value}\nGrecia; X; Y`)
+    rispostaPersa(api, 'impostaCanzoni')
+    premi('Salva le canzoni')
+    await screen.findByText('7 canzoni, come quelle già salvate.')
+    await waitFor(() => expect(screen.queryByText('Salvo…')).toBeNull())
+    expect(screen.queryByText(/Manca il collegamento/)).toBeNull()
+  })
+})
+
+describe('bozza e domande delle canzoni', () => {
+  it('cambiando sezione o edizione il testo non salvato resta alla sua edizione', async () => {
+    apri('prepara', { edizioni: [edizioneFinta(), edizioneFinta({ id: PROVA, prova: true, stato: 'preparazione' })] })
+    await pronta()
+    premi("Modifica l'elenco")
+    incolla('Italia; A; B')
+    vai('serata')
+    await titolo('Serata')
+    vai('prepara')
+    await pronta()
+    expect(testo().value).toBe('Italia; A; B')
+    scrivi('Edizione', PROVA)
+    await waitFor(() => expect(testo().value).toBe(''))
+    scrivi('Edizione', ED)
+    await waitFor(() => expect(testo().value).toBe('Italia; A; B'))
+    premi("Lascia com'era")
+    bottone("Modifica l'elenco")
+  })
+
+  it('se da un altro dispositivo cambia ciò che si toglierebbe, la domanda si chiude', async () => {
+    const { api } = apri('prepara')
+    await pronta()
+    premi("Modifica l'elenco")
+    incolla(testo().value.split('\n').slice(1).join('\n'))
+    premi('Salva le canzoni')
+    api.stato.canzoni[ED]!.push({ id: 'c7', ordine: 7, paese: 'Grecia', artista: 'X', titolo: 'Y' })
+    await act(async () => api.avvisa())
+    await screen.findByText(/2 da togliere/)
+    expect(screen.queryByRole('button', { name: 'Sì, togli e salva' })).toBeNull()
+  })
+
+  it('se fra più canzoni tolte una è votata, suggerisce di toglierle una alla volta', async () => {
+    apri('prepara', {
+      persone: [persona('gino', 'Gino')], partecipazioni: [parte('gino')],
+      votiAltrui: { [ED]: { gino: ['c1', null, null, null, null] } },
+    })
+    await pronta()
+    premi("Modifica l'elenco")
+    incolla(testo().value.split('\n').slice(2).join('\n'))
+    premi('Salva le canzoni')
+    premi('Sì, togli e salva')
+    await screen.findByText(/già votato\. Per scoprire quale, toglile una alla volta\./)
   })
 })
