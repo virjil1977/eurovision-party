@@ -218,6 +218,12 @@ begin
   update public.edizioni_segreti set risultato = p_canzoni where edizione = p_edizione;
 end $$;
 
+-- Vero quando possibilità, risposte ed elenco dei piatti non si possono più cambiare.
+create function private.piatti_bloccati(p_edizione uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from public.voti_piatti where edizione = p_edizione)
+$$;
+
 create function public.salva_piatto(p_edizione uuid, p_piatto jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -226,7 +232,7 @@ declare
   v_misterioso text;
   v_ingredienti text[];
   v_possibili text[];
-  v_votati boolean;
+  v_bloccati boolean;
   v_stesse boolean;
 begin
   perform private.esigi_host();
@@ -241,7 +247,7 @@ begin
     select private.pulisci(t) from unnest(array_append(r.sbagliate, r.misterioso)) as t);
 
   -- chiave_nome() ignora maiuscole, accenti e spazi: vale anche per gli ingredienti.
-  if r.ingredienti is null
+  if cardinality(v_ingredienti) = 0
      or cardinality(v_possibili) not in (5, 6)
      or (select count(distinct private.chiave_nome(t, '')) from unnest(v_possibili) as t)
         <> cardinality(v_possibili)
@@ -249,14 +255,15 @@ begin
                  where coalesce(private.chiave_nome(t, ''), '') = '') then
     raise exception 'dati_non_validi';
   end if;
-  if exists (select 1 from unnest(v_ingredienti) as t
-              where private.chiave_nome(t, '') = private.chiave_nome(v_misterioso, '')) then
+  -- Nemmeno le sbagliate: chi legge gli ingredienti le scarterebbe subito.
+  if exists (select 1 from unnest(v_ingredienti) as i, unnest(v_possibili) as t
+              where private.chiave_nome(i, '') = private.chiave_nome(t, '')) then
     raise exception 'ingrediente_gia_dichiarato';
   end if;
 
-  v_votati := exists (select 1 from public.voti_piatti where edizione = p_edizione);
+  v_bloccati := private.piatti_bloccati(p_edizione);
   if r.id is null then
-    if v_votati then raise exception 'piatti_gia_votati'; end if;
+    if v_bloccati then raise exception 'piatti_gia_votati'; end if;
     insert into public.piatti (edizione, ordine, nome, ingredienti, allergeni)
     values (p_edizione, r.ordine, private.pulisci(r.nome), v_ingredienti, private.pulisci(r.allergeni))
     returning id into v_id;
@@ -273,7 +280,7 @@ begin
 
   v_stesse := array(select testo from public.piatti_opzioni where piatto = v_id order by testo)
             = array(select t from unnest(v_possibili) as t order by t);
-  if v_votati and not (v_stesse and exists (
+  if v_bloccati and not (v_stesse and exists (
     select 1 from public.piatti_segreti s join public.piatti_opzioni o on o.id = s.opzione
      where s.piatto = v_id and o.testo = v_misterioso)) then
     raise exception 'piatti_gia_votati';
@@ -303,7 +310,7 @@ begin
   perform private.esigi_host();
   select edizione into v_edizione from public.piatti where id = p_piatto;
   perform private.edizione_da_cambiare(v_edizione);
-  if exists (select 1 from public.voti_piatti where edizione = v_edizione) then
+  if private.piatti_bloccati(v_edizione) then
     raise exception 'piatti_gia_votati';
   end if;
   delete from public.piatti where id = p_piatto;
@@ -314,6 +321,9 @@ create function public.stato_serata(p_edizione uuid) returns jsonb[]
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.esigi_host();
+  if not exists (select 1 from public.edizioni where id = p_edizione) then
+    raise exception 'dati_non_validi';
+  end if;
   return array(
     select jsonb_build_object(
              'persona', p.id, 'nome', p.nome, 'cognome', p.cognome, 'foto', p.foto,
@@ -362,7 +372,8 @@ grant select (id, edizione, ordine, paese, artista, titolo) on public.canzoni to
 grant select (id, edizione, ordine, nome, ingredienti, allergeni, immagine) on public.piatti to authenticated;
 grant select (id, piatto, testo, ordine) on public.piatti_opzioni to authenticated;
 
-revoke execute on function private.esigi_voto_aperto(uuid, text) from public, anon, authenticated;
+revoke execute on function private.esigi_voto_aperto(uuid, text), private.piatti_bloccati(uuid)
+  from public, anon, authenticated;
 
 revoke execute on function
   public.vota_top5(uuid, int, uuid),

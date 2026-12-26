@@ -1,72 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { apriDb, type Db } from './base'
+import { describe, expect, it } from 'vitest'
+import { apriFesta, ESTRANEO, piatto, REGIA, riga, righe, uid } from './aiuti'
 
-const uid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`
-const REGIA = uid(1)
-const ESTRANEO = uid(2) // account con email, non in private.host
 const [A, B, C] = [uid(11), uid(12), uid(13)] // telefoni degli ospiti
 
-let db: Db
-
-beforeAll(async () => {
-  db = await apriDb()
-  await db.admin(
-    `insert into auth.users (id, email)
-     values ($1, 'regia@example.com'), ($2, 'estraneo@example.com'), ($3, null), ($4, null), ($5, null)`,
-    [REGIA, ESTRANEO, A, B, C],
-  )
-  await db.admin('insert into private.host values ($1)', [REGIA])
-})
-
-/** Una chiamata a funzione come quell'utente; restituisce il valore. */
-async function chiama<T = unknown>(chi: string | null, fn: string, ...args: unknown[]): Promise<T> {
-  const segni = args.map((_, i) => `$${i + 1}`).join(', ')
-  const [r] = await db.come(chi, (q) => q<{ v: T }>(`select public.${fn}(${segni}) as v`, args))
-  return r.v
-}
-
-const leggi = <T = Record<string, unknown>>(chi: string | null, sql: string, params?: unknown[]) =>
-  db.come(chi, (q) => q<T>(sql, params))
-
-// La conclusione vera arriva con una migrazione successiva.
-const concludi = (id: string) => db.admin("update edizioni set stato = 'conclusa' where id = $1", [id])
-
-async function entra(tel: string, id: string, nome: string) {
-  const [{ codice }] = await leggi<{ codice: string }>(
-    REGIA,
-    'select codice from edizioni_segreti where edizione = $1',
-    [id],
-  )
-  const r = await chiama<{ esito: string; persona: string }>(tel, 'entra', codice, nome, 'Prova', '1234')
-  expect(r.esito).toBe('ok')
-  return r.persona
-}
-
-const riga = (n: number) => ({ ordine: n, paese: `Paese ${n}`, artista: `Artista ${n}`, titolo: `Titolo ${n}` })
-const righe = (quante: number) => Array.from({ length: quante }, (_, i) => riga(i + 1))
-
-const piatto = (ordine: number, altro: object = {}) => ({
-  ordine,
-  nome: `Piatto ${ordine}`,
-  ingredienti: ['Farina', 'Uova'],
-  allergeni: 'glutine, uova',
-  misterioso: 'Cannella',
-  sbagliate: ['Zenzero', 'Curry', 'Menta', 'Anice'],
-  ...altro,
-})
-
-interface Opzione {
-  id: string
-  testo: string
-  ordine: number
-}
-const opzioni = (chi: string, p: string) =>
-  leggi<Opzione>(chi, 'select id, testo, ordine from piatti_opzioni where piatto = $1 order by ordine', [p])
-
-const canzoni = async (chi: string, id: string) =>
-  (await leggi<{ id: string }>(chi, 'select id from canzoni where edizione = $1 order by ordine', [id])).map(
-    (r) => r.id,
-  )
+const { db, chiama, leggi, concludi, entra, opzioni, canzoni, votaTop5 } = await apriFesta([A, B, C])
 
 const segreto = async (p: string) =>
   (
@@ -90,9 +27,6 @@ async function serata(anno = 2027) {
   return { id, p1, p2, persone, canzoni: await canzoni(REGIA, id) }
 }
 
-const votaTop5 = async (chi: string, id: string, scelte: string[]) => {
-  for (const [i, c] of scelte.entries()) await chiama(chi, 'vota_top5', id, i + 1, c)
-}
 const miaTop5 = (chi: string) => leggi(chi, 'select posto, canzone from voti_top5 order by posto')
 
 describe('voto top 5', () => {
@@ -372,6 +306,9 @@ describe('chi legge che cosa', () => {
       ])
       const altra = await chiama<string>(REGIA, 'crea_edizione', 2028, false)
       expect(await chiama(REGIA, 'stato_serata', altra)).toEqual([])
+      for (const id of [null, uid(99)]) {
+        await expect(chiama(REGIA, 'stato_serata', id)).rejects.toThrow('dati_non_validi')
+      }
     })
   })
 })
@@ -555,6 +492,18 @@ describe('piatti', () => {
     })
   })
 
+  it('nemmeno una possibilità sbagliata può essere fra i dichiarati: ingrediente_gia_dichiarato', async () => {
+    await db.prova(async () => {
+      const { id, p1 } = await serata()
+      const p = { ingredienti: ['Farina', 'Caffè  nero'], sbagliate: ['Zenzero', 'Curry', 'Menta', ' CAFFE nero'] }
+      await expect(chiama(REGIA, 'salva_piatto', id, piatto(3, p))).rejects.toThrow('ingrediente_gia_dichiarato')
+      await expect(chiama(REGIA, 'salva_piatto', id, piatto(1, { ...p, id: p1 }))).rejects.toThrow(
+        'ingrediente_gia_dichiarato',
+      )
+      expect(await leggi(REGIA, 'select 1 from piatti')).toHaveLength(2)
+    })
+  })
+
   it('piatti non validi: dati_non_validi', async () => {
     await db.prova(async () => {
       const { id } = await serata()
@@ -577,6 +526,7 @@ describe('piatti', () => {
         piatto(3, { allergeni: null }),
         piatto(3, { nome: ' ' }),
         piatto(3, { ingredienti: null }),
+        piatto(3, { ingredienti: [] }),
         piatto(3, { ingredienti: ['Farina', ' '] }),
         piatto(3, { ingredienti: 'Farina' }),
         piatto(3, { ordine: null }),

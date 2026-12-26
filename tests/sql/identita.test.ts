@@ -1,9 +1,6 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { apriDb, type Db } from './base'
+import { describe, expect, it } from 'vitest'
+import { apriFesta, ESTRANEO, REGIA, uid } from './aiuti'
 
-const uid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`
-const REGIA = uid(1)
-const ESTRANEO = uid(2) // account con email, non in private.host
 const [T1, T2, T3, T4] = [uid(11), uid(12), uid(13), uid(14)] // telefoni
 
 interface Ingresso {
@@ -12,28 +9,7 @@ interface Ingresso {
   edizione: string | null
 }
 
-let db: Db
-
-beforeAll(async () => {
-  db = await apriDb()
-  await db.admin(
-    `insert into auth.users (id, email, is_anonymous)
-     select id, null, true from unnest($1::uuid[]) id`,
-    [[T1, T2, T3, T4]],
-  )
-  await db.admin(
-    "insert into auth.users (id, email) values ($1, 'regia@example.com'), ($2, 'estraneo@example.com')",
-    [REGIA, ESTRANEO],
-  )
-  await db.admin('insert into private.host values ($1)', [REGIA])
-})
-
-/** Una chiamata a funzione come quell'utente; restituisce il valore. */
-async function chiama<T = unknown>(chi: string | null, fn: string, ...args: unknown[]): Promise<T> {
-  const segni = args.map((_, i) => `$${i + 1}`).join(', ')
-  const [r] = await db.come(chi, (q) => q<{ v: T }>(`select public.${fn}(${segni}) as v`, args))
-  return r.v
-}
+const { db, chiama, leggi, concludi } = await apriFesta([T1, T2, T3, T4])
 
 const entra = (tel: string, cod: string | null, nome: string, cognome: string, ...pin: string[]) =>
   chiama<Ingresso>(tel, 'entra', cod, nome, cognome, ...pin)
@@ -48,11 +24,6 @@ async function edizione(anno: number, stato = 'in_corso', prova = false) {
   )
   return { id, cod: codice }
 }
-
-// La conclusione vera arriva con una migrazione successiva.
-const concludi = (id: string) => db.admin("update edizioni set stato = 'conclusa' where id = $1", [id])
-
-const leggi = (chi: string | null, sql: string) => db.come(chi, (q) => q(sql))
 
 describe('ingresso', () => {
   it('nome nuovo senza PIN: pin_da_creare, e non crea nulla', async () => {
@@ -328,15 +299,25 @@ describe('accessi', () => {
   })
 
   it('nessuno scrive direttamente nelle tabelle, nemmeno la regia', async () => {
-    const permessi = await db.admin(
-      `select c.relname as tabella, a.grantee::regrole::text as ruolo, a.privilege_type as permesso
-         from pg_class c, aclexplode(c.relacl) a
+    // Permessi sull'intera tabella (colonna null) e sulle singole colonne.
+    const permessi = await db.admin<{ tabella: string; colonna: string | null; lecito: boolean }>(
+      `select c.relname as tabella, p.colonna, a.grantee::regrole::text as ruolo, a.privilege_type as permesso,
+              a.privilege_type = 'SELECT' and a.grantee = 'authenticated'::regrole
+                and c.relnamespace = 'public'::regnamespace as lecito
+         from pg_class c
+        cross join lateral (
+          select null::name as colonna, c.relacl as acl
+          union all
+          select attname, attacl from pg_attribute where attrelid = c.oid) p
+        cross join lateral aclexplode(p.acl) a
         where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind = 'r'
-          and a.grantee in (0, 'anon'::regrole, 'authenticated'::regrole)
-          and (a.privilege_type <> 'SELECT' or a.grantee <> 'authenticated'::regrole
-               or c.relnamespace = 'private'::regnamespace)`,
+          and a.grantee in (0, 'anon'::regrole, 'authenticated'::regrole)`,
     )
-    expect(permessi).toEqual([])
+    expect(permessi.filter((p) => !p.lecito)).toEqual([])
+    // Per queste la lettura è concessa solo colonna per colonna: xmax tradirebbe risposta e voti.
+    const perColonne = ['canzoni', 'piatti', 'piatti_opzioni']
+    expect(permessi.filter((p) => p.colonna === null && perColonne.includes(p.tabella))).toEqual([])
+    expect([...new Set(permessi.filter((p) => p.colonna !== null).map((p) => p.tabella))].sort()).toEqual(perColonne)
   })
 
   it('ogni tabella ha la RLS attiva', async () => {
