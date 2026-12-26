@@ -1,8 +1,9 @@
 import { ErroreApi } from '../lib/errori'
+import { vistaOspiteFinta, type ShowFinto } from './fintaShow'
 import type { Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
 
 // Un'Api in memoria per i test e per guardare le schermate senza database. Non ripete le regole del
-// database: simula l'ingresso, le letture e il voto della top 5, il resto cambia solo lo stato. La regia sullo
+// database: simula l'ingresso, le letture, il voto e lo show della top 5, il resto cambia solo lo stato. La regia sullo
 // stesso stato è regiaFinta().
 
 export interface StatoFinto {
@@ -22,6 +23,9 @@ export interface StatoFinto {
   /** Il risultato della finale inserito dalla regia. */
   ufficiali: Record<string, string[]>
   generale: RigaGenerale[]
+  /** I passi dello show, per edizione. */
+  show: Record<string, ShowFinto>
+  /** Una vista decisa a mano, al posto di quella che si ricava dai passi. */
   viste: Record<string, VistaShow>
   /** Indirizzo di ogni file, per percorso. */
   file: Record<string, string>
@@ -56,7 +60,6 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
   }
 }
 
-const VISTA_FERMA: VistaShow = { versione: 0, fase: 'fermo', azioni: [], top5Finito: false, piattiFinito: false }
 export const chiave = (nome: string, cognome: string) => `${nome} ${cognome}`.trim().replace(/\s+/g, ' ').toLowerCase()
 
 export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
@@ -73,6 +76,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     risultati: {},
     ufficiali: {},
     generale: [],
+    show: {},
     viste: {},
     file: {},
     regiaDentro: false,
@@ -175,7 +179,10 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       return stato.ufficiali[ed] ?? null
     },
     classificaGenerale: async () => stato.generale,
-    showVista: async (ed) => stato.viste[ed] ?? VISTA_FERMA,
+    async showVista(ed) {
+      if (!stato.partecipazioni.some((p) => p.edizione === ed && p.persona === stato.io)) throw new ErroreApi('non_autorizzato')
+      return stato.viste[ed] ?? vistaOspiteFinta(stato, ed)
+    },
     segui(_edizione, quando) {
       seguaci.add(quando)
       return () => void seguaci.delete(quando)

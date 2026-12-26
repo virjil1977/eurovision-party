@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { Api, MiaEdizione, Segreti } from '../api/tipi'
+import { indirizzoInvito } from '../lib/indirizzi'
 import { QR } from '../ui/QR'
 import { Conferma } from './Conferma'
 import { nomeEdizione } from './testi'
@@ -10,8 +11,6 @@ interface Proprieta {
   segreti: Segreti
   rileggi: () => Promise<void>
 }
-
-const invito = (codice: string) => `${new URL(import.meta.env.BASE_URL, location.origin)}#/entra/${codice}`
 
 /** I due modi di entrare: il QR da esporre in casa e il link per chi segue da casa sua. */
 export function Inviti({ api, edizione, segreti, rileggi }: Proprieta) {
@@ -27,12 +26,12 @@ export function Inviti({ api, edizione, segreti, rileggi }: Proprieta) {
       <div className="foglio">
         <strong>Eurovision Party</strong>
         <span>{nomeEdizione(edizione)}</span>
-        <QR indirizzo={invito(segreti.codice)} />
+        <QR indirizzo={indirizzoInvito(segreti.codice)} />
         <span>Inquadra il codice con il telefono</span>
         <span>Codice della festa: <b>{segreti.codice}</b></span>
       </div>
       <button type="button" className="bottone" onClick={() => window.print()}>Stampa il QR</button>
-      <LinkDaCasa key={segreti.codice_casa} anno={edizione.anno} indirizzo={invito(segreti.codice_casa)} />
+      <LinkDaCasa key={segreti.codice_casa} anno={edizione.anno} indirizzo={indirizzoInvito(segreti.codice_casa)} />
       {inDubbio !== null && inDubbio !== segreti.codice && (
         <p className="nota" role="status">Fatto: i codici sono cambiati.</p>
       )}

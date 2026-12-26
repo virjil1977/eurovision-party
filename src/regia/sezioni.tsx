@@ -4,6 +4,7 @@ import type { Voce } from '../ui/Testata'
 import { Prepara } from './Prepara'
 import { Risultato } from './Risultato'
 import { Serata } from './Serata'
+import { Show } from './Show'
 
 export interface Schermata {
   api: Api
@@ -23,4 +24,5 @@ export const SEZIONI: [Sezione, ...Sezione[]] = [
   { id: 'regia/prepara', nome: 'Prepara', Schermata: Prepara },
   { id: 'regia/serata', nome: 'Serata', Schermata: Serata },
   { id: 'regia/risultato', nome: 'Risultato', Schermata: Risultato },
+  { id: 'regia/show', nome: 'Show', Schermata: Show },
 ]

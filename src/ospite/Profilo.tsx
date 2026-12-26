@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react'
 import type { Api, MiaEdizione, Persona, RigaGenerale } from '../api/tipi'
 import { messaggio } from '../lib/errori'
 import { Attesa } from '../ui/Attesa'
@@ -6,22 +7,37 @@ import { Ritratto } from '../ui/Ritratto'
 import { AvvisoVoto } from './AvvisoVoto'
 import { FotoProfilo } from './FotoProfilo'
 import type { Schermata } from './sezioni'
-import { faseTop5, invitoAlVoto, quanteScelte, statoTop5, vistaDi } from './statoTop5'
+import { faseTop5, invitoAlloShow, invitoAlVoto, quanteScelte, statoTop5, vistaDi } from './statoTop5'
 import { useSerata } from './useSerata'
 
-async function leggi(api: Api, edizione: MiaEdizione) {
-  const [io, generale, vista] = await Promise.all([api.mioProfilo(), api.classificaGenerale(), vistaDi(api, edizione)])
-  return io && { io, vista, punteggio: generale.find((riga) => riga.persona === io.id) ?? null }
+interface Pass {
+  io: Persona
+  punteggio: RigaGenerale | null
+}
+
+async function leggiPass(api: Api): Promise<Pass | null> {
+  const [io, generale] = await Promise.all([api.mioProfilo(), api.classificaGenerale()])
+  return io && { io, punteggio: generale.find((riga) => riga.persona === io.id) ?? null }
 }
 
 export function Profilo(schermata: Schermata) {
   const { api } = schermata
+  // Durante lo show ogni telefono rilegge ogni 3 secondi: nome, foto e punteggio non cambiano, e si tengono.
+  const tenuto = useRef<Pass | null>(null)
+  const leggi = useCallback(async (daApi: Api, edizione: MiaEdizione) => {
+    if (!edizione.in_rivelazione) tenuto.current = null
+    const gia = tenuto.current
+    const [pass, vista] = await Promise.all([gia ?? leggiPass(daApi), vistaDi(daApi, edizione)])
+    if (!gia) tenuto.current = pass
+    return pass && { ...pass, vista }
+  }, [])
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
   const { edizione, resto: { io, vista, punteggio }, salvato, archivio } = serata
   const fase = faseTop5(edizione, vista)
   const scelti = quanteScelte(salvato)
   const invito = invitoAlVoto(fase, scelti)
+  const show = invitoAlloShow(fase, edizione)
   const avvisi = avvisiDelMomento(edizione)
 
   return (
@@ -35,6 +51,7 @@ export function Profilo(schermata: Schermata) {
         <AvvisoVoto voto={voto} archivio={archivio} />
         <p>{statoTop5(fase, edizione.anno, scelti)}</p>
         <div className="scelta">
+          {show && <a className="bottone" href="#/show">{show}</a>}
           {invito && <a className="bottone" href="#/vota">{invito}</a>}
           <a className="bottone contorno" href="#/canzoni">Ascolta le canzoni</a>
         </div>
@@ -45,7 +62,13 @@ export function Profilo(schermata: Schermata) {
           <Ritratto api={api} persona={io} lato={208} />
           <Chi persona={io} edizione={edizione} />
           <Punteggio riga={punteggio} />
-          <FotoProfilo api={api} haFoto={io.foto !== null} cambiata={rileggi} />
+          <FotoProfilo
+            api={api} haFoto={io.foto !== null}
+            cambiata={() => {
+              tenuto.current = null
+              return rileggi()
+            }}
+          />
         </section>
       </div>
     </main>

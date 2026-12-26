@@ -3,6 +3,7 @@ import type { Api } from '../api/tipi'
 import type { Voce } from '../ui/Testata'
 import { Canzoni } from './Canzoni'
 import { Profilo } from './Profilo'
+import { Show } from './Show'
 import { Vota } from './Vota'
 import type { Voti } from './voto'
 
@@ -19,5 +20,8 @@ export const SEZIONI: [Sezione, ...Sezione[]] = [
   { id: 'canzoni', nome: 'Canzoni', Schermata: Canzoni },
   { id: 'vota', nome: 'Vota', Schermata: Vota },
 ]
+
+/** Fuori dalla testata: ci porta il Profilo di chi è a casa, durante lo show. */
+export const SHOW: Sezione = { id: 'show', nome: 'Show', Schermata: Show }
 
 type Sezione = Voce & { Schermata: ComponentType<Schermata> }

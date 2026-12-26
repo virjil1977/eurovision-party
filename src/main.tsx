@@ -9,9 +9,12 @@ import { Pagina } from './ui/Pagina'
 async function avvia(): Promise<ReactNode> {
   // In pubblicazione DEV è false e tutto il ramo, api/scenari compreso, sparisce dalla pagina.
   if (import.meta.env.DEV) {
-    const finta = new URLSearchParams(location.search).get('finta')
+    const opzioni = new URLSearchParams(location.search)
+    const finta = opzioni.get('finta')
     if (finta !== null) {
-      const api = (await import('./api/scenari')).scenario(finta)
+      const api = (await import('./api/scenari')).scenario(finta, opzioni.has('dacapo'))
+      // Tolto dall'indirizzo: ricaricando si riprende da dov'era.
+      if (opzioni.has('dacapo')) history.replaceState(null, '', `?finta=${finta}${location.hash}`)
       return <Sito api={(ruolo) => api[ruolo]} />
     }
   }

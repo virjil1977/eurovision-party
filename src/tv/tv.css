@@ -1,0 +1,870 @@
+/* Lo show. Prima le misure che scorrono con la pagina, per il telefono di chi è a casa; in fondo quelle della TV,
+   dove tutto si misura in --u, un centesimo della larghezza di uno schermo 16:9: la scena vi sta sempre intera. */
+
+.scena {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: grid;
+  gap: 22px;
+}
+
+.scena > * {
+  position: relative;
+  min-width: 0;
+}
+
+.scena h1 {
+  font-size: clamp(38px, 5.4vw, 68px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.scena .raggiera {
+  position: absolute;
+  inset: 0 -100vw;
+}
+
+.da-casa {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.da-casa svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: currentColor;
+}
+
+/* Il concorrente in gara */
+
+.concorrente {
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: 20px;
+  background: var(--scheda);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: compare 0.5s ease-out;
+}
+
+.concorrente .chi {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.concorrente h2 {
+  min-width: 0;
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.05;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.concorrente h2 .da-casa,
+.podio .da-casa {
+  vertical-align: -0.12em;
+  color: var(--tenue);
+}
+
+.pronostici {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pronostici li {
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 21px;
+}
+
+.pronostici .numero {
+  font-size: 1.3em;
+  font-weight: 800;
+}
+
+.pronostici .paese {
+  font-weight: 600;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.pronostici .vale {
+  min-width: 2.4em;
+  padding: 0.2em 0.6em;
+  border-radius: 1em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pronostici .giusto .vale {
+  background: var(--magenta);
+}
+
+.svelato .pronostici li:not(.giusto) {
+  color: #a9b4ec;
+}
+
+.totale:empty {
+  display: none;
+}
+
+.totale {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.totale strong {
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1;
+  font-weight: 800;
+}
+
+/* I punti arrivano dal quinto posto al primo, poi il totale, poi si muove la classifica. */
+.svelato .pronostici li {
+  --quando: calc(0.3s + (5 - var(--n)) * 0.45s);
+  animation: spegni 0.4s var(--quando) backwards;
+}
+
+.svelato .pronostici .vale {
+  animation: scatto 0.4s var(--quando) cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.svelato .totale strong {
+  animation: scatto 0.5s 2.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.svelato .totale span {
+  animation: compare 0.5s 3.1s ease-out backwards;
+}
+
+/* Classifica */
+
+.classifica {
+  --passo: 60px;
+  --stacco: 8px;
+  height: calc(var(--righe) * var(--passo));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.classifica li {
+  position: absolute;
+  top: calc(var(--n) * var(--passo));
+  left: 0;
+  width: 100%;
+  height: calc(var(--passo) - var(--stacco));
+  padding: 0 1.1em 0 0.7em;
+  border-radius: 999px;
+  background: var(--scheda);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 18px;
+  transition: 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-property: top, left, width, height, font-size;
+  animation: entra 0.6s ease-out backwards;
+}
+
+.classifica .evidenza {
+  background: #ffffff;
+  color: var(--notte);
+}
+
+.svelato ~ .classifica li {
+  transition-delay: 3s;
+}
+
+.svelato ~ .classifica .evidenza {
+  animation-delay: 3.1s;
+}
+
+.classifica .posizione {
+  width: 1.5em;
+  flex-shrink: 0;
+  font-size: 1.25em;
+  font-weight: 800;
+  text-align: center;
+}
+
+.classifica .nome {
+  flex: 0 1 auto;
+  min-width: 0;
+  /* Un nome lungo prima si stringe, poi va a capo una volta. */
+  font-size: clamp(0.8em, 26em / var(--lettere), 1em);
+  line-height: 1.1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.classifica .evidenza path[stroke='#ffffff'] {
+  stroke: var(--notte);
+}
+
+.classifica strong {
+  margin-left: auto;
+  font-size: 1.25em;
+  font-weight: 800;
+}
+
+/* Podio */
+
+.podio {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+.gradino {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: sale 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.gradino.pochi {
+  flex-grow: 1.3;
+}
+
+.gradino.tanti {
+  flex-grow: 2.4;
+}
+
+.posto-3 {
+  animation-delay: 0.2s;
+}
+
+.posto-2 {
+  animation-delay: 0.9s;
+}
+
+.posto-1 {
+  animation-delay: 1.7s;
+}
+
+.finale h1 {
+  animation: compare 0.6s 2.3s ease-out backwards;
+}
+
+.finale .classifica li {
+  animation: none;
+}
+
+.gradino ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.gradino li {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.gradino .persona {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.15;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gradino .nome {
+  display: block;
+  font-size: 1.25em;
+  font-weight: 800;
+}
+
+.gradino .base {
+  min-height: 92px;
+  padding: 12px 6px;
+  border-radius: 16px 16px 0 0;
+  background: var(--scheda);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.gradino .numero {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.posto-1 .base {
+  min-height: 148px;
+  background: var(--magenta);
+}
+
+.posto-2 .base {
+  min-height: 118px;
+  background: #2614ff;
+}
+
+.podio .raggiera {
+  opacity: 0.5;
+}
+
+.tanti ul {
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+}
+
+.gradino.tanti .persona {
+  font-size: 12px;
+}
+
+.tanti :is(.ritratto, .simbolo) {
+  width: 44px;
+  height: 44px;
+}
+
+@keyframes compare {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes scatto {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes spegni {
+  from {
+    color: #ffffff;
+  }
+}
+
+@keyframes sale {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
+
+/* Prima dello show, e quando non c'è altro da mostrare */
+
+.cartello {
+  min-height: 60vh;
+  align-content: center;
+  text-align: center;
+}
+
+.scena > p,
+.vigilia p {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.invito-tv {
+  display: grid;
+  gap: 22px;
+  align-content: center;
+}
+
+.entra {
+  display: grid;
+  gap: 16px;
+}
+
+.entra > div {
+  display: grid;
+  gap: 8px;
+}
+
+.entra .qr {
+  border-radius: 16px;
+}
+
+.codice strong {
+  letter-spacing: 0.06em;
+}
+
+.avviso-voto {
+  font-weight: 700;
+}
+
+.foto-che-scorrono {
+  height: 60vh;
+  overflow: hidden;
+}
+
+.foto-in-scena {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 20px;
+  animation: foto-entra 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.foto-in-scena.esce {
+  visibility: hidden;
+  translate: -110% 0;
+  transition: translate 1s ease-in, visibility 0s 1s;
+}
+
+@keyframes foto-entra {
+  from {
+    opacity: 0;
+    translate: 110% 0;
+  }
+}
+
+/* Lo schermo TV */
+
+.tv {
+  position: relative;
+  min-height: 100vh;
+  color: #ffffff;
+  font-family: Outfit, 'Avenir Next', 'Century Gothic', system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse 60% 60% at 0% 100%, rgba(241, 13, 89, 0.85), rgba(241, 13, 89, 0) 70%),
+    radial-gradient(ellipse 55% 55% at 100% 0%, rgba(38, 20, 255, 0.9), rgba(38, 20, 255, 0) 72%),
+    var(--notte);
+  overflow: clip;
+}
+
+.tv > main {
+  padding: 24px 20px;
+}
+
+.tv.ferma {
+  cursor: none;
+}
+
+.tv .schermo-intero {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  transition: opacity 0.4s;
+}
+
+.tv.ferma .schermo-intero:not(:focus-visible) {
+  opacity: 0;
+}
+
+/* Compare solo se dura: un'interruzione di un attimo non deve distrarre nessuno. */
+.senza-rete {
+  position: fixed;
+  left: 16px;
+  bottom: 12px;
+  z-index: 3;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(2, 5, 34, 0.88);
+  font-size: 16px;
+  color: var(--chiaro);
+  animation: compare 0.5s 5s backwards;
+}
+
+/* Affiancati anche nella pagina, quando c'è posto. */
+@media (min-width: 900px) {
+  .scena:not(.finale, .cartello, .vigilia) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .scena:not(.finale) > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .colonna .podio {
+    max-width: 860px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (min-width: 800px) and (min-aspect-ratio: 5/4) {
+  .tv {
+    --u: min(1vw, 1.7777vh);
+    height: 100vh;
+    display: grid;
+    place-items: center;
+  }
+
+  .tv > main {
+    width: calc(100 * var(--u));
+    height: calc(56.25 * var(--u));
+    padding: calc(2.4 * var(--u)) calc(3 * var(--u));
+  }
+
+  .tv .scena {
+    /* Quanto è alta la classifica. */
+    --alta: calc(51.4 * var(--u));
+    height: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: calc(1.8 * var(--u)) calc(2.6 * var(--u));
+  }
+
+  .tv .scena.larga {
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr);
+  }
+
+  .tv .scena > h1 {
+    grid-column: 1;
+    font-size: calc(4.4 * var(--u));
+  }
+
+  .tv .larga > h1 {
+    font-size: calc(3.8 * var(--u));
+  }
+
+  .tv .scena > p {
+    font-size: calc(2.4 * var(--u));
+  }
+
+  .tv .scena > section {
+    grid-column: 1;
+  }
+
+  .tv .scena > .apre {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    justify-self: center;
+    max-width: 14em;
+    text-align: center;
+  }
+
+  .tv .scena > .classifica {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  /* Concorrente */
+
+  .tv .concorrente {
+    padding: calc(2.2 * var(--u)) calc(2.4 * var(--u));
+    border-radius: calc(1.6 * var(--u));
+    gap: calc(1.4 * var(--u));
+  }
+
+  .tv .concorrente .chi {
+    gap: calc(1.6 * var(--u));
+  }
+
+  .tv .concorrente :is(.ritratto, .simbolo) {
+    width: calc(8 * var(--u));
+    height: calc(8 * var(--u));
+  }
+
+  .tv .concorrente h2 {
+    font-size: clamp(2 * var(--u), 76 * var(--u) / var(--lettere), 3.8 * var(--u));
+  }
+
+  .tv .larga .concorrente h2 {
+    font-size: clamp(1.7 * var(--u), 52 * var(--u) / var(--lettere), 3.2 * var(--u));
+  }
+
+  .tv .pronostici {
+    flex: 1;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .tv .pronostici li {
+    min-height: calc(3.4 * var(--u));
+    font-size: calc(2.5 * var(--u));
+  }
+
+  .tv .pronostici .vale {
+    padding-block: 0;
+    line-height: 1.24;
+  }
+
+  /* Il posto c'è da subito: quando arrivano i punti nulla si sposta. */
+  .tv .totale {
+    display: flex;
+    min-height: calc(11.2 * var(--u));
+    gap: calc(0.5 * var(--u));
+    font-size: calc(2 * var(--u));
+  }
+
+  .tv .totale strong {
+    font-size: calc(5.4 * var(--u));
+  }
+
+  /* Classifica */
+
+  .tv .classifica {
+    --passo: calc(var(--alta) / var(--per-colonna));
+    --stacco: calc(0.4 * var(--u));
+    height: auto;
+  }
+
+  .tv .classifica li {
+    top: calc(var(--riga) * var(--passo));
+    font-size: min(2.1 * var(--u), 0.52 * var(--passo));
+  }
+
+  .tv .classifica :is(.ritratto, .simbolo) {
+    width: calc(0.76 * var(--passo));
+    height: calc(0.76 * var(--passo));
+    max-width: calc(4 * var(--u));
+    max-height: calc(4 * var(--u));
+  }
+
+  .tv .classifica .nome {
+    -webkit-line-clamp: 2;
+    font-size: clamp(1.15 * var(--u), 48 * var(--u) / var(--lettere), 1em);
+  }
+
+  .tv .doppia li {
+    left: calc(var(--colonna) * (50% + 0.4 * var(--u)));
+    width: calc(50% - 0.4 * var(--u));
+    padding: 0 0.9em 0 0.5em;
+    font-size: min(1.7 * var(--u), 0.5 * var(--passo));
+    gap: 0.45em;
+  }
+
+  .tv .doppia :is(.ritratto, .simbolo) {
+    max-width: calc(3 * var(--u));
+    max-height: calc(3 * var(--u));
+  }
+
+  .tv .doppia .nome {
+    -webkit-line-clamp: 3;
+    font-size: clamp(1.15 * var(--u), 26 * var(--u) / var(--lettere), 1em);
+  }
+
+  /* Podio */
+
+  .tv .finale {
+    --alta: calc(44 * var(--u));
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .tv .finale > h1 {
+    grid-column: 1 / -1;
+    font-size: clamp(2.6 * var(--u), 150 * var(--u) / var(--lettere), 5 * var(--u));
+    text-align: center;
+  }
+
+  .tv .finale .podio {
+    grid-row: 2;
+    gap: calc(1 * var(--u));
+  }
+
+  .tv .finale.sola .podio {
+    grid-column: 1 / -1;
+  }
+
+  .tv .finale > .classifica {
+    grid-row: 2;
+    align-self: end;
+    height: var(--alta);
+  }
+
+  .tv .finale .classifica .nome {
+    font-size: clamp(1.15 * var(--u), 38 * var(--u) / var(--lettere), 1em);
+  }
+
+  .tv .finale .raggiera {
+    inset: calc(-4 * var(--u)) calc(-10 * var(--u));
+  }
+
+  .tv .raggiera svg {
+    width: calc(64 * var(--u));
+  }
+
+  .tv .gradino,
+  .tv .gradino ul {
+    gap: calc(1 * var(--u));
+  }
+
+  .tv .gradino .persona {
+    font-size: clamp(1.15 * var(--u), 34 * var(--u) / var(--lettere), 1.9 * var(--u));
+  }
+
+  .tv .gradino .nome {
+    font-size: 1.3em;
+  }
+
+  .tv .gradino :is(.ritratto, .simbolo) {
+    width: calc(9 * var(--u));
+    height: calc(9 * var(--u));
+  }
+
+  .tv .pochi li {
+    flex-direction: row;
+    text-align: left;
+    gap: calc(1 * var(--u));
+  }
+
+  .tv .pochi :is(.ritratto, .simbolo) {
+    width: calc(5.4 * var(--u));
+    height: calc(5.4 * var(--u));
+  }
+
+  .tv .tanti ul {
+    grid-template-columns: repeat(auto-fit, minmax(calc(14 * var(--u)), 1fr));
+    justify-items: start;
+    gap: calc(0.7 * var(--u)) calc(1 * var(--u));
+  }
+
+  .tv .tanti li {
+    flex-direction: row;
+    text-align: left;
+    gap: calc(0.7 * var(--u));
+  }
+
+  .tv .gradino.tanti .persona {
+    font-size: clamp(1.1 * var(--u), 28 * var(--u) / var(--lettere), 1.4 * var(--u));
+  }
+
+  .tv .tanti :is(.ritratto, .simbolo) {
+    width: calc(3.2 * var(--u));
+    height: calc(3.2 * var(--u));
+  }
+
+  .tv .gradino .base {
+    min-height: calc(8 * var(--u));
+    padding: calc(1 * var(--u));
+    border-radius: calc(1.4 * var(--u)) calc(1.4 * var(--u)) 0 0;
+    font-size: calc(1.8 * var(--u));
+  }
+
+  .tv .gradino .numero {
+    font-size: calc(4.6 * var(--u));
+  }
+
+  .tv .posto-1 .base {
+    min-height: calc(17 * var(--u));
+  }
+
+  .tv .posto-2 .base {
+    min-height: calc(12 * var(--u));
+  }
+
+  /* Prima dello show */
+
+  .tv .cartello {
+    grid-template: none;
+    align-content: center;
+    justify-items: center;
+  }
+
+  .tv .cartello > h1 {
+    font-size: calc(9 * var(--u));
+  }
+
+  .tv .cartello .raggiera,
+  .tv .senza-foto .raggiera {
+    inset: calc(-4 * var(--u)) calc(-10 * var(--u));
+  }
+
+  .tv .vigilia {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .tv .vigilia h1 {
+    font-size: calc(7 * var(--u));
+    line-height: 0.95;
+  }
+
+  .tv .vigilia p {
+    font-size: calc(2 * var(--u));
+  }
+
+  .tv .invito-tv {
+    gap: calc(2.6 * var(--u));
+  }
+
+  .tv .entra {
+    grid-template-columns: calc(22 * var(--u)) minmax(0, 1fr);
+    align-items: center;
+    gap: calc(2 * var(--u));
+  }
+
+  .tv .entra > div {
+    gap: calc(1.2 * var(--u));
+  }
+
+  .tv .entra .qr {
+    width: 100%;
+    border-radius: calc(1.4 * var(--u));
+  }
+
+  .tv .vigilia .codice strong {
+    display: block;
+    font-size: calc(3.4 * var(--u));
+  }
+
+  .tv .foto-che-scorrono {
+    height: 100%;
+  }
+
+  .tv .foto-in-scena {
+    border-radius: calc(1.6 * var(--u));
+  }
+
+  /* Senza foto il codice prende il loro posto. */
+  .tv .senza-foto .invito-tv {
+    z-index: 1;
+    grid-column: 1 / -1;
+    padding: 0 calc(5 * var(--u));
+    grid-template-columns: minmax(0, 1fr) calc(32 * var(--u));
+    column-gap: calc(5 * var(--u));
+  }
+
+  .tv .senza-foto .entra {
+    display: contents;
+  }
+
+  .tv .senza-foto .qr {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .tv .senza-foto h1 {
+    font-size: calc(9 * var(--u));
+  }
+}

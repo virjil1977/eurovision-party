@@ -26,10 +26,12 @@ export function useSerata<T>({ api, voti, fuori }: Schermata, altro: (api: Api, 
 
   const archivio = useMemo(() => (id ? voti.di(id) : null), [voti, id])
   const voto = useSyncExternalStore(archivio?.ascolta ?? NIENTE, () => archivio?.stato() ?? VOTO_IGNOTO)
+  // Mentre si svelano i punti il voto non può più cambiare: basta averlo letto una volta.
+  const votoFermo = serata?.edizione.in_rivelazione === 'top5' && voto.salvato !== null && voto.errore === null
   const tutto = useCallback(() => {
-    archivio?.rileggi()
+    if (!votoFermo) archivio?.rileggi()
     return rileggi()
-  }, [archivio, rileggi])
+  }, [archivio, votoFermo, rileggi])
 
   useEffect(() => archivio?.rileggi(), [archivio])
   useEffect(() => (id && !conclusa ? api.segui(id, () => void tutto()) : undefined), [api, id, conclusa, tutto])

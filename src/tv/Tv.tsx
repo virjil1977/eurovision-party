@@ -1,0 +1,72 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Api } from '../api/tipi'
+import { SoloRegia } from '../regia/SoloRegia'
+import { Cartello } from './Cartello'
+import { Scena } from './Scena'
+import { useSchermoAcceso } from './useSchermoAcceso'
+import { useSpettacolo } from './useSpettacolo'
+import { leggiVigilia, Vigilia } from './Vigilia'
+
+const MOUSE_FERMO = 5000
+
+/** Lo schermo TV (#/tv), con l'accesso della regia. Si guarda soltanto: ciò che mostra lo decide il telecomando. */
+export function Tv({ api }: { api: Api }) {
+  return <SoloRegia api={api}>{({ ricontrolla }) => <Schermo api={api} ricontrolla={ricontrolla} />}</SoloRegia>
+}
+
+function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<void> }) {
+  const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia)
+  useSchermoAcceso()
+  useEffect(() => {
+    if (errore === 'non_autorizzato') void ricontrolla()
+  }, [errore, ricontrolla])
+
+  let scena: ReactNode = null
+  if (pronto && !spettacolo) scena = <Cartello titolo="Eurovision Party">Fra poco si comincia.</Cartello>
+  if (spettacolo) {
+    const { edizione, vista, altro } = spettacolo
+    scena = vista.fase === 'fermo'
+      ? <Vigilia api={api} edizione={edizione} dati={altro} />
+      : <Scena key={edizione.id} api={api} vista={vista} />
+  }
+  return (
+    <div className={useMouseFermo() ? 'tv ferma' : 'tv'}>
+      <main>{scena}</main>
+      {errore && <p className="senza-rete" role="status">Collegamento interrotto: riprovo fra poco.</p>}
+      <SchermoIntero />
+    </div>
+  )
+}
+
+/** Serve solo se la finestra non riempie già lo schermo: usato una volta sparisce, e a mouse fermo non si vede. */
+function SchermoIntero() {
+  const [usato, setUsato] = useState(false)
+  if (usato || !document.fullscreenEnabled) return null
+  return (
+    <button
+      type="button" className="bottone bianco schermo-intero"
+      onClick={() => document.documentElement.requestFullscreen().then(() => setUsato(true), () => {})}
+    >
+      Schermo intero
+    </button>
+  )
+}
+
+function useMouseFermo(): boolean {
+  const [fermo, setFermo] = useState(false)
+  useEffect(() => {
+    let orologio: ReturnType<typeof setTimeout>
+    const mosso = () => {
+      setFermo(false)
+      clearTimeout(orologio)
+      orologio = setTimeout(() => setFermo(true), MOUSE_FERMO)
+    }
+    mosso()
+    window.addEventListener('pointermove', mosso)
+    return () => {
+      clearTimeout(orologio)
+      window.removeEventListener('pointermove', mosso)
+    }
+  }, [])
+  return fermo
+}

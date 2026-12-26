@@ -1,0 +1,220 @@
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { StatoFinto } from '../api/finta'
+import type { AzioneShow, Edizione, VistaShow } from '../api/tipi'
+import { ErroreApi } from '../lib/errori'
+import { apri, avvisi, bottone, ED, parte, persona, premi, rispostaPersa, titolo } from './banco'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5']
+const festa: Partial<StatoFinto> = {
+  persone: [persona('pina', 'Pina'), persona('gino', 'Gino'), persona('lia', 'Lia')],
+  partecipazioni: [parte('pina'), parte('gino', { presente: false }), parte('lia')],
+  votiAltrui: { [ED]: { pina: GIUSTO, gino: ['c1', 'c6', 'c2', 'c3', 'c4'], lia: ['c1', 'c2', null, null, null] } },
+  ufficiali: { [ED]: GIUSTO },
+}
+const apriShow = async (stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {}) => {
+  const aperta = apri('show', { ...structuredClone(festa), ...stato }, edizione)
+  await titolo('Show')
+  return aperta
+}
+type Finta = Awaited<ReturnType<typeof apriShow>>['api']
+const fai = async (api: Finta, azione: AzioneShow, chi?: string) =>
+  act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)))
+/** Preme appena si può: dopo un passo i pulsanti restano fermi un attimo. */
+const tocca = async (nome: string) => {
+  await waitFor(() => expect(bottone(nome).disabled).toBe(false))
+  premi(nome)
+}
+const comandi = () =>
+  within(screen.getByRole('main')).queryAllByRole('button').map((b) => b.textContent)
+const inTv = () => screen.getByRole('region', { name: 'In TV adesso' }).textContent
+
+describe('prima di partire', () => {
+  it('avvia solo dopo la conferma, e a votazione aperta dice che la chiude e chi resta fuori', async () => {
+    const { api } = await apriShow({}, { top5_aperta: true })
+    premi('Avvia lo show')
+    expect(avvisi()[0]).toContain('La votazione è ancora aperta: si chiude per tutti')
+    expect(avvisi()[0]).toContain('Lia Finta non ha un voto completo')
+    expect((await api.showVista(ED)).fase).toBe('fermo')
+    premi('Sì, avvia')
+    await screen.findByText('Chi apre la classifica?')
+    expect(api.stato.edizioni[0]).toMatchObject({ top5_aperta: false, in_rivelazione: 'top5' })
+  })
+
+  it.each<[string, Partial<StatoFinto>, Partial<Edizione>, RegExp]>([
+    ['senza risultato', { ufficiali: {} }, {}, /Inserisci i primi 5 della finale/],
+    ['senza voti completi', { votiAltrui: {} }, {}, /Nessuno ha ancora un voto completo/],
+    ['in preparazione', {}, { stato: 'preparazione' }, /Metti la serata in corso/],
+  ])('%s non parte e dice che cosa manca', async (_caso, stato, edizione, testo) => {
+    await apriShow(stato, edizione)
+    expect(bottone('Avvia lo show').disabled).toBe(true)
+    screen.getByText(testo)
+  })
+
+  it('porta allo schermo TV', async () => {
+    await apriShow()
+    expect(screen.getByRole('link', { name: 'Apri lo schermo TV' }).getAttribute('href')).toBe('#/tv')
+  })
+})
+
+describe('telecomando', () => {
+  it('uno show intero: a ogni passo ci sono solo i comandi permessi', async () => {
+    const { api } = await apriShow()
+    premi('Avvia lo show')
+    premi('Sì, avvia')
+    await screen.findByText('Chi apre la classifica?')
+    expect(comandi()).toEqual(['Gino Finta da casa', 'Pina Finta', 'Indietro', 'Ricomincia'])
+
+    await tocca('Gino Finta da casa')
+    await screen.findByRole('button', { name: 'Mostra i punti' })
+    expect(comandi()).toEqual(['Mostra i punti', 'Indietro', 'Ricomincia'])
+    expect(inTv()).toContain('Gino Finta')
+    expect(inTv()).not.toContain('12')
+
+    await tocca('Mostra i punti')
+    await screen.findByText('12 punti. Apre la classifica.')
+    expect(comandi()).toEqual(['Pina Finta', 'Indietro', 'Ricomincia'])
+
+    await tocca('Pina Finta')
+    await screen.findByRole('button', { name: 'Mostra i punti' })
+    await tocca('Mostra i punti')
+    await screen.findByText(/Vince Pina Finta!/)
+    expect(comandi()).toEqual(['Salva nello storico', 'Indietro'])
+
+    await tocca('Salva nello storico')
+    expect(avvisi()[0]).toContain('non si può più tornare indietro')
+    premi('Sì, salva')
+    await screen.findByText(/La serata è salvata/)
+    expect(comandi()).toEqual([])
+    expect(api.stato.edizioni[0]!.stato).toBe('conclusa')
+    expect(api.stato.risultati[ED]).toHaveLength(3)
+  })
+
+  it('un comando che non conosce non compare', async () => {
+    const vista: VistaShow = {
+      versione: 4, fase: 'fermo', azioni: ['avvia_piatti', 'piatto', 'svela', 'avvia_finale', 'prossimo'], top5Finito: false, piattiFinito: false,
+    }
+    await apriShow({ viste: { [ED]: vista } })
+    expect(comandi()).toEqual(['Avvia lo show'])
+    expect(document.body.textContent).not.toMatch(/piatt|finale della serata/i)
+  })
+
+  it('dopo il tocco tutto si disattiva fino alla risposta', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await screen.findByRole('button', { name: 'Mostra i punti' })
+    const vero = api.showAzione
+    let arriva = () => {}
+    const spia = vi.spyOn(api, 'showAzione').mockImplementation(async (...a) => {
+      await new Promise<void>((si) => (arriva = si))
+      return vero(...a)
+    })
+    premi('Mostra i punti')
+    premi('Mostra i punti')
+    for (const nome of ['Mostra i punti', 'Indietro', 'Ricomincia']) expect(bottone(nome).disabled).toBe(true)
+    await act(async () => arriva())
+    await screen.findByText('12 punti. Apre la classifica.')
+    expect(spia).toHaveBeenCalledOnce()
+    await waitFor(() => expect(bottone('Pina Finta').disabled).toBe(false))
+  })
+
+  it("se un'altra regia è andata avanti si allinea, senza errori né passi doppi", async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await screen.findByRole('button', { name: 'Mostra i punti' })
+    const versione = (await api.showVista(ED)).versione
+    // L'altra regia preme, ma qui l'avviso della diretta non è ancora arrivato.
+    api.stato.show[ED]!.passi.push({ azione: 'mostra', persona: 'gino' })
+    api.stato.show[ED]!.versione++
+    premi('Mostra i punti')
+    await screen.findByText('12 punti. Apre la classifica.')
+    expect(api.stato.show[ED]!.versione).toBe(versione + 1)
+    expect(avvisi()).toEqual([])
+  })
+
+  it('risposta persa ma passo fatto: mostra il passo, senza errori', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await screen.findByRole('button', { name: 'Mostra i punti' })
+    rispostaPersa(api, 'showAzione')
+    premi('Mostra i punti')
+    await screen.findByText('12 punti. Apre la classifica.')
+    expect(avvisi()).toEqual([])
+  })
+
+  it('passo non arrivato: lo dice e il comando resta', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await screen.findByRole('button', { name: 'Mostra i punti' })
+    vi.spyOn(api, 'showAzione').mockRejectedValueOnce(new ErroreApi('rete'))
+    premi('Mostra i punti')
+    await screen.findByText('Manca il collegamento. Controlla la rete e riprova.')
+    await tocca('Mostra i punti')
+    await screen.findByText('12 punti. Apre la classifica.')
+    expect(avvisi()).toEqual([])
+  })
+
+  it('«Indietro» dice che cosa toglie e lo toglie', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await fai(api, 'mostra')
+    await screen.findByText('Indietro toglie dalla TV i punti di Gino Finta.')
+    await tocca('Indietro')
+    await screen.findByText('Indietro annulla la scelta di Gino Finta.')
+    await tocca('Indietro')
+    await screen.findByText('Indietro annulla l’avvio dello show. La votazione resta chiusa.')
+    await tocca('Indietro')
+    await screen.findByRole('button', { name: 'Avvia lo show' })
+    expect(comandi()).toEqual(['Avvia lo show'])
+  })
+
+  it('«Ricomincia» chiede conferma, e se lo show va avanti la domanda si chiude', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await fai(api, 'mostra')
+    await tocca('Ricomincia')
+    expect(avvisi()[0]).toContain('I voti restano')
+    await fai(api, 'scegli', 'pina')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Sì, ricomincia' })).toBeNull())
+    await tocca('Ricomincia')
+    premi('Sì, ricomincia')
+    await screen.findByText('Chi apre la classifica?')
+    expect(api.stato.show[ED]!.passi).toEqual([{ azione: 'avvia_top5' }])
+  })
+
+  it('i nomi da scegliere sono in ordine alfabetico di nome', async () => {
+    const nomi = ['Zoe', 'Ada', 'Mia', 'Bea']
+    const { api } = await apriShow({
+      persone: nomi.map((n) => persona(n, n)), partecipazioni: nomi.map((n) => parte(n)),
+      votiAltrui: { [ED]: Object.fromEntries(nomi.map((n) => [n, GIUSTO])) },
+    })
+    await fai(api, 'avvia_top5')
+    await screen.findByText('Chi apre la classifica?')
+    expect(comandi().slice(0, 4)).toEqual(['Ada Finta', 'Bea Finta', 'Mia Finta', 'Zoe Finta'])
+  })
+
+  it('salvataggio con la risposta persa: dice che è fatto', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    for (const chi of ['gino', 'pina']) {
+      await fai(api, 'scegli', chi)
+      await fai(api, 'mostra')
+    }
+    rispostaPersa(api, 'salvaEdizione')
+    await tocca('Salva nello storico')
+    premi('Sì, salva')
+    await screen.findByText('Fatto: la serata è salvata.')
+    expect(document.body.textContent).not.toContain('Manca il collegamento')
+  })
+})

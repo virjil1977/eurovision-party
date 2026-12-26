@@ -1,0 +1,46 @@
+import type { CSSProperties } from 'react'
+import type { Api, InClassifica } from '../api/tipi'
+import { DaCasa } from '../ui/DaCasa'
+import { Ritratto } from '../ui/Ritratto'
+import { larghezza } from './larghezza'
+import { nomeIntero } from './commento'
+
+/** Oltre, in TV una colonna sola non si leggerebbe più dal divano. */
+const IN_COLONNA = 16
+/** Con meno righe non si allargano oltre questa misura. */
+const RIGHE_MINIME = 8
+
+interface Proprieta {
+  api: Api
+  righe: InClassifica[]
+  /** Chi ha appena avuto i punti: la sua riga è in evidenza. */
+  evidenza?: string
+}
+
+/**
+ * Le righe sono messe in posizione dal CSS (tv.css): quando ne entra una, le altre scivolano al loro nuovo posto.
+ * In TV sta sempre tutta sullo schermo, sul telefono scorre con la pagina.
+ */
+export function Classifica({ api, righe, evidenza }: Proprieta) {
+  const doppia = righe.length > IN_COLONNA
+  const perColonna = Math.max(RIGHE_MINIME, doppia ? Math.ceil(righe.length / 2) : righe.length)
+  return (
+    <ol
+      className={doppia ? 'classifica doppia' : 'classifica'} aria-label="Classifica"
+      style={{ '--righe': righe.length, '--per-colonna': perColonna } as CSSProperties}
+    >
+      {righe.map((r, i) => (
+        <li
+          key={r.id} className={r.id === evidenza ? 'evidenza' : undefined}
+          style={{ '--n': i, '--riga': i % perColonna, '--colonna': Math.floor(i / perColonna) } as CSSProperties}
+        >
+          <span className="posizione">{r.posto}</span>
+          <Ritratto api={api} persona={r} lato={36} />
+          <span className="nome" style={larghezza(nomeIntero(r))}>{nomeIntero(r)}</span>
+          {!r.presente && <DaCasa />}
+          <strong>{r.punti}<span className="solo-voce"> punti</span></strong>
+        </li>
+      ))}
+    </ol>
+  )
+}

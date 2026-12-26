@@ -98,3 +98,12 @@ function Rinomina({ api, ospite, rileggi, chiudi }: Proprieta & { chiudi: () => 
     </form>
   )
 }
+
+/** Per chi sta per chiudere la votazione. */
+export function chiRestaFuori(ospiti: StatoOspite[]): string {
+  const incompleti = ospiti.filter((o) => !votoCompleto(o)).map((o) => `${o.nome} ${o.cognome}`)
+  if (!ospiti.length) return 'Non è ancora entrato nessuno.'
+  if (!incompleti.length) return 'Tutti hanno un voto completo.'
+  if (incompleti.length === 1) return `${incompleti[0]} non ha un voto completo: resterebbe fuori dalla top 5.`
+  return `Non hanno un voto completo e resterebbero fuori dalla top 5: ${incompleti.join(', ')}.`
+}

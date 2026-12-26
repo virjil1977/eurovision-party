@@ -3,7 +3,7 @@ import type { Api } from './api/tipi'
 import { Ingresso } from './ospite/Ingresso'
 import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
-import { SEZIONI } from './ospite/sezioni'
+import { SEZIONI, SHOW } from './ospite/sezioni'
 import { creaVoti } from './ospite/voto'
 import { sostituisci, usePercorso } from './percorso'
 import { Attesa } from './ui/Attesa'
@@ -30,7 +30,7 @@ export function App({ api }: { api: Api }) {
   const voti = useMemo(() => creaVoti(api), [api, giro])
   useEffect(() => (uscito ? undefined : voti.avvia()), [voti, uscito])
 
-  const { id, Schermata } = SEZIONI.find((s) => s.id === sezione) ?? SEZIONI[0]
+  const { id, Schermata } = [...SEZIONI, SHOW].find((s) => s.id === sezione) ?? SEZIONI[0]
   // Le sezioni sono pagine diverse: ognuna si apre dall'inizio.
   useEffect(() => {
     document.documentElement.scrollTop = 0

@@ -179,6 +179,12 @@ label.bottone:focus-within {
   font-weight: 700;
 }
 
+@media (max-width: 359px) {
+  .testata nav a {
+    padding-inline: 4px;
+  }
+}
+
 .testata .uscita {
   padding-bottom: 12px;
 }
@@ -657,6 +663,134 @@ li.posto strong + span {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Il telecomando: si usa in piedi, con una mano sola. */
+
+.telecomando {
+  gap: 18px;
+}
+
+.telecomando .scheda {
+  margin: 0;
+  gap: 16px;
+}
+
+.in-tv {
+  box-shadow: inset 0 0 0 1px var(--riga);
+}
+
+.telecomando .in-tv {
+  padding: 14px 18px;
+  gap: 8px;
+}
+
+.telecomando .in-tv h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tenue);
+}
+
+.in-tv .chi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.in-tv .chi div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.in-tv .chi strong {
+  font-size: 20px;
+}
+
+.telecomando .bottone.principale {
+  min-height: 88px;
+  border-radius: 44px;
+  font-size: 26px;
+}
+
+.telecomando section > h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.nomi {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+
+.nomi button {
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 20px;
+  background: #ffffff;
+  color: var(--notte);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nomi button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.nomi button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nomi strong {
+  display: block;
+  /* Un nome lungo si stringe invece di spezzarsi. */
+  font-size: clamp(13px, 160px / var(--lettere), 18px);
+}
+
+.nomi path[stroke='#ffffff'] {
+  stroke: var(--notte);
+}
+
+.manca {
+  margin: 0;
+  padding: 0 0 0 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* Lontano dai comandi di tutti i momenti, così non si preme per sbaglio. */
+.correggi {
+  margin-top: 36px;
+  padding-top: 20px;
+  border-top: 1px solid var(--riga);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.correggi > :is(.nota, .conferma) {
+  flex: 1 1 100%;
 }
 
 /* Il foglio con il QR: sullo schermo si vede come uscirà dalla stampante. */

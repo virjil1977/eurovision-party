@@ -36,6 +36,14 @@ describe('ospiti', () => {
     expect(document.body.textContent).not.toMatch(/Malta|Islanda|Artista|Titolo \d/)
   })
 
+  it('mostra la foto del profilo di chi ce l’ha, il simbolo per gli altri', async () => {
+    const [pina, ...altri] = ospiti.persone!
+    await apriSerata(undefined, { ...ospiti, persone: [{ ...pina!, foto: 'pina.jpg' }, ...altri], file: { 'pina.jpg': 'data:pina' } })
+    await waitFor(() => expect(riga('Pina').querySelector('img')?.getAttribute('src')).toBe('data:pina'))
+    expect(riga('Gino').querySelector('img')).toBeNull()
+    expect(riga('Gino').querySelector('svg')).not.toBeNull()
+  })
+
   it('i voti non passano dalla diretta: si rileggono da soli', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api } = await apriSerata()

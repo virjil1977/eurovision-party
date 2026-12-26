@@ -5,7 +5,7 @@ import { Attesa } from '../ui/Attesa'
 import { AvvisoVoto, SceltaRifiutata } from './AvvisoVoto'
 import { SceltaTop5 } from './SceltaTop5'
 import type { Schermata } from './sezioni'
-import { appenaChiusa, faseTop5, quanteScelte, statoTop5, vistaDi } from './statoTop5'
+import { appenaChiusa, faseTop5, invitoAlloShow, quanteScelte, statoTop5, vistaDi } from './statoTop5'
 import { useSerata } from './useSerata'
 
 async function leggi(api: Api, edizione: MiaEdizione) {
@@ -58,6 +58,7 @@ export function Vota(schermata: Schermata) {
             <section className="scheda" role={eraAperta ? 'alert' : undefined}>
               <h2>{edizione.partecipazione?.presente ? 'Guarda la TV!' : 'Lo show è iniziato!'}</h2>
               <p>{statoTop5(fase, edizione.anno, scelti)}</p>
+              {invitoAlloShow(fase, edizione) && <a className="bottone" href="#/show">{invitoAlloShow(fase, edizione)}</a>}
             </section>
           ) : (
             // Chi stava scegliendo va avvisato: la schermata gli è cambiata sotto gli occhi.

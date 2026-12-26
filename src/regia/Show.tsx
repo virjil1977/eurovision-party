@@ -1,0 +1,231 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Api, AzioneShow, Mini, StatoOspite, VistaShow } from '../api/tipi'
+import { commento, nomeIntero, vittoria } from '../tv/commento'
+import { larghezza } from '../tv/larghezza'
+import { Attesa } from '../ui/Attesa'
+import { DaCasa } from '../ui/DaCasa'
+import { Ritratto } from '../ui/Ritratto'
+import { Conferma } from './Conferma'
+import { useContesto } from './contesto'
+import { chiRestaFuori, votoCompleto } from './Ospite'
+import type { Schermata } from './sezioni'
+import { spiega } from './testi'
+import { useAzione } from './useAzione'
+import { useDati } from './useDati'
+
+interface Dati {
+  vista: VistaShow
+  /** Ciò che serve per partire; null a show avviato. */
+  prima: { ospiti: StatoOspite[]; conRisultato: boolean } | null
+}
+
+async function leggi(api: Api, edizione: string): Promise<Dati> {
+  const vista = await api.showVista(edizione)
+  if (vista.fase !== 'fermo') return { vista, prima: null }
+  const [ospiti, { risultato }] = await Promise.all([api.statoSerata(edizione), api.segreti(edizione)])
+  return { vista, prima: { ospiti, conRisultato: risultato !== null } }
+}
+
+// La diretta non segue i voti: prima di partire i conteggi si rileggono a intervalli.
+const OGNI = 10_000
+// Dopo un passo i pulsanti cambiano posto sotto il dito: un secondo tocco dato per sbaglio non deve prenderne un altro.
+const ASSESTA = 400
+
+/** Il telecomando: i comandi sono solo quelli che il database permette ora, e la TV segue. */
+export function Show(schermata: Schermata) {
+  const { api, edizione } = schermata
+  const { dati, errore, rileggi } = useDati(schermata, leggi, OGNI)
+  const { segna } = useContesto()
+  const azione = useAzione(rileggi)
+  /** Da che punto è partito l'ultimo passo: se intanto lo show è avanzato, un errore di rete non conta più. */
+  const [partenza, setPartenza] = useState<number | null>(null)
+  const [fermi, setFermi] = useState(false)
+  const orologio = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(orologio.current), [])
+  if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
+
+  const { vista, prima } = dati
+  const { versione, azioni, top5, top5Finito } = vista
+  const occupato = azione.occupato || fermi
+  const passo = (nome: AzioneShow, persona?: string) => api.showAzione(edizione.id, versione, nome, persona)
+
+  async function premi(nome: AzioneShow, persona?: string) {
+    setPartenza(versione)
+    setFermi(true)
+    await azione.fai(() => passo(nome, persona))
+    orologio.current = setTimeout(() => setFermi(false), ASSESTA)
+  }
+  /** Per i passi con conferma: anche gli altri comandi restano fermi. */
+  async function conferma(nome: AzioneShow) {
+    setFermi(true)
+    try {
+      await passo(nome)
+    } finally {
+      orologio.current = setTimeout(() => setFermi(false), ASSESTA)
+    }
+  }
+  const salva = {
+    azione: () => api.salvaEdizione(edizione.id),
+    inDubbio: () => segna({
+      riuscita: (edizioni) => edizioni.some((e) => e.id === edizione.id && e.stato === 'conclusa'),
+      esito: 'Fatto: la serata è salvata.',
+    }),
+    rileggi,
+  }
+  const conclusa = edizione.stato === 'conclusa'
+
+  return (
+    <main className="colonna stretta telecomando">
+      <h1>Show</h1>
+      {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
+      <InTv api={api} vista={vista} conclusa={conclusa} />
+      {azione.errore && partenza === versione && <p className="errore" role="alert">{spiega(azione.errore)}.</p>}
+
+      {prima && !conclusa && (
+        <Avvio
+          key={`${versione}|${edizione.top5_aperta}`} {...schermata} {...prima} rileggi={rileggi}
+          pronto={azioni.includes('avvia_top5')} avvia={() => conferma('avvia_top5')}
+        />
+      )}
+      {azioni.includes('mostra') && (
+        <button type="button" className="bottone largo principale" disabled={occupato} onClick={() => void premi('mostra')}>
+          Mostra i punti
+        </button>
+      )}
+      {azioni.includes('scegli') && top5 && (
+        <Scelta api={api} restanti={top5.restanti} primo={!top5.classifica.length} disabled={occupato} scegli={(chi) => void premi('scegli', chi)} />
+      )}
+      {/* Con il gioco dell'anno in programma la serata non finisce qui. */}
+      {top5Finito && !conclusa && edizione.piatti_esclusa && vista.fase === 'top5' && (
+        <Conferma
+          testo="Salva nello storico" si="Sì, salva" aspetto="bottone largo" disabled={occupato}
+          chiede={
+            'Vuoi chiudere la serata? Dopo non si può più tornare indietro nello show, e nessun nuovo ospite può entrare. ' +
+            (edizione.prova ? 'È una prova: non entra nello storico.' : 'Il podio resta in TV.')
+          }
+          {...salva}
+        />
+      )}
+      {conclusa && (
+        <p>
+          La serata è salvata: lo show non si cambia più.
+          {!edizione.prova && <> Se il risultato era sbagliato, correggilo in <a href="#/regia/risultato">Risultato</a>.</>}
+        </p>
+      )}
+
+      {(azioni.includes('indietro') || azioni.includes('ricomincia')) && (
+        <section className="correggi" aria-label="Se hai sbagliato">
+          {azioni.includes('indietro') && (
+            <>
+              <p className="nota">{cheCosaAnnulla(vista)}</p>
+              <button type="button" className="bottone contorno" disabled={occupato} onClick={() => void premi('indietro')}>
+                Indietro
+              </button>
+            </>
+          )}
+          {azioni.includes('ricomincia') && (
+            <Conferma
+              key={versione} testo="Ricomincia" si="Sì, ricomincia" aspetto="bottone testo" disabled={occupato}
+              chiede="Vuoi ricominciare lo show dall'inizio? La classifica in TV si svuota. I voti restano."
+              azione={() => conferma('ricomincia')} rileggi={rileggi}
+            />
+          )}
+        </section>
+      )}
+    </main>
+  )
+}
+
+/** Che cosa stanno guardando tutti: chi conduce può dare le spalle allo schermo. */
+function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: boolean }) {
+  const { top5, top5Finito } = vista
+  const corrente = top5?.corrente
+  return (
+    <section className="scheda in-tv" aria-label="In TV adesso">
+      <h2>In TV adesso</h2>
+      {corrente && !conclusa ? (
+        <div className="chi">
+          <Ritratto api={api} persona={corrente} lato={56} />
+          <div>
+            <strong>{nomeIntero(corrente)}{!corrente.presente && <> <DaCasa /></>}</strong>
+            <span>
+              {corrente.totale === null
+                ? 'I suoi 5 pronostici'
+                : `${corrente.totale} punti. ${commento(top5.classifica, corrente.id)}`}
+            </span>
+          </div>
+        </div>
+      ) : !top5Finito && <p>{top5 ? 'Chi apre la classifica?' : 'Il codice per entrare e le foto della festa.'}</p>}
+      {top5Finito && top5 && top5.classifica.length > 0 && (
+        <p>{conclusa ? 'Il podio.' : 'Dopo gli ultimi punti arriva il podio.'} {vittoria(top5.classifica)}</p>
+      )}
+    </section>
+  )
+}
+
+type ProprietaAvvio = Schermata & NonNullable<Dati['prima']> & {
+  pronto: boolean
+  avvia: () => Promise<unknown>
+  rileggi: () => Promise<unknown>
+}
+
+function Avvio({ edizione, ospiti, conRisultato, pronto, avvia, rileggi }: ProprietaAvvio) {
+  const manca = [
+    edizione.stato !== 'in_corso' && <>Metti la serata in corso, in <a href="#/regia/prepara">Prepara</a>.</>,
+    !ospiti.some(votoCompleto) && <>Nessuno ha ancora un voto completo: controlla in <a href="#/regia/serata">Serata</a>.</>,
+    !conRisultato && <>Inserisci i primi 5 della finale, in <a href="#/regia/risultato">Risultato</a>.</>,
+  ].filter(Boolean)
+  return (
+    <section className="scheda" aria-label="Avvio">
+      {!pronto && manca.length > 0 && (
+        <>
+          <h2>Prima di partire</h2>
+          <ul className="manca">{manca.map((testo, i) => <li key={i}>{testo}</li>)}</ul>
+        </>
+      )}
+      <Conferma
+        testo="Avvia lo show" si="Sì, avvia" aspetto="bottone largo" disabled={!pronto}
+        chiede={
+          `Vuoi avviare lo show? ${edizione.top5_aperta ? 'La votazione è ancora aperta: si chiude per tutti. ' : ''}` +
+          chiRestaFuori(ospiti)
+        }
+        azione={avvia} rileggi={rileggi}
+      />
+      <a className="bottone contorno" href="#/tv" target="_blank" rel="noopener">Apri lo schermo TV</a>
+      <p className="nota">Aprilo sul computer collegato alla TV, con questo stesso accesso.</p>
+    </section>
+  )
+}
+
+interface ProprietaScelta {
+  api: Api
+  restanti: Mini[]
+  primo: boolean
+  disabled: boolean
+  scegli: (persona: string) => void
+}
+
+/** Chi manca ancora, in ordine di nome: è così che ci si chiama fra amici. */
+function Scelta({ api, restanti, primo, disabled, scegli }: ProprietaScelta) {
+  const inOrdine = [...restanti].sort((a, b) => a.nome.localeCompare(b.nome, 'it') || a.cognome.localeCompare(b.cognome, 'it'))
+  return (
+    <section aria-label="Scegli il concorrente">
+      <h2>{primo ? 'Chi comincia?' : restanti.length === 1 ? 'Manca solo' : `Chi è il prossimo? Ne mancano ${restanti.length}`}</h2>
+      <div className="nomi">
+        {inOrdine.map((p) => (
+          <button key={p.id} type="button" disabled={disabled} onClick={() => scegli(p.id)}>
+            <Ritratto api={api} persona={p} lato={36} />
+            <span><strong style={larghezza(p.nome)}>{p.nome}</strong> {p.cognome}{!p.presente && <> <DaCasa /></>}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function cheCosaAnnulla({ top5 }: VistaShow): string {
+  const corrente = top5?.corrente
+  if (!corrente) return 'Indietro annulla l’avvio dello show. La votazione resta chiusa.'
+  if (corrente.totale === null) return `Indietro annulla la scelta di ${nomeIntero(corrente)}.`
+  return `Indietro toglie dalla TV i punti di ${nomeIntero(corrente)}.`
+}

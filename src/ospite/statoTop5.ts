@@ -4,8 +4,9 @@ import type { Api, MiaEdizione, VistaShow, Voto } from '../api/tipi'
 export type FaseTop5 =
   | 'conclusa' | 'esclusa' | 'rivelazione' | 'svelata' | 'chiusa_da_me' | 'non_in_corso' | 'aperta' | 'chiusa'
 
+/** null quando faseTop5() non la guarda: durante lo show le riletture sono frequenti. */
 export const vistaDi = (api: Api, edizione: MiaEdizione): Promise<VistaShow | null> =>
-  edizione.stato === 'conclusa' ? Promise.resolve(null) : api.showVista(edizione.id)
+  edizione.stato === 'conclusa' || edizione.in_rivelazione === 'top5' ? Promise.resolve(null) : api.showVista(edizione.id)
 
 export function faseTop5(edizione: MiaEdizione, vista: VistaShow | null): FaseTop5 {
   if (edizione.stato === 'conclusa') return 'conclusa'
@@ -47,6 +48,12 @@ export function appenaChiusa(scelti: number): string {
     : scelti ? `Hai scelto ${scelti} ${scelti === 1 ? 'posto' : 'posti'} su 5: per giocare servono tutti.`
     : 'Non avevi ancora scelto nessun posto.'
   return `La regia ha chiuso la votazione. ${seguito}`
+}
+
+/** Il testo del collegamento allo show per chi è a casa; null se non c'è nulla da vedere o se è davanti alla TV. */
+export function invitoAlloShow(fase: FaseTop5, edizione: MiaEdizione): string | null {
+  if (edizione.partecipazione?.presente) return null
+  return fase === 'rivelazione' ? 'Segui lo show' : fase === 'svelata' ? 'Guarda il podio' : null
 }
 
 /** Il testo del pulsante che porta a Vota; null se lì non c'è nulla da fare né da rivedere. */

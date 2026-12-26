@@ -1,5 +1,6 @@
 import { ErroreApi } from '../lib/errori'
 import { chiave, edizioneFinta, type ApiFinta } from './finta'
+import { azioneFinta, salvaFinta, togliPassi, top5Iniziata as avviata, vistaFinta, votoDi } from './fintaShow'
 import type { Gioco } from './tipi'
 
 /** Gli account inventati della modalità finta: solo il primo è quello della regia. */
@@ -28,8 +29,8 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     esigi()
     return stato.persone.find((p) => p.id === id) ?? no('dati_non_validi')
   }
-  const top5Iniziata = (id: string) => edizione(id).in_rivelazione === 'top5' || stato.viste[id]?.top5Finito === true
-  const voti = (ed: string, chi: string) => (chi === stato.io ? stato.voti[ed] : stato.votiAltrui[ed]?.[chi]) ?? []
+  const top5Iniziata = (id: string) => edizione(id).in_rivelazione === 'top5' || avviata(stato, id)
+  const voti = (ed: string, chi: string) => votoDi(stato, ed, chi)
   const partecipanti = (ed: string) => stato.partecipazioni.filter((p) => p.edizione === ed)
   const codiciNuovi = () => {
     const n = String(++contatore).padStart(3, '2')
@@ -103,6 +104,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       if (!partecipanti(ed).some((p) => p.persona === chi)) no('dati_non_validi')
       stato.partecipazioni = stato.partecipazioni.filter((p) => p.edizione !== ed || p.persona !== chi)
       togliVoti(ed, chi)
+      togliPassi(stato, ed, chi)
       avvisa()
     },
     async eliminaProva(ed) {
@@ -150,6 +152,22 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
           }
         })
         .sort((a, b) => a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome))
+    },
+
+    async showVista(ed) {
+      edizione(ed)
+      return stato.viste[ed] ?? vistaFinta(stato, ed)
+    },
+    async showAzione(ed, versione, azione, persona) {
+      edizione(ed)
+      const vista = azioneFinta(stato, ed, versione, azione, persona)
+      avvisa()
+      return vista
+    },
+    async salvaEdizione(ed) {
+      edizione(ed)
+      salvaFinta(stato, ed)
+      avvisa()
     },
   }
 }

@@ -2,7 +2,7 @@ import type { Api, StatoOspite } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
 import { Conferma } from './Conferma'
 import { useContesto } from './contesto'
-import { Ospite, votoCompleto } from './Ospite'
+import { chiRestaFuori, Ospite, votoCompleto } from './Ospite'
 import type { Schermata } from './sezioni'
 import { CANZONI_MINIME, spiega } from './testi'
 import { useDati } from './useDati'
@@ -93,12 +93,4 @@ function Votazione({ api, edizione, ospiti, canzoni, rileggi }: ProprietaVotazio
       <p className="nota">Un voto completo vale anche se l'ospite non lo ha chiuso. Uno incompleto non vale.</p>
     </section>
   )
-}
-
-function chiRestaFuori(ospiti: StatoOspite[]): string {
-  const incompleti = ospiti.filter((o) => !votoCompleto(o)).map((o) => `${o.nome} ${o.cognome}`)
-  if (!ospiti.length) return 'Non è ancora entrato nessuno.'
-  if (!incompleti.length) return 'Tutti hanno un voto completo.'
-  if (incompleti.length === 1) return `${incompleti[0]} non ha un voto completo: resterebbe fuori dalla top 5.`
-  return `Non hanno un voto completo e resterebbero fuori dalla top 5: ${incompleti.join(', ')}.`
 }

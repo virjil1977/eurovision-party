@@ -144,6 +144,15 @@ describe('top 5 e avvisi', () => {
     screen.getByText('Lo show è iniziato!')
   })
 
+  it('chi è a casa può seguire lo show, e a show finito rivedere il podio', async () => {
+    const casa = { partecipazioni: [{ ...mia, presente: false }] }
+    const { unmount } = await apri(casa, { in_rivelazione: 'top5' })
+    expect(screen.getByRole('link', { name: 'Segui lo show' }).getAttribute('href')).toBe('#/show')
+    unmount()
+    await apri({ ...casa, viste: { 'ed-2027': SVELATA } })
+    expect(screen.getByRole('link', { name: 'Guarda il podio' }).getAttribute('href')).toBe('#/show')
+  })
+
   it('della prova generale avvisa che non conta', async () => {
     await apri({}, { prova: true })
     screen.getByText('Questa è una prova generale: non entra nello storico.')
@@ -179,6 +188,29 @@ describe('diretta', () => {
     expect(pass().textContent).toContain('Pina Finta')
     act(() => api.avvisa())
     await waitFor(() => expect(screen.queryByText(/Manca il collegamento/)).toBeNull())
+  })
+
+  it('durante lo show rilegge solo l’edizione, e finito lo show di nuovo tutto', async () => {
+    const { api } = await apri()
+    api.stato.edizioni[0]!.in_rivelazione = 'top5'
+    await act(async () => api.avvisa())
+    await screen.findByText('Lo show è iniziato: guarda la TV!')
+    const letture = (['mieEdizioni', 'mioProfilo', 'classificaGenerale', 'showVista', 'mioVoto'] as const).map((nome) => vi.spyOn(api, nome))
+    const chiamate = () => letture.map((l) => l.mock.calls.length)
+    await act(async () => api.avvisa())
+    expect(chiamate()).toEqual([1, 0, 0, 0, 0])
+    api.stato.edizioni[0]!.in_rivelazione = null
+    api.stato.generale = [riga({ punteggio: 71 })]
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(pass().textContent).toContain('71'))
+    expect(screen.queryByText(/Lo show è iniziato/)).toBeNull()
+  })
+
+  it('anche durante lo show la foto nuova si vede subito', async () => {
+    const { api } = await apri({}, { in_rivelazione: 'top5' })
+    await act(async () => api.avvisa())
+    fireEvent.change(screen.getByLabelText('Aggiungi la tua foto'), { target: { files: [new File(['x'], 'io.jpg')] } })
+    await waitFor(() => expect(pass().querySelector('img')).not.toBeNull())
   })
 
   it('una risposta vecchia arrivata tardi non copre quella nuova', async () => {
