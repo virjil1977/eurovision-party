@@ -18,30 +18,45 @@ export function FotoCheScorrono({ api, foto }: { api: Api; foto: Foto[] }) {
   const [inScena, setInScena] = useState<InScena[]>([])
   const elenco = useRef(foto)
   elenco.current = foto
+  /** Fa entrare subito la prossima, se non sta già arrivando. */
+  const salta = useRef(() => {})
 
   useEffect(() => {
     let finito = false
     let orologio: ReturnType<typeof setTimeout>
     let attuale: string | null = null
+    let inArrivo = false
     const viste = new Set<string>()
     async function avanti() {
       const scelta = prossima(elenco.current, viste, attuale)
       let attesa = DOPO_UN_ERRORE
+      inArrivo = true
       if (scelta) {
         viste.add(scelta.id)
         try {
           const indirizzo = await api.collegamentoFoto('foto', scelta.percorso)
           await arrivata(indirizzo)
           if (finito) return
-          attuale = scelta.id
-          // Quella di prima resta il tempo di uscire di scena.
-          setInScena((prima) => [...prima.filter((f) => f.id !== scelta.id).slice(-1), { id: scelta.id, indirizzo }])
-          attesa = OGNI
+          if (elenco.current.some((f) => f.id === scelta.id)) {
+            attuale = scelta.id
+            // Quella di prima resta il tempo di uscire di scena.
+            setInScena((prima) => [...prima.filter((f) => f.id !== scelta.id).slice(-1), { id: scelta.id, indirizzo }])
+            attesa = OGNI
+          } else {
+            // Eliminata mentre arrivava.
+            attesa = 0
+          }
         } catch {
           // Si passa alla prossima.
         }
       }
+      inArrivo = false
       if (!finito) orologio = setTimeout(() => void avanti(), attesa)
+    }
+    salta.current = () => {
+      if (inArrivo) return
+      clearTimeout(orologio)
+      void avanti()
     }
     void avanti()
     return () => {
@@ -50,9 +65,13 @@ export function FotoCheScorrono({ api, foto }: { api: Api; foto: Foto[] }) {
     }
   }, [api])
 
-  // Una foto eliminata sparisce subito, anche se era in scena.
+  // Una foto eliminata sparisce subito, anche se era in scena: allora entra la prossima, senza lasciare un vuoto.
   const vive = inScena.filter((f) => foto.some((x) => x.id === f.id))
   const ultima = inScena.at(-1)
+  const eliminata = ultima && !vive.includes(ultima) ? ultima.id : null
+  useEffect(() => {
+    if (eliminata !== null) salta.current()
+  }, [eliminata])
   return (
     <div className="foto-che-scorrono" aria-hidden="true">
       {vive.map((f) => (

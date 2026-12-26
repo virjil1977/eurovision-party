@@ -131,7 +131,6 @@ describe('prima dello show', () => {
     api.stato.foto[ED] = foto('a', 'b')
     await act(async () => api.avvisa())
     expect(document.body.innerHTML).not.toContain('https://foto/nuova')
-    await act(() => vi.advanceTimersByTimeAsync(7000))
     expect(inVista()).toBe('https://foto/b')
     await act(() => vi.advanceTimersByTimeAsync(7000))
     expect(inVista()).toBe('https://foto/a')

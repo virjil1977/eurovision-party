@@ -3,9 +3,10 @@ import type { Api, MiaEdizione, VistaShow } from '../api/tipi'
 import { accorpa } from '../lib/accorpa'
 import { useLettura } from '../ui/useLettura'
 
-// La diretta avvisa a ogni passo: queste riletture servono se si è interrotta senza accorgersene, a riprendersi da
-// un errore e, a serata non in corso, a scoprire quella nuova.
+// La diretta avvisa e fa già rileggere da sé. Queste riletture servono se si è interrotta senza accorgersene, a
+// riprendersi da un errore e, a serata non in corso, a scoprire quella nuova. Partono solo se da tanto non si legge.
 const OGNI = 15_000
+const DURANTE_LO_SHOW = 3000
 const DOPO_UN_ERRORE = 3000
 
 export interface Spettacolo<T> {
@@ -31,21 +32,39 @@ export function useSpettacolo<T>(api: Api, leggiAltro: (api: Api, edizione: MiaE
       const edizione = daMostrare(await api.mieEdizioni(), prima)
       if (!edizione) return { spettacolo: null }
       const vista = await (anticipo && edizione.id === prima ? anticipo : api.showVista(edizione.id))
-      seguita.current = edizione.id
       return { spettacolo: { edizione, vista, altro: await leggiAltro(api, edizione, vista) } }
     }, [api, leggiAltro]),
   )
-  const rileggi = useMemo(() => accorpa(leggi), [leggi])
+  const ultima = useRef(0)
+  const rileggi = useMemo(() => {
+    const accorpata = accorpa(leggi)
+    return () => {
+      ultima.current = Date.now()
+      return accorpata()
+    }
+  }, [leggi])
 
   const id = dati?.spettacolo?.edizione.id ?? null
   const conclusa = dati?.spettacolo?.edizione.stato === 'conclusa'
-  useEffect(() => (id && !conclusa ? api.segui(id, () => void rileggi()) : undefined), [api, id, conclusa, rileggi])
   useEffect(() => {
-    const orologio = setInterval(() => {
-      if (document.visibilityState !== 'hidden') void rileggi()
-    }, errore ? DOPO_UN_ERRORE : OGNI)
-    return () => clearInterval(orologio)
-  }, [errore, rileggi])
+    seguita.current = id
+  }, [id])
+  useEffect(() => (id && !conclusa ? api.segui(id, () => void rileggi()) : undefined), [api, id, conclusa, rileggi])
+  const inShow = !conclusa && (dati?.spettacolo?.vista.fase ?? 'fermo') !== 'fermo'
+  const ogni = errore ? DOPO_UN_ERRORE : inShow ? DURANTE_LO_SHOW : OGNI
+  useEffect(() => {
+    let orologio: ReturnType<typeof setTimeout>
+    const aspetta = (quanto: number) => {
+      orologio = setTimeout(() => {
+        const manca = ultima.current + ogni - Date.now()
+        if (manca > 0) return aspetta(manca)
+        if (document.visibilityState !== 'hidden') void rileggi()
+        aspetta(ogni)
+      }, quanto)
+    }
+    aspetta(ogni)
+    return () => clearTimeout(orologio)
+  }, [ogni, rileggi])
 
   return {
     /** Falso finché non è arrivata la prima risposta buona. */

@@ -193,6 +193,49 @@ describe('telecomando', () => {
     expect(api.stato.show[ED]!.passi).toEqual([{ azione: 'avvia_top5' }])
   })
 
+  it('mentre salva nello storico gli altri comandi restano fermi', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    for (const chi of ['gino', 'pina']) {
+      await fai(api, 'scegli', chi)
+      await fai(api, 'mostra')
+    }
+    let fallisce = () => {}
+    vi.spyOn(api, 'salvaEdizione').mockImplementation(() => new Promise((_, no) => (fallisce = () => no(new ErroreApi('rete')))))
+    await tocca('Salva nello storico')
+    expect(bottone('Indietro').disabled).toBe(false)
+    premi('Sì, salva')
+    expect(bottone('Indietro').disabled).toBe(true)
+    await act(async () => fallisce())
+    await waitFor(() => expect(bottone('Indietro').disabled).toBe(false))
+  })
+
+  it('dopo un passo confermato i comandi tornano solo a rilettura finita', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await tocca('Ricomincia')
+    const vera = api.showVista
+    let arriva = () => {}
+    const spia = vi.spyOn(api, 'showVista').mockImplementation(async (ed) => {
+      await new Promise<void>((si) => {
+        const prima = arriva
+        arriva = () => (prima(), si())
+      })
+      return vera(ed)
+    })
+    premi('Sì, ricomincia')
+    await waitFor(() => expect(spia).toHaveBeenCalled())
+    // Più dei 400 ms di pausa dopo un passo.
+    await act(() => new Promise((si) => setTimeout(si, 600)))
+    expect(bottone('Mostra i punti').disabled).toBe(true)
+    expect(bottone('Indietro').disabled).toBe(true)
+    spia.mockRestore()
+    await act(async () => arriva())
+    await screen.findByText('Chi apre la classifica?')
+    await waitFor(() => expect(bottone('Indietro').disabled).toBe(false))
+  })
+
   it('i nomi da scegliere sono in ordine alfabetico di nome', async () => {
     const nomi = ['Zoe', 'Ada', 'Mia', 'Bea']
     const { api } = await apriShow({

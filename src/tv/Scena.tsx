@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Api, VistaShow } from '../api/tipi'
 import { Cartello } from './Cartello'
-import { Classifica } from './Classifica'
+import { Classifica, IN_COLONNA } from './Classifica'
 import { Concorrente } from './Concorrente'
 import { Podio } from './Podio'
 import './tv.css'
@@ -23,7 +23,7 @@ export function Scena({ api, vista }: { api: Api; vista: VistaShow }) {
     return <Cartello titolo="Chi apre la classifica?">Si riempie un concorrente alla volta.</Cartello>
   }
   return (
-    <div className={classifica.length > 16 ? 'scena larga' : 'scena'}>
+    <div className={classifica.length > IN_COLONNA ? 'scena larga' : 'scena'}>
       <h1>E i punti vanno a…</h1>
       {corrente && <Concorrente key={corrente.id} api={api} corrente={corrente} classifica={classifica} />}
       {classifica.length > 0

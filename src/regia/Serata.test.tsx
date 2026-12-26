@@ -1,8 +1,10 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StatoFinto } from '../api/finta'
+import { scenario } from '../api/scenari'
 import type { Edizione } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
+import { Sito } from '../Sito'
 import { apri, avvisi, bottone, ED, parte, persona, premi, premiPronto, rispostaPersa, scrivi, senzaEdizioni, titolo } from './banco'
 
 afterEach(() => {
@@ -42,6 +44,17 @@ describe('ospiti', () => {
     await waitFor(() => expect(riga('Pina').querySelector('img')?.getAttribute('src')).toBe('data:pina'))
     expect(riga('Gino').querySelector('img')).toBeNull()
     expect(riga('Gino').querySelector('svg')).not.toBeNull()
+  })
+
+  it('nello scenario finto della regia qualcuno ha la foto e qualcuno no', async () => {
+    history.replaceState(null, '', '/#/regia/serata')
+    const finti = scenario('regia', false)
+    render(<Sito api={(ruolo) => finti[ruolo]} />)
+    await titolo('Serata')
+    const ritratti = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.closest('li')!.querySelector('img'))
+    await waitFor(() => expect(ritratti().filter(Boolean)).toHaveLength(3))
+    expect(ritratti()).toHaveLength(6)
+    expect(ritratti().find(Boolean)!.getAttribute('src')).toMatch(/^data:image/)
   })
 
   it('i voti non passano dalla diretta: si rileggono da soli', async () => {

@@ -49,28 +49,33 @@ export function Show(schermata: Schermata) {
   const occupato = azione.occupato || fermi
   const passo = (nome: AzioneShow, persona?: string) => api.showAzione(edizione.id, versione, nome, persona)
 
-  async function premi(nome: AzioneShow, persona?: string) {
-    setPartenza(versione)
+  const ferma = () => {
+    clearTimeout(orologio.current)
     setFermi(true)
-    await azione.fai(() => passo(nome, persona))
+  }
+  const libera = () => {
     orologio.current = setTimeout(() => setFermi(false), ASSESTA)
   }
-  /** Per i passi con conferma: anche gli altri comandi restano fermi. */
-  async function conferma(nome: AzioneShow) {
-    setFermi(true)
-    try {
-      await passo(nome)
-    } finally {
-      orologio.current = setTimeout(() => setFermi(false), ASSESTA)
-    }
+  async function premi(nome: AzioneShow, persona?: string) {
+    setPartenza(versione)
+    ferma()
+    await azione.fai(() => passo(nome, persona))
+    libera()
   }
+  /** Per <Conferma>: tutti i comandi restano fermi dall'azione fino a rilettura finita. */
+  const bloccando = (azione: () => Promise<unknown>) => ({
+    azione: () => {
+      ferma()
+      return azione()
+    },
+    rileggi: () => rileggi().finally(libera),
+  })
   const salva = {
-    azione: () => api.salvaEdizione(edizione.id),
+    ...bloccando(() => api.salvaEdizione(edizione.id)),
     inDubbio: () => segna({
       riuscita: (edizioni) => edizioni.some((e) => e.id === edizione.id && e.stato === 'conclusa'),
       esito: 'Fatto: la serata è salvata.',
     }),
-    rileggi,
   }
   const conclusa = edizione.stato === 'conclusa'
 
@@ -83,8 +88,8 @@ export function Show(schermata: Schermata) {
 
       {prima && !conclusa && (
         <Avvio
-          key={`${versione}|${edizione.top5_aperta}`} {...schermata} {...prima} rileggi={rileggi}
-          pronto={azioni.includes('avvia_top5')} avvia={() => conferma('avvia_top5')}
+          key={`${versione}|${edizione.top5_aperta}`} {...schermata} {...prima} pronto={azioni.includes('avvia_top5')}
+          avvia={bloccando(() => passo('avvia_top5'))}
         />
       )}
       {azioni.includes('mostra') && (
@@ -127,7 +132,7 @@ export function Show(schermata: Schermata) {
             <Conferma
               key={versione} testo="Ricomincia" si="Sì, ricomincia" aspetto="bottone testo" disabled={occupato}
               chiede="Vuoi ricominciare lo show dall'inizio? La classifica in TV si svuota. I voti restano."
-              azione={() => conferma('ricomincia')} rileggi={rileggi}
+              {...bloccando(() => passo('ricomincia'))}
             />
           )}
         </section>
@@ -165,11 +170,10 @@ function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: 
 
 type ProprietaAvvio = Schermata & NonNullable<Dati['prima']> & {
   pronto: boolean
-  avvia: () => Promise<unknown>
-  rileggi: () => Promise<unknown>
+  avvia: { azione: () => Promise<unknown>; rileggi: () => Promise<unknown> }
 }
 
-function Avvio({ edizione, ospiti, conRisultato, pronto, avvia, rileggi }: ProprietaAvvio) {
+function Avvio({ edizione, ospiti, conRisultato, pronto, avvia }: ProprietaAvvio) {
   const manca = [
     edizione.stato !== 'in_corso' && <>Metti la serata in corso, in <a href="#/regia/prepara">Prepara</a>.</>,
     !ospiti.some(votoCompleto) && <>Nessuno ha ancora un voto completo: controlla in <a href="#/regia/serata">Serata</a>.</>,
@@ -189,7 +193,7 @@ function Avvio({ edizione, ospiti, conRisultato, pronto, avvia, rileggi }: Propr
           `Vuoi avviare lo show? ${edizione.top5_aperta ? 'La votazione è ancora aperta: si chiude per tutti. ' : ''}` +
           chiRestaFuori(ospiti)
         }
-        azione={avvia} rileggi={rileggi}
+        {...avvia}
       />
       <a className="bottone contorno" href="#/tv" target="_blank" rel="noopener">Apri lo schermo TV</a>
       <p className="nota">Aprilo sul computer collegato alla TV, con questo stesso accesso.</p>

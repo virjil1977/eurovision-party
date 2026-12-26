@@ -6,7 +6,7 @@ import { larghezza } from './larghezza'
 import { nomeIntero } from './commento'
 
 /** Oltre, in TV una colonna sola non si leggerebbe più dal divano. */
-const IN_COLONNA = 16
+export const IN_COLONNA = 16
 /** Con meno righe non si allargano oltre questa misura. */
 const RIGHE_MINIME = 8
 
