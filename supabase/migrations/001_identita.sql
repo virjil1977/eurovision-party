@@ -73,8 +73,10 @@ $$;
 create function private.chiave_nome(nome text, cognome text) returns text
 language sql immutable set search_path = '' as $$
   -- Prima si tolgono gli accenti, poi lower(): così non dipende dalla lingua del database.
-  select private.pulisci(lower(
-    regexp_replace(normalize(nome || ' ' || cognome, nfd), '[\u0300-\u036f]', '', 'g')))
+  -- Gli apostrofi tipografici valgono come quello dritto: dipende dalla tastiera del telefono.
+  select private.pulisci(lower(translate(
+    regexp_replace(normalize(nome || ' ' || cognome, nfd), '[\u0300-\u036f]', '', 'g'),
+    '’‘ʼ`´′', '''''''''''''')))
 $$;
 
 create function private.nome_valido(p_nome text) returns boolean
@@ -283,6 +285,7 @@ create function public.rimuovi_partecipante(p_edizione uuid, p_persona uuid) ret
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.esigi_host();
+  perform private.edizione_da_cambiare(p_edizione);
   delete from public.partecipazioni where edizione = p_edizione and persona = p_persona;
 end $$;
 

@@ -93,6 +93,24 @@ describe('ingresso', () => {
     })
   })
 
+  it('l’apostrofo può essere dritto o tipografico: stessa persona', async () => {
+    await db.prova(async () => {
+      const { cod } = await edizione(2027)
+      const primo = await entra(T1, cod, 'Anna', 'D’Angelo', '1234')
+      expect(primo.esito).toBe('ok')
+      for (const segno of ["'", '‘', 'ʼ', '`', '´', '′']) {
+        expect(await entra(T2, cod, 'Anna', `D${segno}Angelo`, '1234'), segno).toEqual(primo)
+      }
+      // Il nome resta scritto come l'ha scritto la persona.
+      expect(await leggi(T2, 'select cognome from persone')).toEqual([{ cognome: 'D’Angelo' }])
+
+      const altra = await entra(T3, cod, 'Anna', 'Rossi', '1234')
+      await expect(chiama(REGIA, 'rinomina_persona', altra.persona, 'Anna', "D'Angelo")).rejects.toThrow(
+        'nome_gia_presente',
+      )
+    })
+  })
+
   it('nome esistente senza PIN: pin_richiesto', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
@@ -439,6 +457,17 @@ describe('regia', () => {
       expect(await leggi(T1, 'select cognome from persone')).toEqual([{ cognome: 'Rossi' }])
       expect(await leggi(T2, 'select cognome from persone')).toEqual([{ cognome: 'Bianchi' }])
       expect(await leggi(REGIA, 'select 1 from persone')).toHaveLength(2)
+    })
+  })
+
+  it('rimuovi_partecipante rifiuta le edizioni concluse o inesistenti', async () => {
+    await db.prova(async () => {
+      const { id, cod } = await edizione(2027)
+      const { persona } = await entra(T1, cod, 'Nicolò', 'Rossi', '1234')
+      await expect(chiama(REGIA, 'rimuovi_partecipante', uid(99), persona)).rejects.toThrow('dati_non_validi')
+      await concludi(id)
+      await expect(chiama(REGIA, 'rimuovi_partecipante', id, persona)).rejects.toThrow('edizione_conclusa')
+      expect(await leggi(T1, 'select anno from edizioni')).toEqual([{ anno: 2027 }])
     })
   })
 
