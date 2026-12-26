@@ -518,6 +518,7 @@ describe('finale', () => {
         await expect(chiama(REGIA, 'escludi_gioco', f.id, 'top5', escluso)).rejects.toThrow('show_iniziato')
       }
       await expect(chiama(REGIA, 'rimuovi_partecipante', f.id, f.a)).rejects.toThrow('show_iniziato')
+      await expect(chiama(REGIA, 'elimina_persona', f.a)).rejects.toThrow('show_iniziato')
       expect(await vista(f.id)).toEqual(prima)
       await fai(f.id, 'indietro')
       await fai(f.id, 'indietro')

@@ -339,11 +339,17 @@ describe('punteggio personale', () => {
 
 describe('foto', () => {
   it('spazi privati, solo JPEG e con un peso massimo', async () => {
-    const spazi = await db.admin<{ file_size_limit: number }>('select * from storage.buckets order by id')
-    expect(spazi).toMatchObject(
-      ['foto', 'piatti', 'profili'].map((id) => ({ id, public: false, allowed_mime_types: ['image/jpeg'] })),
-    )
-    for (const s of spazi) expect(Number(s.file_size_limit)).toBeGreaterThan(0)
+    const MB = 1024 * 1024
+    const comuni = { public: false, allowed_mime_types: ['image/jpeg'] }
+    expect(
+      await db.admin(
+        `select id, public, allowed_mime_types, file_size_limit::float8 as peso from storage.buckets order by id`,
+      ),
+    ).toEqual([
+      { id: 'foto', peso: 5 * MB, ...comuni },
+      { id: 'piatti', peso: 5 * MB, ...comuni },
+      { id: 'profili', peso: 1 * MB, ...comuni },
+    ])
   })
 
   it('carico solo nella mia cartella, in un’edizione mia, a foto aperte', async () => {
@@ -584,6 +590,49 @@ describe('eliminare', () => {
     })
   })
 
+  it('elimina_persona da più edizioni aperte: i file di tutte', async () => {
+    await db.prova(async () => {
+      const f27 = await serata()
+      const a = await entra(A, f27.id, 'Anna')
+      const prima = await scatta(A, f27.id, a)
+      await chiama(REGIA, 'imposta_stato', f27.id, 'preparazione')
+      const f28 = await serata(2028)
+      await entra(A, f28.id, 'Anna')
+      const seconda = await scatta(A, f28.id, a)
+      const profilo = await ritratto(A, a)
+
+      const tolti = await chiama<DaCancellare>(REGIA, 'elimina_persona', a)
+      expect({ ...tolti, foto: [...tolti.foto].sort() }).toEqual({
+        ...nessuno,
+        foto: [...prima.file, ...seconda.file].sort(),
+        profili: [profilo.file],
+      })
+      for (const t of ['persone', 'partecipazioni', 'foto']) expect(await db.admin(`select 1 from ${t}`), t).toEqual([])
+    })
+  })
+
+  it('elimina_persona con un’edizione aperta e una conclusa: edizione_conclusa, e non cambia nulla', async () => {
+    await db.prova(async () => {
+      const vecchia = await salvata()
+      const f = await serata(2028)
+      await entra(A, f.id, 'Anna')
+      await f.top5(A, 1, 2, 3, 4, 5)
+      await scatta(A, f.id, vecchia.a)
+      await fai(f.id, 'avvia_top5')
+      await fai(f.id, 'scegli', vecchia.a)
+      const tutto = async () => {
+        const righe: Record<string, unknown> = {}
+        for (const t of ['persone', 'partecipazioni', 'voti_top5', 'foto', 'risultati', 'show']) {
+          righe[t] = await db.admin(`select * from ${t} t order by t::text`)
+        }
+        return righe
+      }
+      const prima = await tutto()
+      await expect(chiama(REGIA, 'elimina_persona', vecchia.a)).rejects.toThrow('edizione_conclusa')
+      expect(await tutto()).toEqual(prima)
+    })
+  })
+
   it('elimina_prova toglie tutto della prova e chi ha fatto solo quella; su un’edizione vera: non_autorizzato', async () => {
     await db.prova(async () => {
       const vera = await salvata()
@@ -629,6 +678,8 @@ describe('eliminare', () => {
   it('una prova si elimina anche dopo averla salvata', async () => {
     await db.prova(async () => {
       const p = await salvata(2027, true)
+      // Finché la prova conclusa c'è, chi vi ha partecipato non si elimina.
+      await expect(chiama(REGIA, 'elimina_persona', p.a)).rejects.toThrow('edizione_conclusa')
       await chiama(REGIA, 'elimina_prova', p.id)
       for (const t of ['edizioni', 'persone', 'risultati']) expect(await db.admin(`select 1 from ${t}`), t).toEqual([])
     })

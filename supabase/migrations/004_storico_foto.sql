@@ -272,9 +272,11 @@ declare
   v_aperte boolean;
   v_id uuid;
 begin
-  if not private.partecipo(p_edizione) then raise exception 'non_autorizzato'; end if;
-  -- Il blocco evita che una foto arrivi dopo la chiusura della regia.
+  -- Il blocco evita che una foto arrivi dopo la chiusura della regia. Viene prima del controllo su chi
+  -- partecipa: chi è stato rimosso nel frattempo riceve non_autorizzato. Non invertirli: PGlite ha un
+  -- solo collegamento e nessun test se ne accorgerebbe.
   select foto_aperte into v_aperte from public.edizioni where id = p_edizione for share;
+  if not private.partecipo(p_edizione) then raise exception 'non_autorizzato'; end if;
   if not v_aperte then raise exception 'foto_chiuse'; end if;
   if not private.percorso_valido('foto', p_percorso)
      or not starts_with(p_percorso, p_edizione || '/' || v_persona || '/')
@@ -367,11 +369,14 @@ begin
     from public.show s, jsonb_array_elements(s.passi) with ordinality as e(x, n)
    where s.edizione = p_edizione and x ->> 'persona' is distinct from p_persona::text;
   if v_passi is not null then perform private.scrivi_show(p_edizione, v_passi); end if;
+  -- Un file che finisce di caricarsi proprio durante la rimozione può mancare dall'elenco: resta nello
+  -- spazio senza essere registrato. Accettato.
   return private.da_cancellare(p_foto => private.file_in('foto', p_edizione || '/' || p_persona));
 end $$;
 
 -- Con PIN, telefoni e foto profilo. Chi è in un'edizione conclusa non si elimina (edizione_conclusa):
--- cambierebbero lo storico e il punteggio degli altri.
+-- cambierebbero lo storico e il punteggio degli altri. Vale anche per una prova conclusa: prima si elimina
+-- quella, con elimina_prova().
 create function public.elimina_persona(p_persona uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
