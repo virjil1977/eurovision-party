@@ -16,7 +16,7 @@ async function leggi(api: Api, edizione: MiaEdizione) {
 
 export function Vota(schermata: Schermata) {
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
-  const note = useNote(schermata.note, serata?.edizione)
+  const note = useNote(schermata.note, serata?.edizione, serata?.resto.canzoni)
   // Quando il database ha confermato la chiusura: vale più di una lettura partita prima, ma non di una partita dopo,
   // perché la regia può riaprire il voto.
   const [chiusaAlle, setChiusaAlle] = useState(-Infinity)

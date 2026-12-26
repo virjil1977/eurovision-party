@@ -13,13 +13,14 @@ const leggi = (api: Api, edizione: MiaEdizione) => api.canzoni(edizione.id)
 
 export function Canzoni(schermata: Schermata) {
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
-  const note = useNote(schermata.note, serata?.edizione)
+  const note = useNote(schermata.note, serata?.edizione, serata?.resto)
   /** La canzone di cui è aperto il video, e l'ordine che si vedeva allora. */
   const [aperta, setAperta] = useState<{ id: string; ordine: string[] } | null>(null)
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
   const { edizione, resto: canzoni, salvato, archivio } = serata
-  const siVede = canzoni.some((c) => c.id === aperta?.id && c.video)
-  const inElenco = aperta && siVede ? nellOrdine(canzoni, aperta.ordine) : canzoni
+  // La regia ha tolto il video o la canzone: se li rimette, non deve ripartire da solo.
+  if (aperta && !canzoni.some((c) => c.id === aperta.id && c.video)) setAperta(null)
+  const inElenco = aperta ? nellOrdine(canzoni, aperta.ordine) : canzoni
 
   return (
     <main className="colonna">

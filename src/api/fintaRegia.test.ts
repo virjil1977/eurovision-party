@@ -63,10 +63,10 @@ describe('come il database', () => {
   it('il video è facoltativo; se non è un codice si rifiuta tutto', async () => {
     const { regia } = crea()
     const con = (video?: string | null) => canzoni.map((c) => (c.id === 'a' ? { ...c, video } : c))
-    await regia.impostaCanzoni(ED, con('aB3_-x9ZkQ0'))
+    await regia.impostaCanzoni(ED, con(' aB3_-x9ZkQ0 '))
     await rifiuta(regia.impostaCanzoni(ED, con('https://youtu.be/aB3_-x9ZkQ0')), 'dati_non_validi')
     expect((await regia.canzoni(ED)).slice(0, 2).map((c) => c.video)).toEqual(['aB3_-x9ZkQ0', null])
-    await regia.impostaCanzoni(ED, con(''))
+    await regia.impostaCanzoni(ED, con(' '))
     expect((await regia.canzoni(ED))[0]!.video).toBeNull()
   })
 

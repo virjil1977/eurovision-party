@@ -594,6 +594,17 @@ li.posto strong + span {
   text-align: center;
 }
 
+/* Sotto la testata, dove si è appena premuto «Esci». */
+.scheda.uscendo {
+  z-index: 2;
+  width: calc(100% - 32px);
+  max-width: 760px;
+  margin: 12px auto 0;
+  padding: 20px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
 /* Bottoni affiancati, o uno sotto l'altro se non ci stanno. */
 .scelta {
   display: flex;

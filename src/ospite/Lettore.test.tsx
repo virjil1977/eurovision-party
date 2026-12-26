@@ -101,4 +101,9 @@ it('se la regia toglie il video o la canzone, il lettore se ne va', async () => 
   await act(async () => api.avvisa())
   await waitFor(() => expect(lettori()).toEqual([]))
   within(riga('Malta')).getByRole('link', { name: 'Ascolta Titolo 1 su YouTube (nuova scheda)' })
+  // Se poi lo rimette non riparte da solo: serve un altro tocco.
+  api.stato.canzoni[ED]![0]!.video = CODICI[0]!
+  await act(async () => api.avvisa())
+  await screen.findByRole('button', { name: 'Ascolta Titolo 1' })
+  expect(lettori()).toEqual([])
 })

@@ -71,6 +71,9 @@ describe('in Canzoni', () => {
     await waitFor(() => expect(esito('Islanda')).toBe('Nota tolta'))
     riga('Islanda').getByRole('button', { name: /^Aggiungi una nota/ })
     expect(await api.mieNote(ED)).toEqual({})
+    // Una rilettura non toglie la scritta.
+    await act(async () => api.avvisa())
+    expect(esito('Islanda')).toBe('Nota tolta')
   })
 
   it('si salva da sola dopo una pausa, non a ogni lettera, e dice «Salvata» solo dopo la risposta', async () => {
@@ -163,9 +166,46 @@ describe('in Canzoni', () => {
     premi('Malta', /nota/)
     scrivi('Malta', 'troppo tardi')
     await passano(60_000)
-    expect(esito('Malta')).toBe('Non salvata: questa canzone non è più in elenco')
+    expect(esito('Malta')).toBe('Non è stato possibile salvarla')
     expect(campo('Malta').value).toBe('troppo tardi')
     expect(scritte(api)).toHaveLength(1)
+    // Riletto l'elenco la canzone non c'è: la nota non resta sul telefono.
+    await act(async () => api.avvisa())
+    await passano(0)
+    expect(screen.queryByRole('heading', { name: 'Malta' })).toBeNull()
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('se l’elenco non si legge, una nota in attesa resta', async () => {
+    const { api } = await apri()
+    senzaRete(api)
+    premi('Malta', /nota/)
+    scrivi('Malta', 'Bella')
+    vi.spyOn(api, 'canzoni').mockRejectedValue(new ErroreApi('rete'))
+    await act(async () => api.avvisa())
+    expect(JSON.stringify(localStorage)).toContain('Bella')
+  })
+
+  it('una nota che il database non riesce a salvare non ferma le altre, e si riprova sempre più di rado', async () => {
+    const { api } = await apri()
+    const vera = async (canzone: string, testo: string) => void ((api.stato.note.pina ??= {})[canzone] = testo)
+    vi.mocked(api.annotaCanzone).mockImplementation((canzone, testo) =>
+      canzone === 'c1' ? Promise.reject(new ErroreApi('sconosciuto')) : vera(canzone, testo))
+    vi.useFakeTimers()
+    for (const paese of ['Malta', 'Islanda']) {
+      premi(paese, /nota/)
+      scrivi(paese, `su ${paese}`)
+    }
+    await passano(1000)
+    expect([esito('Malta'), esito('Islanda')]).toEqual(['Non ancora salvata', 'Salvata'])
+    expect(api.stato.note.pina).toEqual({ c2: 'su Islanda' })
+    vi.mocked(api.annotaCanzone).mockClear()
+    await passano(60_000)
+    expect(scritte(api).length).toBeGreaterThan(2)
+    expect(scritte(api).length).toBeLessThan(8)
+    vi.mocked(api.annotaCanzone).mockImplementation(vera)
+    await passano(15_000)
+    expect(esito('Malta')).toBe('Salvata')
   })
 })
 
@@ -221,12 +261,72 @@ describe('senza rete', () => {
 })
 
 describe('telefono condiviso', () => {
+  const domanda = 'Alcune note non sono ancora salvate. Se esci adesso le perdi.'
+  const esci = () => fireEvent.click(screen.getByRole('button', { name: 'Esci' }))
+  const ingresso = () => screen.queryByRole('heading', { name: 'Entra alla festa' })
+
+  it('«Esci» prima salva ciò che si è appena scritto, senza chiedere nulla', async () => {
+    const { api } = await apri()
+    premi('Malta', /nota/)
+    scrivi('Malta', 'appena scritta')
+    esci()
+    await waitFor(() => expect(ingresso()).not.toBeNull())
+    expect(api.stato.note.pina).toEqual({ c1: 'appena scritta' })
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('se non si salvano lo chiede; «Resta» non perde nulla', async () => {
+    const { api } = await apri()
+    senzaRete(api)
+    premi('Malta', /nota/)
+    scrivi('Malta', 'Bella')
+    esci()
+    expect((await screen.findByRole('alert')).textContent).toBe(domanda)
+    const resta = screen.getByRole('button', { name: 'Resta' })
+    expect(document.activeElement).toBe(resta)
+    fireEvent.click(resta)
+    expect(screen.queryByText(domanda)).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Esci' }))
+    expect(campo('Malta').value).toBe('Bella')
+    conRete(api)
+    await act(async () => window.dispatchEvent(new Event('online')))
+    await waitFor(() => expect(api.stato.note.pina).toEqual({ c1: 'Bella' }))
+  })
+
+  it('se intanto si salvano, la domanda se ne va', async () => {
+    const { api } = await apri()
+    senzaRete(api)
+    premi('Malta', /nota/)
+    scrivi('Malta', 'Bella')
+    esci()
+    await screen.findByText(domanda)
+    conRete(api)
+    await act(async () => window.dispatchEvent(new Event('online')))
+    await waitFor(() => expect(screen.queryByText(domanda)).toBeNull())
+    expect(ingresso()).toBeNull()
+  })
+
+  it('se il database non risponde non aspetta per sempre, e intanto non si preme due volte', async () => {
+    const { api } = await apri()
+    vi.mocked(api.annotaCanzone).mockImplementation(() => new Promise(() => {}))
+    vi.useFakeTimers()
+    premi('Malta', /nota/)
+    scrivi('Malta', 'Bella')
+    esci()
+    await passano(1000)
+    expect((screen.getByRole('button', { name: 'Un momento…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByText(domanda)).toBeNull()
+    await passano(4000)
+    screen.getByText(domanda)
+  })
+
   it('uscendo, le note non salvate non restano a chi entra dopo', async () => {
     const { api } = await apri()
     senzaRete(api)
     premi('Malta', /nota/)
     scrivi('Malta', 'segreta di Pina')
-    fireEvent.click(screen.getByRole('button', { name: 'Esci' }))
+    esci()
+    fireEvent.click(await screen.findByRole('button', { name: 'Esci lo stesso' }))
     await screen.findByRole('heading', { name: 'Entra alla festa' })
     expect(localStorage).toHaveLength(0)
     conRete(api)
@@ -240,7 +340,7 @@ describe('telefono condiviso', () => {
     vai('canzoni')
     await screen.findByRole('button', { name: 'Aggiungi una nota su Malta' })
     expect(document.body.textContent).not.toContain('segreta di Pina')
-    expect(scritte(api)).toEqual([])
+    expect(api.stato.note).toEqual({})
   })
 
   it('se chi c’era prima non è uscito da sé, chi entra dopo non le vede, non le salva e le toglie', async () => {
@@ -268,6 +368,7 @@ describe('in Vota', () => {
     render(<App api={api} />)
     await titolo('La tua top 5')
     fireEvent.change(screen.getByLabelText(/^1° posto/), { target: { value: 'c1' } })
+    fireEvent.click(await screen.findByText('Le tue note (2)'))
     const elenco = within(await screen.findByRole('list', { name: 'Le tue note' }))
     expect(elenco.getAllByRole('listitem').map((v) => v.textContent)).toEqual([
       'Islanda, Artista 2Che voce', 'Cipro, Artista 4Ritornello\nche resta',
@@ -276,11 +377,24 @@ describe('in Vota', () => {
     await waitFor(() => expect(api.stato.voti[ED]![0]).toBe('c1'))
   })
 
-  it('chi non ne ha scritte non vede nulla in più', async () => {
+  it('arrivando dopo i menu non li spostano: il riquadro c’è da subito, chiuso', async () => {
+    history.replaceState(null, '', '/#/vota')
+    const api = crea({ note })
+    let arrivano = () => {}
+    vi.spyOn(api, 'mieNote').mockImplementation(() => new Promise((si) => (arrivano = () => si(note.pina))))
+    render(<App api={api} />)
+    const riquadro = (await screen.findByText('Le tue note')).closest('details')!
+    screen.getByLabelText(/^1° posto/)
+    expect(riquadro.open).toBe(false)
+    await act(async () => arrivano())
+    expect(screen.getByText('Le tue note (2)').closest('details')).toBe(riquadro)
+    expect(riquadro.open).toBe(false)
+  })
+
+  it('chi non ne ha scritte legge dove si aggiungono', async () => {
     history.replaceState(null, '', '/#/vota')
     render(<App api={crea()} />)
-    await titolo('La tua top 5')
-    await act(async () => {})
-    expect(screen.queryByText('Le tue note')).toBeNull()
+    fireEvent.click(await screen.findByText('Le tue note'))
+    await screen.findByText('Non ne hai ancora scritte. Si aggiungono in Canzoni.')
   })
 })

@@ -7,7 +7,7 @@ const DETTO: Record<Exclude<EsitoNota, 'troppo_lunga'>, string> = {
   salvo: 'Salvo…',
   salvata: 'Salvata',
   non_salvata: 'Non ancora salvata',
-  rifiutata: 'Non salvata: questa canzone non è più in elenco',
+  rifiutata: 'Non è stato possibile salvarla',
 }
 
 function detto(esito: EsitoNota | undefined, testo: string): string {
@@ -82,26 +82,29 @@ export function Nota({ canzone: { id, paese }, testo, esito, archivio }: Proprie
   )
 }
 
-export function NoteNonLette({ note: { testi, errore } }: { note: StatoNote }) {
-  if (testi || !errore) return null
+export function NoteNonLette({ note }: { note: StatoNote }) {
+  if (!note.nonLette) return null
   return <p className="errore" role="status">Le tue note non si leggono ancora. Riprovo da solo.</p>
 }
 
-/** Da rileggere mentre si vota. */
+/** Da rileggere mentre si vota. C'è sempre, e parte chiuso: se comparisse dopo sposterebbe i menu sotto il dito. */
 export function TueNote({ note, canzoni }: { note: StatoNote; canzoni: Canzone[] }) {
   const annotate = canzoni.filter((c) => note.testi?.[c.id])
-  if (!annotate.length) return <NoteNonLette note={note} />
   return (
-    <details className="tue-note" open>
-      <summary>Le tue note</summary>
-      <ul tabIndex={0} aria-label="Le tue note">
-        {annotate.map((c) => (
-          <li key={c.id}>
-            <strong>{c.paese}</strong>, {c.artista}
-            <p className="testo-nota">{note.testi![c.id]}</p>
-          </li>
-        ))}
-      </ul>
+    <details className="tue-note">
+      <summary>Le tue note{annotate.length > 0 && ` (${annotate.length})`}</summary>
+      <NoteNonLette note={note} />
+      {note.testi && !annotate.length && <p className="nota">Non ne hai ancora scritte. Si aggiungono in Canzoni.</p>}
+      {annotate.length > 0 && (
+        <ul tabIndex={0} aria-label="Le tue note">
+          {annotate.map((c) => (
+            <li key={c.id}>
+              <strong>{c.paese}</strong>, {c.artista}
+              <p className="testo-nota">{note.testi![c.id]}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </details>
   )
 }

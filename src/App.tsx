@@ -5,6 +5,7 @@ import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
 import { creaNote, dimenticaNote } from './ospite/note'
 import { segueDaCasa, SEZIONI, SHOW } from './ospite/sezioni'
+import { useUscita } from './ospite/Uscita'
 import { creaVoti } from './ospite/voto'
 import { sostituisci, usePercorso } from './percorso'
 import { Attesa } from './ui/Attesa'
@@ -47,6 +48,13 @@ export function App({ api }: { api: Api }) {
   const persona = io?.id
   const note = useMemo(() => (persona ? creaNote(api, persona) : null), [api, persona])
   useEffect(() => note?.avvia(), [note])
+  const uscita = useUscita(note, () => {
+    dimenticaInvito()
+    dimenticaNote()
+    setUscito(true)
+    // L'Api promette di riuscire sempre: un errore qui è un difetto, e codiceDi lo annota.
+    api.esci().catch(codiceDi)
+  })
   const invitoInutile = accesso !== null && io !== null && codice !== null && giaUsato(codice, accesso.mie)
   useEffect(() => {
     if (invitoInutile) sostituisci('')
@@ -75,14 +83,9 @@ export function App({ api }: { api: Api }) {
     <Pagina>
       <Testata
         voci={daCasa ?? accesso.mie.some(segueDaCasa) ? [...SEZIONI, SHOW] : SEZIONI} attuale={id}
-        esci={() => {
-          dimenticaInvito()
-          dimenticaNote()
-          setUscito(true)
-          // L'Api promette di riuscire sempre: un errore qui è un difetto, e codiceDi lo annota.
-          api.esci().catch(codiceDi)
-        }}
+        esci={() => void uscita.chiedi()} occupato={uscita.occupato} bottone={uscita.bottone}
       />
+      {uscita.domanda}
       <Schermata key={giro} api={api} voti={voti} note={note} fuori={daCapo} letta={letta} />
     </Pagina>
   )
