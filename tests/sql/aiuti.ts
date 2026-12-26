@@ -29,7 +29,7 @@ export async function apriFesta(telefoni: string[]) {
   const leggi = <T = Record<string, unknown>>(chi: string | null, sql: string, params?: unknown[]) =>
     db.come(chi, (q) => q<T>(sql, params))
 
-  // La conclusione vera arriva con una migrazione successiva.
+  // Scorciatoia: conclude senza passare dallo show né scrivere i risultati, come farebbe salva_edizione.
   const concludi = (id: string) => db.admin("update edizioni set stato = 'conclusa' where id = $1", [id])
 
   /** Edizione nuova, in preparazione, con il gioco dell'anno riammesso: di suo parte escluso. */

@@ -149,9 +149,9 @@ describe('somiglianza con Supabase', () => {
   it('ha utenti, deposito foto con RLS e la pubblicazione in diretta', async () => {
     await db.prova(async () => {
       await db.admin("insert into auth.users (id, email, is_anonymous) values ($1, null, true)", [A])
-      await db.admin("insert into storage.buckets (id, name, public) values ('foto', 'foto', false)")
+      await db.admin("insert into storage.buckets (id, name, public) values ('altro', 'altro', false)")
       await db.admin(
-        "insert into storage.objects (bucket_id, name, owner_id, metadata) values ('foto', 'e/p/x.jpg', $1, '{\"size\": 1}')",
+        "insert into storage.objects (bucket_id, name, owner_id, metadata) values ('altro', 'e/p/x.jpg', $1, '{\"size\": 1}')",
         [A],
       )
       expect(await db.come(A, (q) => q('select * from storage.objects'))).toEqual([])
@@ -166,8 +166,8 @@ describe('somiglianza con Supabase', () => {
 
   it('ad anon nega le foto con la RLS, non con i permessi', async () => {
     await db.prova(async () => {
-      await db.admin("insert into storage.buckets (id, name) values ('foto', 'foto')")
-      await db.admin("insert into storage.objects (bucket_id, name) values ('foto', 'e/p/x.jpg')")
+      await db.admin("insert into storage.buckets (id, name) values ('altro', 'altro')")
+      await db.admin("insert into storage.objects (bucket_id, name) values ('altro', 'e/p/x.jpg')")
       expect(await db.come(null, (q) => q('select * from storage.objects'))).toEqual([])
       expect(await db.come(null, (q) => q('select * from storage.buckets'))).toEqual([])
     })

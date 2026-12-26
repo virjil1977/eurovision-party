@@ -868,6 +868,115 @@ describe('presenti e da casa', () => {
   })
 })
 
+describe('salvataggio con il gioco dell’anno', () => {
+  const risultati = (id: string) =>
+    db.admin(
+      `select p.nome, r.presente, r.punti_top5, r.punti_gioco2, r.nome_gioco2, r.posto_top5, r.totale, r.posto
+         from risultati r join persone p on p.id = r.persona where r.edizione = $1 order by p.nome`,
+      [id],
+    )
+  const gioco2 = { nome_gioco2: 'Ingrediente misterioso' }
+  const salva = (id: string) => chiama(REGIA, 'salva_edizione', id)
+
+  it('solo a finale terminato; podio della serata fra i soli presenti, podio Eurovision fra tutti', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      await entra(D, f.id, 'Dario', 'casa')
+      await f.top5(D, 1, 2, 3, 4, 5)
+      await entra(E, f.id, 'Elena') // non gioca
+      await tuttaTop5(f.id)
+      await expect(salva(f.id)).rejects.toThrow('show_non_finito')
+      await tuttiPiatti(f.id)
+      await expect(salva(f.id)).rejects.toThrow('show_non_finito')
+      let v = await fai(f.id, 'avvia_finale')
+      while (v.azioni.includes('prossimo')) {
+        await expect(salva(f.id)).rejects.toThrow('show_non_finito')
+        v = await fai(f.id, 'prossimo')
+      }
+      await salva(f.id)
+      expect(await edizione(f.id)).toMatchObject({ in_rivelazione: null, piatti_svelati: true })
+      expect(await risultati(f.id)).toEqual([
+        { nome: 'Anna', presente: true, punti_top5: 43, punti_gioco2: 4, posto_top5: 1, totale: 47, posto: 1, ...gioco2 },
+        { nome: 'Bruno', presente: true, punti_top5: 12, punti_gioco2: 8, posto_top5: 3, totale: 20, posto: 2, ...gioco2 },
+        { nome: 'Carla', presente: true, punti_top5: 0, punti_gioco2: 0, posto_top5: null, totale: 0, posto: 3, ...gioco2 },
+        { nome: 'Dario', presente: false, punti_top5: 43, punti_gioco2: null, posto_top5: 1, totale: null, posto: null, ...gioco2 },
+        { nome: 'Elena', presente: true, punti_top5: null, punti_gioco2: null, posto_top5: null, totale: null, posto: null, ...gioco2 },
+      ])
+
+      // La correzione rifà i due podi; i punti del gioco dell'anno restano quelli fotografati.
+      await db.admin('update edizioni set punti_piatto = 50 where id = $1', [f.id])
+      await chiama(REGIA, 'imposta_risultato', f.id, [f.c[0], f.c[5], f.c[6], f.c[7], f.c[1]])
+      expect(await risultati(f.id)).toMatchObject([
+        { nome: 'Anna', punti_top5: 12, punti_gioco2: 4, posto_top5: 2, totale: 16, posto: 2 },
+        { nome: 'Bruno', punti_top5: 43, punti_gioco2: 8, posto_top5: 1, totale: 51, posto: 1 },
+        { nome: 'Carla', punti_top5: 0, posto_top5: null, totale: 0, posto: 3 },
+        { nome: 'Dario', punti_top5: 12, posto_top5: 2, totale: null, posto: null },
+        { nome: 'Elena', punti_top5: null, posto_top5: null, totale: null, posto: null },
+      ])
+    })
+  })
+
+  it('il gioco dell’anno escluso dopo averlo svelato: basta la top 5 e non se ne salva nulla', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      await tuttiPiatti(f.id)
+      await chiama(REGIA, 'escludi_gioco', f.id, 'piatti', true)
+      await expect(salva(f.id)).rejects.toThrow('show_non_finito')
+      await tuttaTop5(f.id)
+      await salva(f.id)
+      const vuoti = { punti_gioco2: null, nome_gioco2: null, totale: null, posto: null }
+      expect(await risultati(f.id)).toMatchObject([
+        { nome: 'Anna', punti_top5: 43, posto_top5: 1, ...vuoti },
+        { nome: 'Bruno', punti_top5: 12, posto_top5: 2, ...vuoti },
+        { nome: 'Carla', punti_top5: null, posto_top5: null, ...vuoti },
+      ])
+    })
+  })
+
+  it('con la top 5 esclusa si salva il podio della serata, senza punteggio personale', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
+      await tuttiPiatti(f.id)
+      let v = await fai(f.id, 'avvia_finale')
+      while (v.azioni.includes('prossimo')) v = await fai(f.id, 'prossimo')
+      await salva(f.id)
+      const attesi = [
+        { nome: 'Anna', punti_top5: null, posto_top5: null, punti_gioco2: 4, totale: 4, posto: 2 },
+        { nome: 'Bruno', punti_top5: null, posto_top5: null, punti_gioco2: 8, totale: 8, posto: 1 },
+        { nome: 'Carla', punti_top5: null, posto_top5: null, punti_gioco2: 0, totale: 0, posto: 3 },
+      ]
+      expect(await risultati(f.id)).toMatchObject(attesi)
+      await chiama(REGIA, 'imposta_risultato', f.id, f.c.slice(3, 8))
+      expect(await risultati(f.id)).toMatchObject(attesi)
+      expect(await chiama(REGIA, 'classifica_generale')).toEqual([])
+    })
+  })
+
+  it('con entrambi i giochi esclusi non c’è nulla da salvare: show_non_finito', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      await tuttaTop5(f.id)
+      await chiama(REGIA, 'escludi_gioco', f.id, 'piatti', true)
+      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
+      await expect(salva(f.id)).rejects.toThrow('show_non_finito')
+    })
+  })
+
+  it('la copia comprende i voti del gioco dell’anno', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      await concludi(f.id)
+      const copia = await chiama<{ voti_piatti: unknown[] }>(REGIA, 'copia_serata', f.id)
+      expect(copia.voti_piatti).toHaveLength(6)
+      expect(copia.voti_piatti.slice(0, 2)).toEqual([
+        { persona: f.a, piatto: 'Piatto 1', risposta: 'Cannella', giusta: true },
+        { persona: f.a, piatto: 'Piatto 2', risposta: 'Menta', giusta: false },
+      ])
+    })
+  })
+})
+
 describe('accessi', () => {
   it('chi partecipa segue lo show in ogni fase e vede solo ciò che è già svelato', async () => {
     await db.prova(async () => {

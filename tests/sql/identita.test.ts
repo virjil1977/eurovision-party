@@ -389,7 +389,15 @@ describe('accessi', () => {
     expect(funzioni.filter((f) => f.ospite && !f.definer)).toEqual([])
     // Le sole interne eseguibili sono quelle chiamate dalle policy.
     const interne = funzioni.filter((f) => f.schema === 'private' && f.ospite).map((f) => f.nome)
-    expect(interne.sort()).toEqual(['mia_persona', 'partecipo', 'sono_host', 'stessa_edizione'])
+    expect(interne.sort()).toEqual([
+      'carico_file',
+      'elimino_file',
+      'mia_persona',
+      'partecipo',
+      'sono_host',
+      'stessa_edizione',
+      'vedo_file',
+    ])
     await expect(leggi(T1, 'select private.sono_host()')).rejects.toThrow('permission denied')
   })
 })
