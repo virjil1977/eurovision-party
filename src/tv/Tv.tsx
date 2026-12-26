@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Api } from '../api/tipi'
+import { prossimaFinale } from '../lib/finali'
 import { SoloRegia } from '../regia/SoloRegia'
 import { Cartello } from './Cartello'
+import { ContoAllaRovescia } from './ContoAllaRovescia'
 import { Scena } from './Scena'
 import { useSchermoAcceso } from './useSchermoAcceso'
 import { useSpettacolo } from './useSpettacolo'
@@ -18,17 +20,20 @@ export function Tv({ api }: { api: Api }) {
 
 function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<void> }) {
   const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia, PRIMA_DELLO_SHOW)
+  // Scelta una volta sola: allo zero non si riparte subito verso quella dell'anno dopo.
+  const [finale, setFinale] = useState(() => prossimaFinale(new Date()))
+  const conto = finale && finale.inizio > new Date() && <ContoAllaRovescia finale={finale} alloZero={() => setFinale(null)} />
   useSchermoAcceso()
   useEffect(() => {
     if (errore === 'non_autorizzato') void ricontrolla()
   }, [errore, ricontrolla])
 
   let scena: ReactNode = null
-  if (pronto && !spettacolo) scena = <Cartello titolo="Eurovision Party">Fra poco si comincia.</Cartello>
+  if (pronto && !spettacolo) scena = <Cartello titolo="Eurovision Party" conto={conto}>Fra poco si comincia.</Cartello>
   if (spettacolo) {
     const { edizione, vista, altro } = spettacolo
     scena = vista.fase === 'fermo'
-      ? <Vigilia key={edizione.id} api={api} edizione={edizione} dati={altro} />
+      ? <Vigilia key={edizione.id} api={api} edizione={edizione} dati={altro} conto={conto} />
       : <Scena key={edizione.id} api={api} vista={vista} />
   }
   return (

@@ -4,6 +4,7 @@ import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
 import { regiaFinta } from '../api/fintaRegia'
 import type { Edizione, Foto, InClassifica, VistaShow } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
+import { FINALI } from '../lib/finali'
 import { CANZONI, ED, parte, persona } from '../regia/banco'
 import { Sito } from '../Sito'
 import { leggiVigilia } from './Vigilia'
@@ -159,17 +160,120 @@ describe('prima dello show', () => {
 
   it('a serata non ancora in corso non mostra un codice che non farebbe entrare', async () => {
     apri({}, { stato: 'preparazione' })
-    await screen.findByText('Fra poco si comincia.')
+    await screen.findByRole('heading', { name: 'Eurovision Party' })
     expect(testo()).not.toContain('FESTA234')
   })
 
   it('aspetta la prima edizione e poi la apre da sola', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api } = apri({ edizioni: [] })
-    await screen.findByText('Fra poco si comincia.')
+    await screen.findByRole('heading', { name: 'Eurovision Party' })
     api.stato.edizioni.push(edizioneFinta())
     await act(() => vi.advanceTimersByTimeAsync(15_000))
     await screen.findByText('FESTA234')
+  })
+})
+
+describe('conto alla rovescia', () => {
+  const alle = (adesso: string) => vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(adesso) })
+  /** Uno alla volta: dentro un solo act la pagina si ridisegnerebbe soltanto alla fine. */
+  const passano = async (secondi: number) => {
+    for (let i = 0; i < secondi; i++) await act(() => vi.advanceTimersByTimeAsync(1000))
+  }
+  const conto = () => screen.queryByRole('timer')
+  const conConto = () => document.querySelector('.vigilia')!.classList.contains('con-conto')
+  const anima = vi.fn()
+  beforeEach(() => {
+    anima.mockClear()
+    Object.defineProperty(Element.prototype, 'animate', { value: anima, configurable: true })
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  })
+
+  it.each<[string, Partial<StatoFinto>]>([
+    ['senza edizioni', { edizioni: [] }],
+    ["con l'edizione in preparazione", { edizioni: [edizioneFinta({ stato: 'preparazione' })] }],
+    ['con la prova di un altro anno', { edizioni: [edizioneFinta({ anno: 2026, prova: true, stato: 'preparazione' })] }],
+  ])('%s conta verso la prossima finale, e allo zero torna la frase di sempre', async (_caso, stato) => {
+    alle('2027-05-15T20:59:50+02:00')
+    apri(stato)
+    expect((await screen.findByRole('timer')).textContent).toMatch(
+      /^0 giorni0 ore0 minuti\d+ secondiFinale Eurovision 2027 · sabato 15 maggio, ore 21:00$/,
+    )
+    screen.getByRole('heading', { name: 'Eurovision Party' })
+    expect(testo()).not.toContain('Fra poco si comincia.')
+    await passano(10)
+    expect(conto()).toBeNull()
+    screen.getByText('Fra poco si comincia.')
+  })
+
+  it('senza una finale conosciuta c’è la frase di sempre', async () => {
+    alle('2999-01-01T12:00:00+01:00')
+    apri({ edizioni: [] })
+    await screen.findByText('Fra poco si comincia.')
+    expect(conto()).toBeNull()
+  })
+
+  it('a edizione conclusa non conta', async () => {
+    alle('2027-05-01T12:00:00+02:00')
+    apri({}, { stato: 'conclusa' })
+    await screen.findByText('Fra poco si comincia.')
+    expect(conto()).toBeNull()
+  })
+
+  it('a serata in corso resta, con e senza ospiti, e allo zero lascia il posto agli altri riquadri', async () => {
+    alle('2027-05-15T20:59:30+02:00')
+    const { api } = apri({ partecipazioni: [] })
+    await screen.findByText('FESTA234')
+    const primo = conto()
+    expect(primo).not.toBeNull()
+    expect(conConto()).toBe(true)
+    api.stato.partecipazioni.push(parte('pina'))
+    await act(async () => api.avvisa())
+    screen.getByText('Ciao, Pina!')
+    expect(conto()).toBe(primo)
+    anima.mockClear()
+    await passano(30)
+    expect(conto()).toBeNull()
+    expect(conConto()).toBe(false)
+    expect(anima.mock.contexts).toContain(screen.getByRole('img', { name: /QR/ }))
+    screen.getByText('FESTA234')
+    expect(testo()).not.toContain('Fra poco si comincia.')
+  })
+
+  it('allo zero non riparte subito verso la finale dell’anno dopo', async () => {
+    FINALI.push({ anno: 2028, inizio: '2028-05-13T21:00:00+02:00' })
+    try {
+      alle('2027-05-15T20:59:58+02:00')
+      apri()
+      await screen.findByRole('timer')
+      await passano(3)
+      expect(conto()).toBeNull()
+    } finally {
+      FINALI.pop()
+    }
+  })
+
+  it('se lo show parte prima, il conto lascia il posto allo show', async () => {
+    alle('2027-05-15T20:30:00+02:00')
+    const { api } = apri()
+    await screen.findByRole('timer')
+    await passo(api, 'avvia_top5')
+    await screen.findByRole('heading', { name: 'Chi apre la classifica?' })
+    expect(conto()).toBeNull()
+  })
+
+  it('ogni secondo cambia solo il conto: niente letture e niente altri riquadri ridisegnati', async () => {
+    alle('2027-05-01T12:00:00+02:00')
+    const { api } = apri()
+    await screen.findByRole('timer')
+    const letture = vi.spyOn(api, 'mieEdizioni')
+    // Vigilia misura i riquadri ogni volta che si ridisegna.
+    const misure = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+    const prima = conto()!.textContent
+    await passano(3)
+    expect(conto()!.textContent).not.toBe(prima)
+    expect(letture).not.toHaveBeenCalled()
+    expect(misure).not.toHaveBeenCalled()
   })
 })
 

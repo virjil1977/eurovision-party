@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { Api, Foto, MiaEdizione, VistaShow } from '../api/tipi'
 import { indirizzoInvito } from '../lib/indirizzi'
 import { QR } from '../ui/QR'
@@ -27,13 +27,21 @@ export async function leggiVigilia(api: Api, edizione: MiaEdizione, vista: Vista
 
 /**
  * Prima dello show: come si entra, chi c'è e le foto che arrivano dai telefoni. Finché non c'è nessuno il protagonista
- * è il QR; dal primo che entra lo sono gli ospiti, e il QR si fa più piccolo.
+ * è il QR; dal primo che entra lo sono gli ospiti, e il QR si fa più piccolo. Il conto resta finché non arriva a zero.
  */
-export function Vigilia({ api, edizione, dati }: { api: Api; edizione: MiaEdizione; dati: PrimaDelloShow | null }) {
+export function Vigilia({ api, edizione, dati, conto }: {
+  api: Api; edizione: MiaEdizione; dati: PrimaDelloShow | null; conto: ReactNode
+}) {
   const riquadro = useRef<HTMLDivElement>(null)
-  const grafica = ['scena vigilia', !dati?.foto.length && 'senza-foto', dati?.ospiti.length && 'con-ospiti'].filter(Boolean).join(' ')
-  useScivola(riquadro, grafica, 'h1, .qr, .entra > div, .avviso-voto')
-  if (!dati) return <Cartello titolo="Eurovision Party">Fra poco si comincia.</Cartello>
+  const grafica = [
+    'scena vigilia', !dati?.foto.length && 'senza-foto', dati?.ospiti.length && 'con-ospiti', conto && 'con-conto',
+  ].filter(Boolean).join(' ')
+  useScivola(riquadro, grafica, 'h1, .qr, .entra > div, .avviso-voto, .conto')
+  if (!dati) {
+    return (
+      <Cartello titolo="Eurovision Party" conto={edizione.stato === 'preparazione' && conto}>Fra poco si comincia.</Cartello>
+    )
+  }
   const { codice, foto, ospiti } = dati
   return (
     <div ref={riquadro} className={grafica}>
@@ -48,6 +56,7 @@ export function Vigilia({ api, edizione, dati }: { api: Api; edizione: MiaEdizio
         </div>
         {edizione.top5_aperta && <p className="avviso-voto">La votazione è aperta: indovina i primi 5!</p>}
       </div>
+      {conto}
       {foto.length ? <FotoCheScorrono api={api} foto={foto} /> : <Raggiera />}
       <Arrivati api={api} ospiti={ospiti} />
     </div>

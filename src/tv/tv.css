@@ -426,6 +426,46 @@
   font-weight: 700;
 }
 
+/* Il conto alla rovescia, sul fondo delle schede così si legge anche sopra la raggiera. */
+
+.conto {
+  --cifra: clamp(28px, 9vw, 56px);
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+}
+
+.voci {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.voce {
+  /* Due cifre: passando da 10 a 9 nulla si sposta. */
+  min-width: calc(2 * 0.68 * var(--cifra) + 0.8em);
+  padding: 0.5em 0.4em 0.6em;
+  border-radius: 1em;
+  background: var(--scheda);
+  font-size: 14px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.voce strong {
+  display: block;
+  font-size: var(--cifra);
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.conto p {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
 .foto-che-scorrono {
   height: 60vh;
   overflow: hidden;
@@ -893,8 +933,50 @@
     inset: calc(-4 * var(--u)) calc(-10 * var(--u));
   }
 
+  .tv .cartello > .conto {
+    --cifra: calc(9 * var(--u));
+    margin-top: calc(2 * var(--u));
+    gap: calc(2.4 * var(--u));
+  }
+
+  .tv .cartello .voce {
+    font-size: calc(2.2 * var(--u));
+  }
+
+  .tv .cartello .conto p {
+    font-size: calc(2.6 * var(--u));
+  }
+
+  .tv .voci {
+    gap: calc(0.7 * var(--u));
+  }
+
+  .tv .cartello .voci {
+    gap: calc(1.4 * var(--u));
+  }
+
   .tv .vigilia {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* A serata in corso il conto sta sopra le foto, alto quanto il codice piccolo; allo zero le foto salgono al suo posto. */
+  .tv .vigilia .conto {
+    --cifra: calc(5.2 * var(--u));
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    height: calc(15 * var(--u));
+    align-content: center;
+    gap: calc(1 * var(--u));
+  }
+
+  .tv .vigilia .voce {
+    font-size: calc(1.3 * var(--u));
+  }
+
+  .tv .vigilia .conto p {
+    font-size: calc(1.7 * var(--u));
   }
 
   .tv .vigilia h1 {
@@ -931,7 +1013,14 @@
   }
 
   .tv .foto-che-scorrono {
-    height: 100%;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    height: auto;
+    transition: margin-top 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .tv .con-conto .foto-che-scorrono {
+    margin-top: calc(16.8 * var(--u));
   }
 
   .tv .foto-in-scena {
@@ -958,6 +1047,17 @@
 
   .tv .senza-foto h1 {
     font-size: calc(9 * var(--u));
+  }
+
+  /* Senza foto e senza nessuno il conto va sotto, da un lato all'altro. */
+  .tv .con-conto.senza-foto:not(.con-ospiti) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .tv .senza-foto:not(.con-ospiti) .conto {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: auto;
   }
 
   /* Dal primo che entra: il codice in alto, più piccolo, e tutto il resto agli ospiti e alle foto. */
@@ -1003,14 +1103,30 @@
     font-size: calc(2.8 * var(--u));
   }
 
-  .tv .con-ospiti .foto-che-scorrono {
-    grid-column: 2;
-    grid-row: 1 / -1;
-  }
-
   .tv .con-ospiti.senza-foto .invito-tv,
   .tv .con-ospiti.senza-foto .arrivati {
     grid-column: 1 / -1;
+  }
+
+  .tv .con-ospiti.con-conto .invito-tv {
+    grid-column: 1;
+  }
+
+  .tv .con-ospiti .conto {
+    --cifra: calc(4 * var(--u));
+  }
+
+  .tv .con-ospiti .voci {
+    gap: calc(0.5 * var(--u));
+  }
+
+  /* In due righe: la data sotto. */
+  .tv .con-ospiti .conto p span {
+    display: block;
+  }
+
+  .tv .con-ospiti .conto .punto {
+    display: none;
   }
 
   .tv .con-ospiti .raggiera {
