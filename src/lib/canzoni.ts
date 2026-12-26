@@ -1,4 +1,5 @@
 import type { Canzone, RigaCanzone } from '../api/tipi'
+import { codiceVideo } from './youtube'
 
 export type Riga = Omit<Canzone, 'id'>
 export interface Lettura {
@@ -11,7 +12,7 @@ const CAMPI = ['il paese', "l'artista", 'il titolo']
 const pulisci = (testo: string) => testo.trim().replace(/\s+/g, ' ')
 const chiave = (testo: string) => pulisci(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-/** Legge righe «Paese; Artista; Titolo», in ordine di esibizione. */
+/** Legge righe «Paese; Artista; Titolo; link YouTube», dove il link può mancare, in ordine di esibizione. */
 export function leggiCanzoni(testo: string): Lettura {
   const righe: Riga[] = []
   const errori: Lettura['errori'] = []
@@ -22,22 +23,26 @@ export function leggiCanzoni(testo: string): Lettura {
     const campi = scritta.split(';').map(pulisci)
     while (campi.length > 3 && !campi.at(-1)) campi.pop()
     const mancano = CAMPI.filter((_, n) => !campi[n])
-    const [paese = '', artista = '', titolo = ''] = campi
+    const [paese = '', artista = '', titolo = '', link] = campi
+    const video = link ? codiceVideo(link) : null
     const gia = paesi.get(chiave(paese))
     if (paese && !gia) paesi.set(chiave(paese), riga)
     const motivo =
       mancano.length ? `${mancano.length > 1 ? 'mancano' : 'manca'} ${mancano.join(' e ')}`
-      : campi.length > 3 ? 'ci sono troppi punti e virgola'
+      : campi.length > 4 ? 'ci sono troppi punti e virgola'
+      : link && !video ? 'il link non è quello di un video di YouTube'
       : gia ? `questo paese è già alla riga ${gia}`
       : null
     if (motivo) errori.push({ riga, motivo })
-    else righe.push({ ordine: righe.length + 1, paese, artista, titolo })
+    else righe.push({ ordine: righe.length + 1, paese, artista, titolo, video })
   })
   return { righe, errori }
 }
 
-export const scriviCanzoni = (canzoni: Riga[]) =>
-  canzoni.map((c) => `${c.paese}; ${c.artista}; ${c.titolo}`).join('\n')
+export const scriviCanzoni = (canzoni: RigaCanzone[]) =>
+  canzoni
+    .map(({ paese, artista, titolo, video }) => [paese, artista, titolo, ...(video ? [`https://youtu.be/${video}`] : [])].join('; '))
+    .join('\n')
 
 /**
  * Ridà alle righe l'id della canzone che c'era già, perché i voti restino suoi: quella dello stesso paese

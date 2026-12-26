@@ -58,10 +58,12 @@ export interface Canzone {
   paese: string
   artista: string
   titolo: string
+  /** Il codice del video su YouTube, non l'indirizzo. */
+  video: string | null
 }
 
-/** Senza id è una canzone nuova. */
-export type RigaCanzone = Omit<Canzone, 'id'> & { id?: string }
+/** Senza id è una canzone nuova; senza video non ne ha. */
+export type RigaCanzone = Omit<Canzone, 'id' | 'video'> & { id?: string; video?: string | null }
 
 /** Le canzoni dal 1° al 5° posto, sempre cinque valori; null dove manca la scelta. */
 export type Voto = (string | null)[]

@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Api, Canzone, MiaEdizione, RigaCanzone } from '../api/tipi'
 import { abbina, cambi, leggiCanzoni, scriviCanzoni, type Cambi } from '../lib/canzoni'
+import { indirizzoVideo } from '../lib/youtube'
 import { Conferma } from './Conferma'
 import { useBozza } from './contesto'
 import { CANZONI_MINIME, spiega } from './testi'
@@ -66,12 +67,13 @@ function Editor({ testo, scrivi, canzoni, salva, rileggi, chiudi }: ProprietaEdi
   return (
     <>
       <div className="campo">
-        <label htmlFor={id}>Una riga per canzone, in ordine di esibizione: Paese; Artista; Titolo</label>
+        <label htmlFor={id}>Una riga per canzone, in ordine di esibizione: Paese; Artista; Titolo; link YouTube</label>
         <textarea
           id={id} rows={10} value={testo} disabled={occupato} spellCheck={false} autoCapitalize="words"
-          placeholder="Italia; Nome artista; Titolo" onChange={(e) => scrivi(e.target.value)}
+          placeholder="Italia; Nome artista; Titolo; https://youtu.be/…" onChange={(e) => scrivi(e.target.value)}
         />
       </div>
+      <p className="nota">Il link è facoltativo: con quello giusto la canzone si ascolta senza uscire dal sito.</p>
       {canzoni.length > 0 && (
         <p className="nota">Le canzoni già salvate si riconoscono dal paese: se le correggi o le sposti, i voti restano.</p>
       )}
@@ -138,6 +140,11 @@ function Elenco({ righe, segno }: { righe: RigaCanzone[]; segno?: (riga: RigaCan
           <div>
             <strong>{r.paese}</strong>
             <span>{r.artista}, {r.titolo}</span>
+            {r.video && (
+              <a href={indirizzoVideo(r.video)} target="_blank" rel="noreferrer" aria-label={`Video di ${r.titolo} (nuova scheda)`}>
+                Video
+              </a>
+            )}
           </div>
           {segno?.(r) && <em>{segno(r)}</em>}
         </li>

@@ -6,7 +6,7 @@ import { ErroreApi } from '../lib/errori'
 
 const ED = 'ed-2027'
 const CANZONI = ['Malta', 'Islanda', 'Albania', 'Cipro', 'Norvegia', 'Belgio'].map((paese, i) => ({
-  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`,
+  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
 }))
 const persona = (id: string, nome: string) => ({ id, nome, cognome: 'Finta', foto: null, pin: '1234' })
 const parte = (id: string) => ({ edizione: ED, persona: id, presente: true, top5_chiuso: false, piatti_chiuso: false })

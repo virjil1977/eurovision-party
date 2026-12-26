@@ -149,7 +149,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       return (await api.mieEdizioni()).find((e) => e.stato === 'in_corso') ?? null
     },
     canzoni: (edizione) =>
-      dati(sb.from('canzoni').select('id, ordine, paese, artista, titolo').eq('edizione', edizione).order('ordine')),
+      dati(sb.from('canzoni').select('id, ordine, paese, artista, titolo, video').eq('edizione', edizione).order('ordine')),
     async mioVoto(edizione) {
       const scelte = await dati<{ posto: number; canzone: string }[]>(
         sb.from('voti_top5').select('posto, canzone').eq('edizione', edizione),

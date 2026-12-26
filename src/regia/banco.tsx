@@ -12,7 +12,7 @@ export const ED = 'ed-2027'
 export const PROVA = 'prova-2027'
 export const PAESI = ['Malta', 'Islanda', 'Albania', 'Cipro', 'Norvegia', 'Belgio']
 export const CANZONI = PAESI.map((paese, i) => ({
-  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`,
+  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
 }))
 export const persona = (id: string, nome: string) => ({ id, nome, cognome: 'Finta', foto: null, pin: '1234' })
 export const parte = (id: string, altro = {}) =>

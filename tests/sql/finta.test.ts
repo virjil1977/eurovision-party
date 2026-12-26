@@ -32,7 +32,7 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
         ({ id: persone[i]!, nome, cognome: 'Prova', foto: null, pin: '1234' })),
       partecipazioni: persone.map((persona, i) =>
         ({ edizione: id, persona, presente: i !== 1, top5_chiuso: false, piatti_chiuso: false })),
-      canzoni: { [id]: righe(8).map((r, i) => ({ ...r, id: c[i]! })) },
+      canzoni: { [id]: righe(8).map((r, i) => ({ ...r, id: c[i]!, video: null })) },
       voti: { [id]: scelte[0]!.map((n) => c[n - 1]!) },
       votiAltrui: {
         [id]: Object.fromEntries(persone.slice(1).map((p, i) =>

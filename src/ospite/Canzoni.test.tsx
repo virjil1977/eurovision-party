@@ -5,7 +5,7 @@ import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
 
 const ED = 'ed-2027'
 const CANZONI = ['Malta', 'Islanda', 'Albania'].map((paese, i) => ({
-  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista & ${i + 1}`, titolo: `Titolo ${i + 1}`,
+  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista & ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
 }))
 
 beforeEach(() => history.replaceState(null, '', '/#/canzoni'))

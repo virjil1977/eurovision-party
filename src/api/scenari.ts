@@ -42,7 +42,7 @@ const CANZONI = [
   ['Cipro', 'Iris Pseudou', 'Mirage Hotel'],
   ['Norvegia', 'Fjordfunk', 'Midnattsdisko'],
 ].map(([paese, artista, titolo], i) => ({
-  id: `canzone-${i + 1}`, ordine: i + 1, paese: paese!, artista: artista!, titolo: titolo!,
+  id: `canzone-${i + 1}`, ordine: i + 1, paese: paese!, artista: artista!, titolo: titolo!, video: null,
 }))
 const PIENO = ['canzone-6', 'canzone-3', 'canzone-8', 'canzone-1', 'canzone-10']
 

@@ -1,4 +1,5 @@
 import { ErroreApi } from '../lib/errori'
+import { CODICE_VIDEO } from '../lib/youtube'
 import { chiave, edizioneFinta, type ApiFinta } from './finta'
 import { azioneFinta, salvaFinta, togliPassi, top5Iniziata as avviata, vistaFinta, votoDi } from './fintaShow'
 import type { Gioco } from './tipi'
@@ -138,11 +139,12 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     async impostaCanzoni(ed, righe) {
       daCambiare(ed)
       const tolte = (stato.canzoni[ed] ?? []).filter((c) => !righe.some((r) => r.id === c.id)).map((c) => c.id)
+      if (righe.some((r) => r.video && !CODICE_VIDEO.test(r.video))) no('dati_non_validi')
       const votate = partecipanti(ed).flatMap((p) => voti(ed, p.persona))
       if (tolte.some((id) => votate.includes(id))) no('canzone_votata')
       if (tolte.some((id) => stato.ufficiali[ed]?.includes(id))) no('canzone_nel_risultato')
       stato.canzoni[ed] = righe
-        .map((r) => ({ ...r, id: r.id ?? `canzone-nuova-${++contatore}` }))
+        .map((r) => ({ ...r, video: r.video || null, id: r.id ?? `canzone-nuova-${++contatore}` }))
         .sort((a, b) => a.ordine - b.ordine)
     },
     async impostaRisultato(ed, canzoni) {

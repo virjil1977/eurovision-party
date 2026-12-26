@@ -6,7 +6,7 @@ const ED = 'ed-2027'
 const persona = (id: string) => ({ id, nome: id, cognome: 'Finta', foto: null, pin: '1234' })
 const parte = (id: string, altro = {}) =>
   ({ edizione: ED, persona: id, presente: true, top5_chiuso: false, piatti_chiuso: false, ...altro })
-const canzoni = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id }))
+const canzoni = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null }))
 const crea = (stato: Partial<StatoFinto> = {}) => {
   const ospite = apiFinta({
     regiaDentro: true,
@@ -58,6 +58,16 @@ describe('come il database', () => {
     expect((await regia.canzoni(ED)).slice(0, 5).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
     await regia.impostaRisultato(ED, ['a', 'b', 'c', 'd', 'e'])
     await rifiuta(regia.impostaCanzoni(ED, canzoni.filter((c) => c.id !== 'e' && c.id !== 'f')), 'canzone_nel_risultato')
+  })
+
+  it('il video è facoltativo; se non è un codice si rifiuta tutto', async () => {
+    const { regia } = crea()
+    const con = (video?: string | null) => canzoni.map((c) => (c.id === 'a' ? { ...c, video } : c))
+    await regia.impostaCanzoni(ED, con('aB3_-x9ZkQ0'))
+    await rifiuta(regia.impostaCanzoni(ED, con('https://youtu.be/aB3_-x9ZkQ0')), 'dati_non_validi')
+    expect((await regia.canzoni(ED)).slice(0, 2).map((c) => c.video)).toEqual(['aB3_-x9ZkQ0', null])
+    await regia.impostaCanzoni(ED, con(''))
+    expect((await regia.canzoni(ED))[0]!.video).toBeNull()
   })
 
   it('le note non impediscono di togliere una canzone, la regia non le legge, e se ne vanno con l’ospite', async () => {

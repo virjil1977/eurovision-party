@@ -165,3 +165,54 @@ describe('che fine fa', () => {
     })
   })
 })
+
+describe('il video di una canzone', () => {
+  const VIDEO = 'aB3_-x9ZkQ0'
+  const video = async (chi: string, id: string) =>
+    (await leggi<{ video: string | null }>(chi, 'select video from canzoni where edizione = $1 order by ordine', [id]))
+      .map((r) => r.video)
+
+  it('è facoltativo: assente, vuoto o null vale nessun video, e lo legge anche l’ospite', async () => {
+    await db.prova(async () => {
+      const { id } = await serata()
+      expect(await video(A, id)).toEqual([null, null, null, null, null, null])
+      const c = await canzoni(REGIA, id)
+      const valori = [{ video: VIDEO }, {}, { video: '' }, { video: ' ' }, { video: null }, { video: ` ${VIDEO} ` }]
+      await chiama(REGIA, 'imposta_canzoni', id, valori.map((v, i) => ({ ...riga(i + 1), id: c[i], ...v })))
+      expect(await video(A, id)).toEqual([VIDEO, null, null, null, null, VIDEO])
+      // Anche per una canzone nuova; e senza la chiave si toglie.
+      await chiama(REGIA, 'imposta_canzoni', id, [
+        ...c.map((canzone, i) => ({ ...riga(i + 1), id: canzone })), { ...riga(7), video: VIDEO },
+      ])
+      expect(await video(A, id)).toEqual([null, null, null, null, null, null, VIDEO])
+    })
+  })
+
+  it('se non è un codice si rifiuta tutto l’elenco', async () => {
+    await db.prova(async () => {
+      const { id } = await serata()
+      for (const sbagliato of [
+        'aB3_-x9ZkQ', `${VIDEO}1`, 'aB3_-x9Zk 0', 'aB3_-x9ZkQ"', 'àB3_-x9ZkQ0', `https://youtu.be/${VIDEO}`,
+      ]) {
+        await expect(chiama(REGIA, 'imposta_canzoni', id, [{ ...riga(1), video: sbagliato }]), sbagliato)
+          .rejects.toThrow('dati_non_validi')
+      }
+      expect(await canzoni(REGIA, id)).toHaveLength(6)
+    })
+  })
+
+  it('correggere solo il video conserva voti e note', async () => {
+    await db.prova(async () => {
+      const { id, canzoni: c } = await serata()
+      await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
+      await votaTop5(A, id, c.slice(0, 5))
+      await annota(A, c[0], 'resta')
+      await chiama(REGIA, 'imposta_canzoni', id, c.map((canzone, i) => ({ ...riga(i + 1), id: canzone, video: VIDEO })))
+      expect(await video(A, id)).toEqual(c.map(() => VIDEO))
+      expect(await canzoni(REGIA, id)).toEqual(c)
+      expect(await note(A)).toEqual(['resta'])
+      expect((await leggi<{ canzone: string }>(A, 'select canzone from voti_top5 order by posto')).map((r) => r.canzone))
+        .toEqual(c.slice(0, 5))
+    })
+  })
+})
