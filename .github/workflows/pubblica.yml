@@ -26,8 +26,6 @@ jobs:
       - run: npm run controlla
       - run: npm test
       - run: npm run build
-      # Fase L: pagina di prova, da togliere con sonda/
-      - run: npx vite build sonda --base /eurovision-party/sonda/ --outDir ../dist/sonda
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: pages
