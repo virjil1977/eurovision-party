@@ -65,6 +65,15 @@ it('se una lettura salta la scelta, i punti svelati si sentono lo stesso, e solo
   expect(eventi).not.toContain('chiamata')
 })
 
+it('con le animazioni ridotte tutto sta in un attimo, nello stesso ordine', () => {
+  const [prima, dopo] = [vista('ugo', null, [['ada', 1]]), vista('ugo', PUNTI, [['ugo', 1], ['ada', 2]])]
+  const ordine = (ridotte: boolean) => suoniDelPasso(prima, dopo, ridotte).sort((a, b) => a.tra - b.tra)
+  const punti = ordine(true).filter((e) => e.posto)
+  expect(punti).toEqual(ordine(false).filter((e) => e.posto).map((e) => ({ ...e, tra: expect.any(Number) })))
+  expect(Math.max(...punti.map((e) => e.tra))).toBeLessThan(0.3)
+  expect(ordine(true).at(-1)).toMatchObject({ suono: 'primo', tra: expect.closeTo(0.6) })
+})
+
 it('i tempi sono quelli delle animazioni in tv.css', () => {
   const css = readFileSync('src/tv/tv.css', 'utf8')
   expect(css).toContain(`--quando: calc(${TEMPI.primoPunto}s + (5 - var(--n)) * ${TEMPI.fraIPunti}s)`)

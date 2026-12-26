@@ -42,7 +42,7 @@ export function useAudio(inScena: InScena | null) {
     const vecchia = prima.current?.edizione.id === inScena?.edizione.id ? prima.current?.vista ?? null : null
     if (inScena && !(vecchia && scena(vecchia) === scena(inScena.vista))) {
       altoparlanti.current?.interrompi()
-      altoparlanti.current?.suona(suoniDelPasso(vecchia, inScena.vista))
+      altoparlanti.current?.suona(suoniDelPasso(vecchia, inScena.vista, animazioniRidotte()))
     }
     prima.current = inScena
   }, [inScena])
@@ -84,6 +84,8 @@ export function useAudio(inScena: InScena | null) {
   const serve = !edizione || (edizione.stato !== 'conclusa' && (effetti || musica))
   return { daAttivare: 'AudioContext' in window && !acceso && serve, attiva }
 }
+
+const animazioniRidotte = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /** A serata aperta quella leggera, durante lo show quella tesa, che tace dal rullo in poi. */
 function baseDi({ stato }: MiaEdizione, { fase }: VistaShow, finale: Finale): Base | null {

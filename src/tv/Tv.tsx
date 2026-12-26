@@ -21,7 +21,7 @@ export function Tv({ api }: { api: Api }) {
 }
 
 function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<void> }) {
-  const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia, PRIMA_DELLO_SHOW)
+  const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia, PRIMA_DELLO_SHOW, true)
   // Scelta una volta sola: allo zero non si riparte subito verso quella dell'anno dopo.
   const [finale, setFinale] = useState(() => prossimaFinale(new Date()))
   const conto = finale && finale.inizio > new Date() && <ContoAllaRovescia finale={finale} alloZero={() => setFinale(null)} />

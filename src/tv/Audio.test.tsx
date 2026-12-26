@@ -5,7 +5,7 @@ import { regiaFinta } from '../api/fintaRegia'
 import type { AzioneShow, Edizione } from '../api/tipi'
 import { CANZONI, ED, parte, persona } from '../regia/banco'
 import { Sito } from '../Sito'
-import { altoparlanti, conAudio, preparati } from './audio/audioFinto'
+import { altoparlanti, AltoparlantiFinti, conAudio, preparati } from './audio/audioFinto'
 import { SUONI, type Suono } from './audio/suoni'
 
 let suonati: [Suono, number][] = []
@@ -172,6 +172,22 @@ it('dopo gli ultimi punti il rullo, poi il podio quando compare', async () => {
   expect(nomi().slice(-2)).toEqual(['rullo', 'podio'])
 })
 
+it.each([['durante il rullo', 9], ['durante gli applausi', 14]])(
+  'a serata già salvata gli interruttori valgono ancora subito: %s', async (_caso, secondi) => {
+    const { api, passo, svela, audio } = await apri()
+    const tv = await accendi()
+    await passo('avvia_top5')
+    for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
+    await passano(5)
+    await act(() => api.salvaEdizione(ED))
+    await passano(secondi - 5)
+    expect(nomi()).toContain(secondi < 11 ? 'rullo' : 'podio')
+    expect(tv.effetti().length).toBeGreaterThan(0)
+    await audio(false, true)
+    expect(tv.effetti()).toEqual([])
+  },
+)
+
 it('«Indietro» prima del podio annulla anche il rullo', async () => {
   const { passo, svela } = await apri()
   await accendi()
@@ -286,6 +302,50 @@ it('«Musica» spenta: tace subito, gli effetti restano, e riaccesa torna', asyn
   expect(tv.musica()).toHaveLength(1)
 })
 
+it('«Musica» spenta mentre una base sta già sfumando: tace subito anche quella', async () => {
+  const { passo, svela, audio } = await apri()
+  const tv = await accendi()
+  await passo('avvia_top5')
+  for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
+  // Al rullo la base dello show comincia a spegnersi piano.
+  const base = tv.musica()[0]!
+  await passano(7.9)
+  expect(nomi()).toContain('rullo')
+  const aperti = () => {
+    const volumi = [base.uscite[0]!]
+    while (volumi[0]!.uscite[0]?.tipo === 'volume') volumi.unshift(volumi[0]!.uscite[0])
+    // Il primo dal giro è il suo, che sfuma; gli altri sono comuni a tutta la musica.
+    return volumi.slice(0, -1).every((v) => v.gain.meta(tv.currentTime) > 0)
+  }
+  expect(aperti()).toBe(true)
+  await audio(true, false)
+  expect(aperti()).toBe(false)
+})
+
+it('se non riesce ad aprirsi del tutto non lascia aperto nulla, a ogni clic', async () => {
+  await apri()
+  vi.stubGlobal('AudioContext', class extends AltoparlantiFinti {
+    override createConvolver = () => {
+      throw new Error('memoria')
+    }
+  })
+  for (let i = 0; i < 3; i++) fireEvent.click(pulsante()!)
+  expect(altoparlanti).toHaveLength(3)
+  for (const tv of altoparlanti) expect(tv.close).toHaveBeenCalledOnce()
+})
+
+it('con le animazioni ridotte i punti compaiono insieme, e così suonano', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  const { passo } = await apri()
+  await accendi()
+  await passo('avvia_top5')
+  await passo('scegli', 'gino')
+  daCapo()
+  await passo('mostra')
+  expect(suonati).toHaveLength(6)
+  expect(Math.max(...suonati.map(([, tra]) => tra))).toBeLessThan(0.4)
+})
+
 it('spenta e riaccesa mentre si prepara, la musica parte una volta sola', async () => {
   const { audio } = await apri()
   fireEvent.click(pulsante()!)
@@ -314,7 +374,7 @@ it('a sospensione finita non suonano i passi fatti intanto', async () => {
   expect(nomi()).toEqual([])
 })
 
-it('in un’ora di show gli effetti finiti non restano attaccati', async () => {
+it('per quante volte si ripetano, gli effetti finiti non restano attaccati', async () => {
   const { passo } = await apri()
   const tv = await accendi()
   await passo('avvia_top5')

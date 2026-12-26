@@ -37,8 +37,11 @@ export function creaBancoEffetti(ctx: BaseAudioContext, uscita: AudioNode) {
 export class Impianto {
   private readonly ctx = new AudioContext()
   private readonly effetti = this.ctx.createGain()
+  /** Si abbassa sotto gli effetti. */
   private readonly musica = this.ctx.createGain()
-  private readonly banco = creaBancoEffetti(this.ctx, this.effetti)
+  /** L'interruttore: vale anche per una base che sta ancora sfumando. */
+  private readonly conMusica = this.ctx.createGain()
+  private readonly banco: ReturnType<typeof creaBancoEffetti>
   private readonly inCorso = new Set<() => void>()
   private readonly basi = new Map<Base, Promise<AudioBuffer>>()
   private conEffetti = false
@@ -49,9 +52,16 @@ export class Impianto {
 
   /** `cambiato` sa se si sente davvero: il browser può sospendere tutto quando vuole. */
   constructor(cambiato: (acceso: boolean) => void) {
-    const uscita = creaUscita(this.ctx)
-    this.effetti.connect(uscita)
-    this.musica.connect(uscita)
+    try {
+      const uscita = creaUscita(this.ctx)
+      this.effetti.connect(uscita)
+      this.musica.connect(this.conMusica).connect(uscita)
+      this.banco = creaBancoEffetti(this.ctx, this.effetti)
+    } catch (errore) {
+      // Il browser ne concede pochi: uno riuscito a metà non deve restare aperto.
+      this.ctx.close().catch(() => {})
+      throw errore
+    }
     this.ctx.onstatechange = () => {
       // Al risveglio non devono ripartire effetti di passi ormai vecchi.
       if (!this.acceso) this.interrompi()
@@ -79,6 +89,7 @@ export class Impianto {
     // Anche il riverbero di ciò che ha appena suonato.
     this.effetti.gain.setTargetAtTime(effetti ? 1 : 0, this.ctx.currentTime, SUBITO)
     if (!effetti) this.interrompi()
+    this.conMusica.gain.setTargetAtTime(musica ? 1 : 0, this.ctx.currentTime, SUBITO)
     const voluta = musica ? base : null
     if (voluta === this.base) return
     this.base = voluta

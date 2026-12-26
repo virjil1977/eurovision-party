@@ -21,12 +21,12 @@ afterEach(() => {
 /** `diretta`: come avvisa; da sola tace, come una interrotta senza che nessuno se ne accorga. */
 async function apri(
   fase: VistaShow['fase'], diretta: (quando: () => void) => () => void = () => () => {},
-  stato: Edizione['stato'] = 'in_corso', primaDelloShow?: number,
+  stato: Edizione['stato'] = 'in_corso', primaDelloShow?: number, ancheConclusa?: boolean,
 ) {
   const api = regiaFinta(apiFinta({ regiaDentro: true, edizioni: [edizioneFinta({ stato })] }))
   api.segui = (_edizione, quando) => diretta(quando)
   const leggi = vi.spyOn(api, 'showVista').mockResolvedValue(vista(1, fase))
-  const { result } = renderHook(() => useSpettacolo(api, nulla, primaDelloShow))
+  const { result } = renderHook(() => useSpettacolo(api, nulla, primaDelloShow, ancheConclusa))
   await passano(0)
   leggi.mockClear()
   return { api, leggi, versione: () => result.current.spettacolo?.vista.versione }
@@ -78,6 +78,12 @@ it('a un avviso della diretta, o quando si ricollega, rilegge subito', async () 
   leggi.mockResolvedValue(vista(2))
   await act(async () => avvisa())
   expect(versione()).toBe(2)
+})
+
+it.each([[true, 1], [undefined, 0]])('a edizione conclusa segue la diretta solo se richiesto (%s)', async (anche, volte) => {
+  const segui = vi.fn(() => () => {})
+  await apri('top5', segui, 'conclusa', undefined, anche)
+  expect(segui).toHaveBeenCalledTimes(volte)
 })
 
 it('una lettura appesa non ferma lo schermo, e se arriva tardi non copre quella nuova', async () => {

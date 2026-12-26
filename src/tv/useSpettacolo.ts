@@ -19,10 +19,12 @@ export interface Spettacolo<T> {
 /**
  * Ciò che lo show mostra adesso, per la TV e per chi segue da casa: si aggiorna e si riprende da solo, e un errore
  * non toglie l'ultima vista buona. `leggiAltro` va tenuta stabile; `primaDelloShow` è ogni quanto rileggere
- * a serata in corso e show fermo, per chi mostra anche ciò che la diretta non segnala.
+ * a serata in corso e show fermo, per chi mostra anche ciò che la diretta non segnala. `ancheConclusa` tiene la diretta
+ * a serata salvata: in TV gli interruttori dell'audio valgono ancora.
  */
 export function useSpettacolo<T>(
   api: Api, leggiAltro: (api: Api, edizione: MiaEdizione, vista: VistaShow) => Promise<T>, primaDelloShow = OGNI,
+  ancheConclusa = false,
 ) {
   const seguita = useRef<string | null>(null)
   const { dati, errore, rileggi: leggi } = useLettura(
@@ -52,7 +54,8 @@ export function useSpettacolo<T>(
   useEffect(() => {
     seguita.current = id
   }, [id])
-  useEffect(() => (id && !conclusa ? api.segui(id, () => void rileggi()) : undefined), [api, id, conclusa, rileggi])
+  const daSeguire = !conclusa || ancheConclusa
+  useEffect(() => (id && daSeguire ? api.segui(id, () => void rileggi()) : undefined), [api, id, daSeguire, rileggi])
   const inShow = !conclusa && (dati?.spettacolo?.vista.fase ?? 'fermo') !== 'fermo'
   const inAttesa = !inShow && dati?.spettacolo?.edizione.stato === 'in_corso'
   const ogni = errore ? DOPO_UN_ERRORE : inShow ? DURANTE_LO_SHOW : inAttesa ? primaDelloShow : OGNI

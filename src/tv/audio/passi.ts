@@ -16,6 +16,8 @@ export const TEMPI = {
   /** La riga entra in classifica. */
   riga: 3.1,
 }
+/** Con le animazioni ridotte compare tutto insieme: i cinque tocchi si sgranano appena, per distinguerli. */
+const RIDOTTI: typeof TEMPI = { primoPunto: 0, fraIPunti: 0.06, riga: 0 }
 
 /** Se cambia, la scena di prima non c'è più: i suoi effetti si fermano. */
 export function scena({ fase, top5 }: VistaShow): string {
@@ -26,21 +28,23 @@ export function scena({ fase, top5 }: VistaShow): string {
 /**
  * Che cosa suona passando da una vista a quella nuova. Guarda ciò che è cambiato, non la versione: rileggere la stessa
  * vista, tornare indietro o ricominciare non suona nulla, e nemmeno la prima vista che si legge (`prima` null).
+ * `ridotte`: chi guarda ha chiesto meno animazioni.
  */
-export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow): Evento[] {
+export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte = false): Evento[] {
   const corrente = dopo.top5?.corrente
   if (!prima || !corrente) return []
   // Chi era già in classifica può tornare in scena solo con «Indietro».
   if (prima.top5?.classifica.some((r) => r.id === corrente.id)) return []
   if (corrente.totale === null) return prima.top5?.corrente?.id === corrente.id ? [] : [{ suono: 'chiamata', tra: 0 }]
 
+  const { primoPunto, fraIPunti, riga } = ridotte ? RIDOTTI : TEMPI
   const suoni: Evento[] = corrente.pronostici.map(({ posto, punti }) => ({
-    suono: punti ? 'giusto' : 'sbagliato', posto, tra: TEMPI.primoPunto + (5 - posto) * TEMPI.fraIPunti,
+    suono: punti ? 'giusto' : 'sbagliato', posto, tra: primoPunto + (5 - posto) * fraIPunti,
   }))
-  suoni.push({ suono: 'arrivo', tra: TEMPI.riga })
+  suoni.push({ suono: 'arrivo', tra: riga })
   const { classifica } = dopo.top5!
   const primi = classifica.filter((r) => r.posto === 1)
   // Da solo in testa, con qualcuno dietro: chi apre la classifica non ha superato nessuno.
-  if (classifica.length > 1 && primi.length === 1 && primi[0]!.id === corrente.id) suoni.push({ suono: 'primo', tra: TEMPI.riga + 0.6 })
+  if (classifica.length > 1 && primi.length === 1 && primi[0]!.id === corrente.id) suoni.push({ suono: 'primo', tra: riga + 0.6 })
   return suoni
 }
