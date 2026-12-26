@@ -122,7 +122,8 @@ begin
     fase := 'fermo';
   end if;
 
-  v_libero := a_meta is null and fase <> 'finale';
+  -- Si avvia solo a serata in corso; ciò che è già avviato prosegue anche se la regia la rimette in preparazione.
+  v_libero := v.stato = 'in_corso' and a_meta is null and fase <> 'finale';
   azioni := array(
     select a.nome from (values
       (1, 'avvia_top5', v_libero and not v_top5 and not v.top5_esclusa
@@ -401,7 +402,7 @@ begin
    where id = p_edizione;
 end $$;
 
--- In entrambi i versi la votazione del gioco resta chiusa: si riapre a mano.
+-- In entrambi i versi la votazione del gioco resta chiusa: si riapre a mano. Se il gioco è già così, nessun effetto.
 create or replace function public.escludi_gioco(p_edizione uuid, p_gioco text, p_escluso boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -415,6 +416,7 @@ begin
   v := private.edizione_da_cambiare(p_edizione);
   -- Cambierebbe totali già svelati.
   if private.show_iniziato(p_edizione, 'avvia_finale') then raise exception 'show_iniziato'; end if;
+  if p_escluso = (case p_gioco when 'top5' then v.top5_esclusa else v.piatti_esclusa end) then return; end if;
   select * into s from private.stato_show(p_edizione);
 
   if p_gioco = 'top5' then
@@ -426,7 +428,6 @@ begin
 
   -- Un gioco escluso a metà, se riammesso, riprende da dov'era: i suoi passi tornano in fondo.
   if not p_escluso
-     and (case p_gioco when 'top5' then v.top5_esclusa else v.piatti_esclusa end)
      and s.passi @> jsonb_build_array(jsonb_build_object('gioco', p_gioco))
      and not (case p_gioco when 'top5' then s.top5_finito else s.piatti_finito end) then
     if s.a_meta is not null then raise exception 'show_iniziato'; end if;

@@ -624,6 +624,83 @@ describe('che cosa si può cambiare durante lo show', () => {
     })
   })
 
+  it('escludere o riammettere un gioco che lo è già non cambia nulla', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      const uguale = async (gioco: string, escluso: boolean) => {
+        const prima = [await vista(f.id), await edizione(f.id)]
+        await chiama(REGIA, 'escludi_gioco', f.id, gioco, escluso)
+        expect([await vista(f.id), await edizione(f.id)]).toEqual(prima)
+      }
+      // La votazione aperta resta aperta, anche prima che lo show cominci.
+      await uguale('top5', false)
+      expect((await edizione(f.id)).top5_aperta).toBe(true)
+      await fai(f.id, 'avvia_top5')
+      await uguale('top5', false)
+      await uguale('piatti', false)
+      expect((await edizione(f.id)).piatti_aperta).toBe(true)
+      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
+      await uguale('top5', true)
+    })
+  })
+
+  it('i piatti finiti e poi esclusi restano svelati; riammessi, si rivede la stessa vista', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      const finiti = await tuttiPiatti(f.id)
+      const escludi = (escluso: boolean) => chiama(REGIA, 'escludi_gioco', f.id, 'piatti', escluso)
+      await escludi(true)
+      expect(await vista(f.id)).toEqual({
+        versione: finiti.versione + 1,
+        fase: 'fermo',
+        azioni: ['avvia_top5'],
+        top5Finito: false,
+        piattiFinito: true,
+      })
+      expect(await edizione(f.id)).toMatchObject({ in_rivelazione: null, piatti_svelati: true })
+      expect(await leggi(A, 'select * from piatti_segreti')).toHaveLength(2)
+      await escludi(false)
+      expect(senzaVersione(await vista(f.id))).toEqual(senzaVersione(finiti))
+
+      // Riammesso con l'altro gioco a metà: è già finito, quindi la scena non cambia.
+      await escludi(true)
+      const aMeta = await fai(f.id, 'avvia_top5')
+      await escludi(false)
+      expect(senzaVersione(await vista(f.id))).toEqual(senzaVersione(aMeta))
+      expect(await edizione(f.id)).toMatchObject({ in_rivelazione: 'top5', piatti_svelati: true })
+    })
+  })
+
+  it('i giochi e il finale si avviano solo a serata in corso; ciò che è avviato prosegue', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      const stato = (s: string) => chiama(REGIA, 'imposta_stato', f.id, s)
+      const negata = async (azione: string) => {
+        const { versione, azioni } = await vista(f.id)
+        expect(azioni).not.toContain(azione)
+        await expect(chiama(REGIA, 'show_azione', f.id, versione, azione)).rejects.toThrow('azione_non_permessa')
+      }
+      await stato('preparazione')
+      expect((await vista(f.id)).azioni).toEqual([])
+      await negata('avvia_top5')
+      await negata('avvia_piatti')
+      await stato('in_corso')
+      await fai(f.id, 'avvia_top5')
+      await stato('preparazione')
+      for (const p of [f.a, f.b]) {
+        await fai(f.id, 'scegli', p)
+        await fai(f.id, 'mostra')
+      }
+      await negata('avvia_piatti')
+      await stato('in_corso')
+      await tuttiPiatti(f.id)
+      await stato('preparazione')
+      await negata('avvia_finale')
+      await stato('in_corso')
+      await fai(f.id, 'avvia_finale')
+    })
+  })
+
   it('escluso un gioco a metà, si può avviare l’altro', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
