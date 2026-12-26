@@ -1,11 +1,258 @@
-import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { apiFinta, edizioneFinta, type StatoFinto } from './api/finta'
+import { ErroreApi } from './lib/errori'
 
-it('mostra il titolo e la nota di non affiliazione', () => {
-  render(<App />)
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Eurovision Party')
+const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, pin: '1234' }
+const daCasa = { edizione: 'ed-2027', persona: 'pina', presente: false, top5_chiuso: false, piatti_chiuso: false }
+const presente = { ...daCasa, presente: true }
+
+beforeEach(() => {
+  localStorage.clear()
+  history.replaceState(null, '', '/')
+})
+afterEach(cleanup)
+
+const apri = (stato: Partial<StatoFinto> = {}, indirizzo = '') => {
+  if (indirizzo) location.hash = indirizzo
+  const api = apiFinta(stato)
+  vi.spyOn(api, 'entra')
+  return { api, ...render(<App api={api} />) }
+}
+const campo = (nome: string) => screen.getByLabelText(nome) as HTMLInputElement
+const scrivi = (nome: string, valore: string) => fireEvent.change(campo(nome), { target: { value: valore } })
+const premi = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }))
+const ingresso = () => screen.findByRole('heading', { name: 'Entra alla festa' })
+const profilo = (nome = 'Pina') => screen.findByRole('heading', { name: `Ciao, ${nome}!` })
+const avvisi = () => screen.queryAllByRole('alert').map((a) => a.textContent)
+const presenta = async (nome = 'Pina', cognome = 'Finta') => {
+  await ingresso()
+  scrivi('Nome', nome)
+  scrivi('Cognome', cognome)
+  premi('Entra')
+}
+
+it('mostra il titolo e la nota di non affiliazione', async () => {
+  apri()
+  expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Eurovision Party')
   expect(screen.getByRole('contentinfo').textContent).toBe(
     "Festa tra amici, non affiliata all'Eurovision Song Contest.",
   )
+  expect(document.body.textContent).not.toMatch(/superuser|host/i)
+})
+
+describe('ingresso', () => {
+  it("prende il codice dall'indirizzo, senza chiederlo, e poi lo toglie", async () => {
+    const { api } = apri({}, '#/entra/FESTA234')
+    await presenta()
+    expect(screen.queryByLabelText('Codice della festa')).toBeNull()
+    await screen.findByLabelText('Scegli un PIN')
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', undefined)
+    scrivi('Scegli un PIN', '4321')
+    scrivi('Ripeti il PIN', '4321')
+    premi('Entra')
+    await profilo()
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', '4321')
+    expect(location.href).not.toContain('FESTA234')
+  })
+
+  it("senza codice nell'indirizzo lo chiede", async () => {
+    const { api } = apri()
+    await ingresso()
+    scrivi('Codice della festa', ' festa234 ')
+    await presenta()
+    await screen.findByLabelText('Scegli un PIN')
+    expect(api.entra).toHaveBeenLastCalledWith('festa234', 'Pina', 'Finta', undefined)
+  })
+
+  it('se il codice del link è sbagliato lo dice e lo lascia correggere', async () => {
+    apri({}, '#/entra/VECCHIO')
+    await presenta()
+    await waitFor(() => expect(avvisi()).toEqual(['Questo codice non va bene. Controllalo o chiedilo alla regia']))
+    expect(campo('Codice della festa').value).toBe('VECCHIO')
+  })
+
+  it('non chiama la regia per campi vuoti', async () => {
+    const { api } = apri()
+    await ingresso()
+    premi('Entra')
+    expect(avvisi()).toEqual([
+      'Scrivi il codice della festa.', 'Scrivi il tuo nome per entrare.', 'Scrivi il tuo cognome per entrare.',
+    ])
+    expect(document.activeElement).toBe(campo('Codice della festa'))
+    expect(api.entra).not.toHaveBeenCalled()
+  })
+
+  it('a un nome nuovo chiede due volte il PIN e vuole che coincidano', async () => {
+    const { api } = apri({}, '#/entra/FESTA234')
+    await presenta()
+    const pin = (await screen.findByLabelText('Scegli un PIN')) as HTMLInputElement
+    expect(pin.inputMode).toBe('numeric')
+    expect(document.activeElement).toBe(pin)
+    scrivi('Scegli un PIN', '12a3')
+    expect(pin.value).toBe('123')
+    premi('Entra')
+    expect(avvisi()).toEqual(['Il PIN è di 4 cifre.'])
+    scrivi('Scegli un PIN', '1234')
+    scrivi('Ripeti il PIN', '1235')
+    premi('Entra')
+    expect(avvisi()).toEqual(['I due PIN non coincidono'])
+    expect(api.entra).toHaveBeenCalledTimes(1)
+  })
+
+  it('a un nome che esiste già chiede il suo PIN, e lo richiede se è sbagliato', async () => {
+    apri({ persone: [{ ...PINA }] }, '#/entra/FESTA234')
+    await presenta('pina', 'FINTA')
+    await screen.findByText('Sei già stato qui? Scrivi il tuo PIN. Se è la prima volta, aggiungi qualcosa al nome')
+    expect(screen.queryByLabelText('Ripeti il PIN')).toBeNull()
+    scrivi('PIN', '9999')
+    premi('Entra')
+    await waitFor(() => expect(avvisi()).toEqual(['Il PIN non è giusto. Riprova']))
+    expect(campo('PIN').value).toBe('')
+    scrivi('PIN', '1234')
+    premi('Entra')
+    await profilo()
+  })
+
+  it('se cambia il nome riparte da capo, senza tenere il PIN', async () => {
+    const { api } = apri({ persone: [{ ...PINA }] }, '#/entra/FESTA234')
+    await presenta()
+    scrivi('PIN', (await screen.findByLabelText('PIN')) ? '1234' : '')
+    scrivi('Cognome', 'Finta Bis')
+    expect(screen.queryByLabelText('PIN')).toBeNull()
+    premi('Entra')
+    expect((await screen.findByLabelText('Scegli un PIN') as HTMLInputElement).value).toBe('')
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta Bis', undefined)
+  })
+
+  it.each([
+    ['bloccato', { persone: [{ ...PINA, bloccata: true }] }, 'Troppi tentativi. Riprova fra 10 minuti o chiedi alla regia'],
+    ['serata chiusa', { edizioni: [edizioneFinta({ stato: 'conclusa' })] }, 'Con questo codice ora non si entra. Chiedi alla regia'],
+  ])('%s: lo spiega', async (_caso, stato, testo) => {
+    apri(stato, '#/entra/FESTA234')
+    await presenta()
+    await waitFor(() => expect(avvisi()).toEqual([testo]))
+  })
+
+  it('se cade la rete lo dice, tiene il PIN e riprovando entra', async () => {
+    const { api } = apri({}, '#/entra/FESTA234')
+    await presenta()
+    await screen.findByLabelText('Scegli un PIN')
+    scrivi('Scegli un PIN', '4321')
+    scrivi('Ripeti il PIN', '4321')
+    vi.mocked(api.entra).mockRejectedValueOnce(new ErroreApi('rete'))
+    premi('Entra')
+    await waitFor(() => expect(avvisi()).toEqual(['Manca il collegamento. Controlla la rete e riprova']))
+    premi('Entra')
+    await profilo()
+  })
+
+  it('due tocchi veloci fanno una richiesta sola', async () => {
+    const { api } = apri({}, '#/entra/FESTA234')
+    vi.mocked(api.entra).mockImplementationOnce(() => new Promise(() => {}))
+    await presenta()
+    premi('Un momento…')
+    expect(api.entra).toHaveBeenCalledTimes(1)
+  })
+
+  it('spiega chi vede foto e classifica', async () => {
+    apri()
+    await ingresso()
+    screen.getByText(
+      'Foto e classifica le vede solo chi partecipa alla serata; nella classifica generale compaiono nome e punteggio.',
+    )
+  })
+})
+
+describe('accesso già valido', () => {
+  const dentro = { io: 'pina', persone: [{ ...PINA }], partecipazioni: [{ ...presente }] }
+
+  it("salta l'ingresso; «Esci» lo richiede", async () => {
+    localStorage.setItem('ep-invito', JSON.stringify({ codice: 'FESTA234', edizione: 'ed-2027' }))
+    const { api, unmount } = apri(dentro)
+    await profilo()
+    expect(screen.queryByText('Entra alla festa')).toBeNull()
+    premi('Esci')
+    await ingresso()
+    expect(campo('Codice della festa').value).toBe('')
+    expect(localStorage).toHaveLength(0)
+    unmount()
+    render(<App api={api} />)
+    await ingresso()
+  })
+
+  it('da casa, con il codice del QR chiede solo il PIN e diventa presente', async () => {
+    apri({ ...dentro, partecipazioni: [{ ...daCasa }] }, '#/entra/FESTA234')
+    await ingresso()
+    expect([campo('Nome').value, campo('Cognome').value]).toEqual(['Pina', 'Finta'])
+    premi('Entra')
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
+    premi('Entra')
+    await profilo()
+    screen.getByText(/alla festa/)
+  })
+
+  it('può rimandare e restare com’è', async () => {
+    const { api } = apri({ ...dentro, partecipazioni: [{ ...daCasa }] }, '#/entra/FESTA234')
+    await ingresso()
+    premi('Non ora')
+    await profilo()
+    expect(location.href).not.toContain('FESTA234')
+    expect(api.entra).not.toHaveBeenCalled()
+  })
+
+  it('chi è già alla festa e riapre un link non deve rifare nulla', async () => {
+    apri(dentro, '#/entra/CASA2345')
+    await profilo()
+    await waitFor(() => expect(location.href).not.toContain('CASA2345'))
+  })
+
+  it('da casa, riaprendo lo stesso link non serve di nuovo il PIN', async () => {
+    const primo = apri({ persone: [{ ...PINA }] }, '#/entra/CASA2345')
+    await presenta()
+    scrivi('PIN', (await screen.findByLabelText('PIN')) ? '1234' : '')
+    premi('Entra')
+    await profilo()
+    primo.unmount()
+    location.hash = '#/entra/CASA2345'
+    render(<App api={primo.api} />)
+    await profilo()
+  })
+
+  it('tolto dalla serata, riaprendo lo stesso link può rientrare', async () => {
+    localStorage.setItem('ep-invito', JSON.stringify({ codice: 'CASA2345', edizione: 'ed-2027' }))
+    apri({
+      ...dentro,
+      edizioni: [edizioneFinta(), edizioneFinta({ id: 'ed-2026', anno: 2026, stato: 'conclusa' })],
+      partecipazioni: [{ ...presente, edizione: 'ed-2026' }],
+    }, '#/entra/CASA2345')
+    await ingresso()
+  })
+
+  it('senza rete lo dice e lascia riprovare, senza mostrare l’ingresso', async () => {
+    const api = apiFinta(dentro)
+    vi.spyOn(api, 'mioProfilo').mockRejectedValueOnce(new ErroreApi('archivio_in_pausa'))
+    render(<App api={api} />)
+    await screen.findByText("L'archivio sta dormendo, avvisa la regia")
+    expect(screen.queryByText('Entra alla festa')).toBeNull()
+    premi('Riprova')
+    await profilo()
+  })
+
+  it('se la regia lo toglie dalla serata torna all’ingresso', async () => {
+    const { api } = apri(dentro)
+    await profilo()
+    api.stato.partecipazioni = []
+    act(() => api.avvisa())
+    await ingresso()
+  })
+
+  it('mostra solo le sezioni che esistono, con quella attuale segnata', async () => {
+    apri(dentro, '#/sezione-inventata')
+    await profilo()
+    const voci = screen.getByRole('navigation', { name: 'Sezioni' }).querySelectorAll('a')
+    expect([...voci].map((v) => [v.textContent, v.getAttribute('aria-current')])).toEqual([['Profilo', 'page']])
+  })
 })

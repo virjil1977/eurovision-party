@@ -1,0 +1,457 @@
+/* Colori, misure e forme del prototipo (design/Main.dc.html). */
+:root {
+  --notte: #010a41;
+  --scheda: #03072b;
+  --magenta: #e00a52;
+  --magenta-vivo: #ff2d6f;
+  --rosa: #ffb3cc;
+  --chiaro: #d5dcff;
+  --tenue: #b9c3f5;
+  --riga: #3a4590;
+  background: var(--notte);
+}
+
+body {
+  margin: 0;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: #ffffff;
+}
+
+:is(input, button, select, a):focus-visible,
+label.bottone:focus-within {
+  outline: 3px solid #7fa0ff;
+  outline-offset: 3px;
+}
+
+/* Pagina */
+
+.pagina {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: #ffffff;
+  font-family: Outfit, 'Avenir Next', 'Century Gothic', system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse 60% 600px at 0% 100%, rgba(241, 13, 89, 0.85), rgba(241, 13, 89, 0) 70%),
+    radial-gradient(ellipse 55% 520px at 100% 0%, rgba(38, 20, 255, 0.9), rgba(38, 20, 255, 0) 72%),
+    var(--notte);
+}
+
+.pagina > footer {
+  position: relative;
+  z-index: 1;
+  padding: 16px 20px 24px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Due colonne affiancate da computer, una sotto l'altra dal telefono. */
+.affiancati {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px clamp(20px, 5vw, 56px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: space-between;
+  gap: clamp(32px, 5vw, 56px);
+}
+
+.presentazione {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(14px, 2vw, 24px);
+}
+
+.presentazione > p {
+  max-width: 26em;
+  font-size: clamp(18px, 1.7vw, 22px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.titolone {
+  font-size: clamp(46px, 7.4vw, 96px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.titolone.festa {
+  font-size: clamp(50px, 8vw, 104px);
+  line-height: 0.95;
+  overflow-wrap: normal;
+}
+
+.attesa {
+  flex: 1;
+  padding: 40px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+/* Testata */
+
+.testata {
+  position: relative;
+  z-index: 2;
+  width: calc(100% - 32px);
+  max-width: 1200px;
+  margin: 16px auto 0;
+  padding: 12px 14px 0 18px;
+  border-radius: 32px;
+  background: rgba(2, 5, 34, 0.88);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 20px;
+}
+
+.marchio {
+  padding-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.testata nav {
+  order: 1;
+  flex: 1 1 330px;
+  display: flex;
+  justify-content: center;
+  gap: clamp(0px, 1vw, 12px);
+}
+
+.testata nav a {
+  min-height: 52px;
+  padding: 4px clamp(8px, 1vw, 14px) 0;
+  border-bottom: 4px solid transparent;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.testata nav a[aria-current] {
+  border-bottom-color: var(--magenta-vivo);
+  font-weight: 700;
+}
+
+.testata .uscita {
+  padding-bottom: 12px;
+}
+
+@media (min-width: 760px) {
+  .testata .uscita {
+    order: 2;
+  }
+}
+
+/* Riquadri */
+
+.palco {
+  position: relative;
+  flex: 0 1 420px;
+  min-width: min(300px, 100%);
+}
+
+.raggiera {
+  --sporge: calc(-30px - clamp(0px, (100vw - 900px) * 50, 700px));
+  position: absolute;
+  inset: var(--sporge) -100vw;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 26px), transparent);
+}
+
+.raggiera svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(680px, 62vw, 820px);
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  animation: gira 160s linear infinite;
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.scheda {
+  position: relative;
+  width: 100%;
+  padding: clamp(24px, 6vw, 36px);
+  border-radius: 20px;
+  background: var(--scheda);
+  box-shadow: 0 24px 60px rgba(0, 2, 24, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.scheda h2 {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.nota {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--chiaro);
+}
+
+.errore {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--rosa);
+}
+
+.avvisi {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.avvisi li {
+  padding: 12px 20px;
+  border-radius: 20px;
+  background: rgba(2, 5, 34, 0.88);
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+/* Bottoni */
+
+.bottone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 10px 28px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--magenta);
+  color: #ffffff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.scheda > .bottone[type='submit'] {
+  min-height: 56px;
+  margin-top: 4px;
+  font-size: 19px;
+}
+
+.bottone.bianco {
+  min-height: 48px;
+  padding: 8px 24px;
+  background: #ffffff;
+  color: var(--notte);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.bottone.piccolo {
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 16px;
+}
+
+.bottone.testo {
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bottone:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* Il campo file copre l'etichetta: il tocco e la tastiera arrivano a lui. */
+.bottone input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+  font-size: 0;
+}
+
+/* Campi */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.campo label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.campo input {
+  width: 100%;
+  height: 54px;
+  padding: 0 22px;
+  border: 1.5px solid #ffffff;
+  border-radius: 27px;
+  background: transparent;
+  color: #ffffff;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 18px;
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--rosa);
+}
+
+.campo .errore {
+  font-size: 15px;
+}
+
+/* Persone */
+
+.simbolo,
+.ritratto {
+  flex-shrink: 0;
+  display: block;
+}
+
+.ritratto {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.pass {
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+.pass .chi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pass .chi span {
+  font-size: 16px;
+  color: var(--tenue);
+}
+
+.pass .chi strong {
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.pass .punteggio {
+  width: 100%;
+  padding: 16px 0;
+  border: solid var(--riga);
+  border-width: 1px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--chiaro);
+}
+
+.pass .punteggio strong {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.pass .punteggio .variazione {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.pass .azioni {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Si sente con il lettore di schermo, non si vede. */
+.solo-voce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

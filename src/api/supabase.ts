@@ -1,0 +1,198 @@
+import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
+import { ErroreApi } from '../lib/errori'
+import { segui } from './diretta'
+import { traduci, type Diagnosi } from './guasti'
+import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Risultato, Spazio } from './tipi'
+
+export type Ruolo = 'ospite' | 'regia'
+
+interface Risposta {
+  data: unknown
+  error: unknown
+  status?: number
+}
+
+/** I file che una funzione ha tolto dal database, divisi per spazio. */
+type DaCancellare = Record<Spazio, string[]>
+
+const EDIZIONE =
+  'id, anno, prova, stato, top5_aperta, piatti_aperta, top5_esclusa, piatti_esclusa, foto_aperte, ' +
+  'punti_piatto, in_rivelazione, piatti_svelati, nome_gioco2'
+
+// Un collegamento a un file vale un'ora; si riusa per 50 minuti, così il browser non riscarica la foto.
+const VALE = 60 * 60
+const RIUSA = 50 * 60 * 1000
+
+export function creaApi(sb: SupabaseClient, ruolo: Ruolo, diagnosi: Diagnosi): Api {
+  const collegamenti = new Map<string, { indirizzo: string; scade: number }>()
+
+  async function dati<T>(richiesta: PromiseLike<Risposta>): Promise<T> {
+    const { data, error, status } = await richiesta
+    if (error) throw await traduci(error, status, diagnosi)
+    return data as T
+  }
+  const chiama = <T = void>(funzione: string, parametri?: object) => dati<T>(sb.rpc(funzione, parametri))
+
+  /** Vero se il telefono ha un accesso. Senza rete l'accesso scaduto non si rinnova: è un errore, non un no. */
+  async function haAccesso(): Promise<boolean> {
+    const { data, error } = await sb.auth.getSession()
+    if (error && isAuthRetryableFetchError(error)) throw await traduci(error, undefined, diagnosi)
+    return data.session !== null
+  }
+
+  // La funzione prima, i file poi: al contrario resterebbe una foto rotta nell'elenco. Se un file non si
+  // cancella l'azione vale lo stesso: resta orfano nello spazio, accettato.
+  async function chiamaECancella(funzione: string, parametri: object): Promise<void> {
+    const file = await chiama<DaCancellare>(funzione, parametri)
+    for (const [spazio, percorsi] of Object.entries(file)) {
+      if (percorsi.length) await sb.storage.from(spazio).remove(percorsi).catch(() => null)
+    }
+  }
+
+  async function carica(spazio: Spazio, percorso: string, immagine: Blob): Promise<void> {
+    const { error } = await sb.storage.from(spazio).upload(percorso, immagine, {
+      contentType: 'image/jpeg',
+      cacheControl: '31536000',
+    })
+    // Già arrivato con un tentativo precedente: i nomi sono UUID, non può essere un'altra foto.
+    if (error && (error as { statusCode?: string }).statusCode !== '409') {
+      throw await traduci(error, undefined, diagnosi)
+    }
+  }
+
+  async function mioId(): Promise<string> {
+    const io = await api.mioProfilo()
+    if (!io) throw new ErroreApi('non_autorizzato')
+    return io.id
+  }
+
+  const api: Api = {
+    async entra(codice, nome, cognome, pin) {
+      const parametri = { p_codice: codice, p_nome: nome, p_cognome: cognome, p_pin: pin ?? null }
+      const accedi = () => dati(sb.auth.signInAnonymously())
+      if (!(await haAccesso())) await accedi()
+      let risposta: Risposta = await sb.rpc('entra', parametri)
+      // Chiave esterna mancante: l'accesso di questo telefono è stato cancellato dal progetto.
+      if ((risposta.error as { code?: string } | null)?.code === '23503') {
+        await sb.auth.signOut({ scope: 'local' })
+        await accedi()
+        risposta = await sb.rpc('entra', parametri)
+      }
+      return dati(Promise.resolve(risposta))
+    },
+    async esci() {
+      collegamenti.clear()
+      // Toglie subito l'accesso dal telefono; se il server non lo sa, non cambia nulla per chi esce.
+      await sb.auth.signOut({ scope: 'local' })
+    },
+
+    async mioProfilo() {
+      if (!(await haAccesso())) return null
+      // Un ospite legge solo le proprie partecipazioni: quindi la persona è lui.
+      const mia = await dati<{ persone: Persona } | null>(
+        sb.from('partecipazioni').select('persone(id, nome, cognome, foto)').limit(1).maybeSingle(),
+      )
+      return mia?.persone ?? null
+    },
+    async mieEdizioni() {
+      let edizioni: MiaEdizione[]
+      if (ruolo === 'regia') {
+        const tutte = await dati<Edizione[]>(sb.from('edizioni').select(EDIZIONE))
+        edizioni = tutte.map((e) => ({ ...e, partecipazione: null }))
+      } else {
+        const mie = await dati<(Partecipazione & { edizioni: Edizione })[]>(
+          sb.from('partecipazioni').select(`presente, top5_chiuso, piatti_chiuso, edizioni(${EDIZIONE})`),
+        )
+        edizioni = mie.map(({ edizioni: e, ...partecipazione }) => ({ ...e, partecipazione }))
+      }
+      return edizioni.sort((a, b) => b.anno - a.anno)
+    },
+    async edizioneInCorso() {
+      return (await api.mieEdizioni()).find((e) => e.stato === 'in_corso') ?? null
+    },
+    canzoni: (edizione) =>
+      dati(sb.from('canzoni').select('id, ordine, paese, artista, titolo').eq('edizione', edizione).order('ordine')),
+    async mioVoto(edizione) {
+      const scelte = await dati<{ posto: number; canzone: string }[]>(
+        sb.from('voti_top5').select('posto, canzone').eq('edizione', edizione),
+      )
+      return [1, 2, 3, 4, 5].map((posto) => scelte.find((s) => s.posto === posto)?.canzone ?? null)
+    },
+    foto: (edizione) =>
+      dati(
+        sb.from('foto').select('id, autore, percorso, miniatura, creata').eq('edizione', edizione)
+          .order('creata', { ascending: false }),
+      ),
+    async risultati(edizione) {
+      const righe = await dati<(Omit<Risultato, 'nome' | 'cognome' | 'foto'> & { persone: Persona })[]>(
+        sb.from('risultati')
+          .select(
+            'persona, presente, punti_top5, punti_gioco2, nome_gioco2, posto_top5, totale, posto, ' +
+              'persone(nome, cognome, foto)',
+          )
+          .eq('edizione', edizione),
+      )
+      return righe.map(({ persone, ...riga }) => ({ ...riga, ...persone }))
+    },
+    risultatoUfficiale: (edizione) => chiama('risultato_ufficiale', { p_edizione: edizione }),
+    classificaGenerale: () => chiama('classifica_generale'),
+    showVista: (edizione) => chiama('show_vista', { p_edizione: edizione }),
+    segui: (edizione, quando) => segui(sb, edizione, ruolo === 'regia', quando),
+    async collegamentoFoto(spazio, percorso) {
+      const chiave = `${spazio}/${percorso}`
+      const pronto = collegamenti.get(chiave)
+      if (pronto && pronto.scade > Date.now()) return pronto.indirizzo
+      const { signedUrl } = await dati<{ signedUrl: string }>(sb.storage.from(spazio).createSignedUrl(percorso, VALE))
+      collegamenti.set(chiave, { indirizzo: signedUrl, scade: Date.now() + RIUSA })
+      return signedUrl
+    },
+
+    votaTop5: (edizione, posto, canzone) =>
+      chiama('vota_top5', { p_edizione: edizione, p_posto: posto, p_canzone: canzone }),
+    chiudiVoto: (edizione, gioco) => chiama('chiudi_voto', { p_edizione: edizione, p_gioco: gioco }),
+    async caricaFoto(edizione, file, immagine, miniatura) {
+      const percorso = `${edizione}/${await mioId()}/${file}`
+      await carica('foto', `${percorso}.jpg`, immagine)
+      await carica('foto', `${percorso}_m.jpg`, miniatura)
+      return api.registraFoto(edizione, `${percorso}.jpg`, `${percorso}_m.jpg`)
+    },
+    registraFoto: (edizione, percorso, miniatura) =>
+      chiama('registra_foto', { p_edizione: edizione, p_percorso: percorso, p_miniatura: miniatura }),
+    async caricaProfilo(immagine) {
+      const percorso = `${await mioId()}/${crypto.randomUUID()}.jpg`
+      await carica('profili', percorso, immagine)
+      await api.impostaFotoProfilo(percorso)
+      return percorso
+    },
+    impostaFotoProfilo: (percorso) => chiamaECancella('imposta_foto_profilo', { p_percorso: percorso }),
+    eliminaFoto: (foto) => chiamaECancella('elimina_foto', { p_foto: foto }),
+
+    creaEdizione: (anno, prova) => chiama('crea_edizione', { p_anno: anno, p_prova: prova }),
+    impostaStato: (edizione, stato) => chiama('imposta_stato', { p_edizione: edizione, p_stato: stato }),
+    rigeneraCodice: (edizione) => chiama('rigenera_codice', { p_edizione: edizione }),
+    azzeraPin: (persona) => chiama('azzera_pin', { p_persona: persona }),
+    rinominaPersona: (persona, nome, cognome) =>
+      chiama('rinomina_persona', { p_persona: persona, p_nome: nome, p_cognome: cognome }),
+    rimuoviPartecipante: (edizione, persona) =>
+      chiamaECancella('rimuovi_partecipante', { p_edizione: edizione, p_persona: persona }),
+    eliminaPersona: (persona) => chiamaECancella('elimina_persona', { p_persona: persona }),
+    eliminaProva: (edizione) => chiamaECancella('elimina_prova', { p_edizione: edizione }),
+    impostaVotazione: (edizione, gioco, aperta) =>
+      chiama('imposta_votazione', { p_edizione: edizione, p_gioco: gioco, p_aperta: aperta }),
+    escludiGioco: (edizione, gioco, escluso) =>
+      chiama('escludi_gioco', { p_edizione: edizione, p_gioco: gioco, p_escluso: escluso }),
+    impostaCanzoni: (edizione, righe) => chiama('imposta_canzoni', { p_edizione: edizione, p_righe: righe }),
+    impostaRisultato: (edizione, canzoni) =>
+      chiama('imposta_risultato', { p_edizione: edizione, p_canzoni: canzoni }),
+    statoSerata: (edizione) => chiama('stato_serata', { p_edizione: edizione }),
+    showAzione: (edizione, versione, azione, persona) =>
+      chiama('show_azione', {
+        p_edizione: edizione, p_versione: versione, p_azione: azione, p_persona: persona ?? null,
+      }),
+    salvaEdizione: (edizione) => chiama('salva_edizione', { p_edizione: edizione }),
+    chiudiFoto: (edizione, chiuse) => chiama('chiudi_foto', { p_edizione: edizione, p_chiuse: chiuse }),
+    spazioUsato: () => chiama('spazio_usato'),
+    copiaSerata: (edizione) => chiama('copia_serata', { p_edizione: edizione }),
+  }
+  return api
+}

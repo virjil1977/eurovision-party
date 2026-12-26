@@ -1,0 +1,233 @@
+import { ErroreApi } from '../lib/errori'
+import type { Api, Canzone, Edizione, Foto, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
+
+// Un'Api in memoria per i test e per guardare le schermate senza database. Non ripete le regole del
+// database: simula l'ingresso e le letture, il resto cambia solo lo stato.
+
+export interface StatoFinto {
+  /** La persona collegata a questo telefono. */
+  io: string | null
+  codici: { edizione: string; codice: string; codice_casa: string }[]
+  persone: (Persona & { pin: string | null; bloccata?: boolean })[]
+  edizioni: Edizione[]
+  partecipazioni: (Partecipazione & { edizione: string; persona: string })[]
+  canzoni: Record<string, Canzone[]>
+  /** I voti di chi è collegato, per edizione. */
+  voti: Record<string, Voto>
+  foto: Record<string, Foto[]>
+  risultati: Record<string, Risultato[]>
+  ufficiali: Record<string, string[]>
+  generale: RigaGenerale[]
+  viste: Record<string, VistaShow>
+  /** Indirizzo di ogni file, per percorso. */
+  file: Record<string, string>
+}
+
+export interface ApiFinta extends Api {
+  /** Si può cambiare direttamente; poi avvisa() fa rileggere le schermate, come la diretta. */
+  stato: StatoFinto
+  avvisa(): void
+  /** Quante schermate stanno seguendo. */
+  seguaci(): number
+}
+
+export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
+  return {
+    id: 'ed-2027',
+    anno: 2027,
+    prova: false,
+    stato: 'in_corso',
+    top5_aperta: false,
+    piatti_aperta: false,
+    top5_esclusa: false,
+    piatti_esclusa: true,
+    foto_aperte: true,
+    punti_piatto: 4,
+    in_rivelazione: null,
+    piatti_svelati: false,
+    nome_gioco2: 'Ingrediente misterioso',
+    ...campi,
+  }
+}
+
+const VISTA_FERMA: VistaShow = { versione: 0, fase: 'fermo', azioni: [], top5Finito: false, piattiFinito: false }
+const chiave = (nome: string, cognome: string) => `${nome} ${cognome}`.trim().replace(/\s+/g, ' ').toLowerCase()
+
+export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
+  const stato: StatoFinto = {
+    io: null,
+    codici: [{ edizione: 'ed-2027', codice: 'FESTA234', codice_casa: 'CASA2345' }],
+    persone: [],
+    edizioni: [edizioneFinta()],
+    partecipazioni: [],
+    canzoni: {},
+    voti: {},
+    foto: {},
+    risultati: {},
+    ufficiali: {},
+    generale: [],
+    viste: {},
+    file: {},
+    ...iniziale,
+  }
+  const seguaci = new Set<() => void>()
+  let contatore = 0
+  const nuovoId = (tipo: string) => `${tipo}-${++contatore}`
+  const avvisa = () => seguaci.forEach((quando) => quando())
+  const io = () => {
+    const persona = stato.persone.find((p) => p.id === stato.io)
+    if (!persona) throw new ErroreApi('non_autorizzato')
+    return persona
+  }
+  const edizione = (id: string) => {
+    const trovata = stato.edizioni.find((e) => e.id === id)
+    if (!trovata) throw new ErroreApi('dati_non_validi')
+    return trovata
+  }
+  const mie = (): MiaEdizione[] =>
+    stato.edizioni
+      .flatMap((e) => {
+        const mia = stato.partecipazioni.find((p) => p.edizione === e.id && p.persona === stato.io)
+        if (!mia) return []
+        const { presente, top5_chiuso, piatti_chiuso } = mia
+        return [{ ...e, partecipazione: { presente, top5_chiuso, piatti_chiuso } }]
+      })
+      .sort((a, b) => b.anno - a.anno)
+  const conserva = (percorso: string, file: Blob) => {
+    try {
+      stato.file[percorso] = URL.createObjectURL(file)
+    } catch {
+      // Nei test jsdom non sa creare indirizzi per i file.
+      stato.file[percorso] = `finta:${percorso}`
+    }
+  }
+  const nonSimulato = (nome: string) => async (): Promise<never> => {
+    throw new Error(`apiFinta non simula ancora ${nome}`)
+  }
+
+  return {
+    stato,
+    avvisa,
+    seguaci: () => seguaci.size,
+
+    async entra(codice, nome, cognome, pin) {
+      const no = (esito: Exclude<Awaited<ReturnType<Api['entra']>>['esito'], 'ok'>) =>
+        ({ esito, persona: null, edizione: null }) as const
+      const scritto = codice.trim().toUpperCase()
+      const invito = stato.codici.find((c) => c.codice === scritto || c.codice_casa === scritto)
+      if (!invito) return no('codice_errato')
+      const { stato: fase } = edizione(invito.edizione)
+      let persona = stato.persone.find((p) => chiave(p.nome, p.cognome) === chiave(nome, cognome))
+      const partecipa = stato.partecipazioni.find((p) => p.edizione === invito.edizione && p.persona === persona?.id)
+      if (fase === 'preparazione' || (fase === 'conclusa' && !partecipa)) return no('serata_chiusa')
+      if (persona?.bloccata) return no('bloccato')
+      if (!pin) return no(persona?.pin ? 'pin_richiesto' : 'pin_da_creare')
+      if (persona?.pin && persona.pin !== pin) return no('pin_errato')
+      if (!persona) {
+        persona = { id: nuovoId('persona'), nome, cognome, foto: null, pin }
+        stato.persone.push(persona)
+      }
+      persona.pin = pin
+      const presente = invito.codice === scritto
+      if (!partecipa) {
+        stato.partecipazioni.push({
+          edizione: invito.edizione, persona: persona.id, presente, top5_chiuso: false, piatti_chiuso: false,
+        })
+      } else if (presente) partecipa.presente = true
+      stato.io = persona.id
+      return { esito: 'ok', persona: persona.id, edizione: invito.edizione }
+    },
+    async esci() {
+      stato.io = null
+    },
+
+    async mioProfilo() {
+      const persona = stato.persone.find((p) => p.id === stato.io)
+      if (!persona || !mie().length) return null
+      const { id, nome, cognome, foto } = persona
+      return { id, nome, cognome, foto }
+    },
+    mieEdizioni: async () => mie(),
+    edizioneInCorso: async () => mie().find((e) => e.stato === 'in_corso') ?? null,
+    canzoni: async (ed) => stato.canzoni[ed] ?? [],
+    mioVoto: async (ed) => [...(stato.voti[ed] ?? [null, null, null, null, null])],
+    foto: async (ed) => stato.foto[ed] ?? [],
+    risultati: async (ed) => stato.risultati[ed] ?? [],
+    risultatoUfficiale: async (ed) => stato.ufficiali[ed] ?? null,
+    classificaGenerale: async () => stato.generale,
+    showVista: async (ed) => stato.viste[ed] ?? VISTA_FERMA,
+    segui(_edizione, quando) {
+      seguaci.add(quando)
+      return () => void seguaci.delete(quando)
+    },
+    async collegamentoFoto(_spazio, percorso) {
+      const indirizzo = stato.file[percorso]
+      if (!indirizzo) throw new ErroreApi('sconosciuto')
+      return indirizzo
+    },
+
+    async votaTop5(ed, posto, canzone) {
+      const voto = [...(stato.voti[ed] ?? [null, null, null, null, null])]
+      if (canzone && voto.some((c, i) => c === canzone && i !== posto - 1)) throw new ErroreApi('canzone_gia_scelta')
+      voto[posto - 1] = canzone
+      stato.voti[ed] = voto
+      avvisa()
+    },
+    async chiudiVoto(ed, gioco) {
+      const mia = stato.partecipazioni.find((p) => p.edizione === ed && p.persona === stato.io)
+      if (!mia) throw new ErroreApi('non_autorizzato')
+      if (gioco === 'top5') mia.top5_chiuso = true
+      else mia.piatti_chiuso = true
+      avvisa()
+    },
+    async caricaFoto(ed, file, immagine, miniatura) {
+      const percorso = `${ed}/${io().id}/${file}`
+      conserva(`${percorso}.jpg`, immagine)
+      conserva(`${percorso}_m.jpg`, miniatura)
+      return this.registraFoto(ed, `${percorso}.jpg`, `${percorso}_m.jpg`)
+    },
+    async registraFoto(ed, percorso, miniatura) {
+      if (!edizione(ed).foto_aperte) throw new ErroreApi('foto_chiuse')
+      const gia = (stato.foto[ed] ??= []).find((f) => f.percorso === percorso)
+      if (gia) return gia.id
+      const id = nuovoId('foto')
+      stato.foto[ed] = [{ id, autore: io().id, percorso, miniatura, creata: new Date().toISOString() }, ...stato.foto[ed]!]
+      avvisa()
+      return id
+    },
+    async caricaProfilo(immagine) {
+      const percorso = `${io().id}/${nuovoId('profilo')}.jpg`
+      conserva(percorso, immagine)
+      await this.impostaFotoProfilo(percorso)
+      return percorso
+    },
+    async impostaFotoProfilo(percorso) {
+      io().foto = percorso
+      avvisa()
+    },
+    async eliminaFoto(id) {
+      for (const ed of Object.keys(stato.foto)) stato.foto[ed] = stato.foto[ed]!.filter((f) => f.id !== id)
+      avvisa()
+    },
+
+    // La regia: le schermate arrivano con i loro task, che completano ciò che serve.
+    creaEdizione: nonSimulato('creaEdizione'),
+    impostaStato: nonSimulato('impostaStato'),
+    rigeneraCodice: nonSimulato('rigeneraCodice'),
+    azzeraPin: nonSimulato('azzeraPin'),
+    rinominaPersona: nonSimulato('rinominaPersona'),
+    rimuoviPartecipante: nonSimulato('rimuoviPartecipante'),
+    eliminaPersona: nonSimulato('eliminaPersona'),
+    eliminaProva: nonSimulato('eliminaProva'),
+    impostaVotazione: nonSimulato('impostaVotazione'),
+    escludiGioco: nonSimulato('escludiGioco'),
+    impostaCanzoni: nonSimulato('impostaCanzoni'),
+    impostaRisultato: nonSimulato('impostaRisultato'),
+    statoSerata: nonSimulato('statoSerata'),
+    showAzione: nonSimulato('showAzione'),
+    salvaEdizione: nonSimulato('salvaEdizione'),
+    chiudiFoto: nonSimulato('chiudiFoto'),
+    spazioUsato: nonSimulato('spazioUsato'),
+    copiaSerata: nonSimulato('copiaSerata'),
+  }
+}
