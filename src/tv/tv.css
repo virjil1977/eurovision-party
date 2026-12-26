@@ -527,7 +527,7 @@
   animation: scatto 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
-.arrivati .salutato path[stroke='#ff3d7f'] {
+.arrivati .salutato .acceso {
   stroke: var(--notte);
 }
 
@@ -1133,7 +1133,8 @@
     opacity: 0.4;
   }
 
-  /* --testo: quanto è largo lo spazio del nome, così quelli lunghi si rimpiccioliscono. */
+  /* --testo: quanto è largo lo spazio del nome, così quelli lunghi si rimpiccioliscono.
+     --massimo: quanto può essere grande un nome su due righe perché ci stiano anche cognome e «da casa». */
   .tv .arrivati {
     grid-column: 1;
     grid-row: 2;
@@ -1143,7 +1144,16 @@
     gap: calc(0.7 * var(--u));
   }
 
-  .tv .arrivati.pochi {
+  .tv .arrivati.enormi {
+    --colonne: 1;
+    --riga: calc(16.6 * var(--u));
+    --lato: calc(13 * var(--u));
+    --corpo: calc(5.4 * var(--u));
+    --testo: calc(42 * var(--u));
+  }
+
+  .tv .arrivati.grandi {
+    --massimo: calc(2.4 * var(--u));
     --colonne: 2;
     --riga: calc(11 * var(--u));
     --lato: calc(8.4 * var(--u));
@@ -1151,7 +1161,8 @@
     --testo: calc(18.5 * var(--u));
   }
 
-  .tv .arrivati.medi {
+  .tv .arrivati.medie {
+    --massimo: calc(1.8 * var(--u));
     --colonne: 3;
     --riga: calc(8 * var(--u));
     --lato: calc(6 * var(--u));
@@ -1159,7 +1170,8 @@
     --testo: calc(11.6 * var(--u));
   }
 
-  .tv .arrivati.tanti {
+  .tv .arrivati.piccole {
+    --massimo: calc(1.2 * var(--u));
     --colonne: 4;
     --riga: calc(5.1 * var(--u));
     --lato: calc(3.9 * var(--u));
@@ -1167,13 +1179,24 @@
     --testo: calc(9 * var(--u));
   }
 
-  .tv .senza-foto .arrivati.pochi {
+  .tv .senza-foto .arrivati {
+    --massimo: 1em;
+  }
+
+  .tv .senza-foto .arrivati.enormi {
+    --colonne: 2;
+    --riga: calc(20 * var(--u));
+    --lato: calc(15.5 * var(--u));
+    --testo: calc(27 * var(--u));
+  }
+
+  .tv .senza-foto .arrivati.grandi {
     --colonne: 3;
     --riga: calc(13 * var(--u));
     --lato: calc(9.6 * var(--u));
   }
 
-  .tv .senza-foto .arrivati.medi {
+  .tv .senza-foto .arrivati.medie {
     --colonne: 4;
     --riga: calc(11 * var(--u));
     --lato: calc(7.6 * var(--u));
@@ -1181,7 +1204,7 @@
     --testo: calc(12.4 * var(--u));
   }
 
-  .tv .senza-foto .arrivati.tanti {
+  .tv .senza-foto .arrivati.piccole {
     --colonne: 6;
     --riga: calc(8 * var(--u));
     --lato: calc(4.4 * var(--u));
@@ -1200,7 +1223,16 @@
   }
 
   .tv .arrivati .nome {
-    font-size: clamp(1.15 * var(--u), var(--testo) / (0.6 * var(--lettere)), 1em);
+    font-size: clamp(
+      1.15 * var(--u),
+      max(var(--testo) / (0.6 * var(--lettere)), min(var(--testo) / (0.6 * var(--a-capo)), var(--massimo, 1em))),
+      1em
+    );
+  }
+
+  /* Senza cognome il saluto ha più posto. */
+  .tv .arrivati .salutato {
+    --massimo: 1em;
   }
 
   .tv .arrivati .cognome {
@@ -1211,7 +1243,14 @@
     font-size: max(1.15 * var(--u), 0.6em);
   }
 
-  .tv .vigilia:not(.senza-foto) .arrivati.tanti .cognome {
-    -webkit-line-clamp: 1;
+  /* Le caselle più basse: il cognome sta su una riga e il saluto lascia un po' di margine. */
+  .tv .vigilia:not(.senza-foto) .piccole .cognome {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .tv .vigilia:not(.senza-foto) .piccole .salutato {
+    --corpo: calc(1.5 * var(--u));
   }
 }

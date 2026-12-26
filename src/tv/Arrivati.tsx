@@ -2,7 +2,7 @@ import { useEffect, useReducer, useState } from 'react'
 import type { Api, StatoOspite } from '../api/tipi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
-import { larghezza } from './larghezza'
+import { larghezza, larghezzaACapo } from './larghezza'
 
 /** Di chi partecipa, solo ciò che si può mostrare a tutti: niente sul voto. */
 export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'cognome' | 'foto' | 'presente'>
@@ -17,17 +17,14 @@ export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
   if (!arrivi.length) return null
   const inScena = arrivi.length > POSTI ? arrivi.slice(1 - POSTI) : arrivi
   const altri = arrivi.length - inScena.length
-  const quanti = arrivi.length <= 6 ? 'pochi' : arrivi.length <= 12 ? 'medi' : 'tanti'
+  const caselle = arrivi.length <= 2 ? 'enormi' : arrivi.length <= 6 ? 'grandi' : arrivi.length <= 12 ? 'medie' : 'piccole'
   return (
-    <ul className={`arrivati ${quanti}`} aria-label="Chi partecipa">
+    <ul className={`arrivati ${caselle}`} aria-label="Chi partecipa">
       {inScena.map(({ ospite, salutato }) => (
         <li key={ospite.persona} className={salutato ? 'salutato' : undefined}>
           <Volto api={api} persona={ospite} />
           <div>
-            {/* Il saluto va a capo dopo «Ciao,»: la riga più lunga è il nome con il punto esclamativo. */}
-            <span className="nome" style={larghezza(salutato ? `${ospite.nome}!` : ospite.nome)}>
-              {salutato ? `Ciao, ${ospite.nome}!` : ospite.nome}
-            </span>
+            <Nome>{salutato ? `Ciao, ${ospite.nome}!` : ospite.nome}</Nome>
             {!salutato && <span className="cognome" style={larghezza(ospite.cognome)}>{ospite.cognome}</span>}
             {!ospite.presente && <DaCasa />}
           </div>
@@ -36,6 +33,10 @@ export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
       {altri > 0 && <li className="altri">e altri {altri}</li>}
     </ul>
   )
+}
+
+function Nome({ children }: { children: string }) {
+  return <span className="nome" style={larghezzaACapo(children)}>{children}</span>
 }
 
 interface Arrivo {

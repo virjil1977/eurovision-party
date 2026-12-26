@@ -1,0 +1,19 @@
+import { expect, it } from 'vitest'
+import { larghezza, larghezzaACapo } from './larghezza'
+
+it('su una riga conta tutto il testo', () => {
+  expect(larghezza('Maria Antonietta')).toEqual({ '--lettere': 16 })
+  expect(larghezza('')).toEqual({ '--lettere': 1 })
+})
+
+it.each([
+  ['Ada', 3, 3],
+  ['Ciao, Ada!', 10, 5],
+  ['Maria Antonietta', 16, 10],
+  ['Ciao, Maria Antonietta!', 23, 11],
+  // La parola più lunga non basta: a quella misura questo testo andrebbe su tre righe.
+  ['Quasivero di Nessunluogo', 24, 12],
+  ['', 1, 1],
+])('se può andare a capo conta la più lunga delle due righe: %s', (testo, intero, aCapo) => {
+  expect(larghezzaACapo(testo)).toEqual({ '--lettere': intero, '--a-capo': aCapo })
+})

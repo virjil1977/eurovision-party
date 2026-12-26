@@ -22,7 +22,7 @@ function Tratti({ a, b, lato }: { a: string; b: string; lato: number }) {
       fill="none" strokeLinecap="round" strokeWidth="7.5"
     >
       <path d={a} stroke="#ffffff" />
-      <path d={b} stroke="#ff3d7f" />
+      <path className="acceso" d={b} stroke="#ff3d7f" />
     </svg>
   )
 }
