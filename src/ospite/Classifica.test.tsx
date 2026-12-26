@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
 import type { RigaGenerale, Risultato } from '../api/tipi'
+import { ErroreApi } from '../lib/errori'
 
 beforeEach(() => {
   localStorage.clear()
@@ -47,19 +48,41 @@ it('tutti, nell’ordine del database, con posto, simbolo, nome, punteggio e var
   expect(righe()[0]!.textContent).toContain('82, in crescita di 12')
 })
 
+const conFoto: Risultato = {
+  persona: 'lia', nome: 'Lia', cognome: 'Finta', foto: 'lia.jpg', presente: true, punti_top5: 43, posto_top5: 1,
+  punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
+}
+const conSerate = (...anni: number[]): Partial<StatoFinto> => ({
+  edizioni: [edizioneFinta(), ...anni.map((anno) => edizioneFinta({ id: `ed-${anno}`, anno, stato: 'conclusa' }))],
+  partecipazioni: [{ ...mia }, ...anni.map((anno) => ({ ...mia, edizione: `ed-${anno}` }))],
+  risultati: { 'ed-2026': [conFoto] }, file: { 'lia.jpg': 'https://foto/lia.jpg', 'pina.jpg': 'https://foto/pina.jpg' },
+})
+const ritratti = () => [...elenco().querySelectorAll('img')].map((i) => i.getAttribute('src'))
+
 it('la foto c’è per chi ha fatto una serata con me', async () => {
-  const conFoto: Risultato = {
-    persona: 'lia', nome: 'Lia', cognome: 'Finta', foto: 'lia.jpg', presente: true, punti_top5: 43, posto_top5: 1,
-    punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
-  }
-  await apri({
-    persone: [{ ...PINA, foto: 'pina.jpg' }],
-    edizioni: [edizioneFinta(), edizioneFinta({ id: 'ed-2026', anno: 2026, stato: 'conclusa' })],
-    partecipazioni: [{ ...mia }, { ...mia, edizione: 'ed-2026' }],
-    risultati: { 'ed-2026': [conFoto] }, file: { 'lia.jpg': 'https://foto/lia.jpg', 'pina.jpg': 'https://foto/pina.jpg' },
+  await apri({ persone: [{ ...PINA, foto: 'pina.jpg' }], ...conSerate(2026) })
+  await waitFor(() => expect(ritratti()).toEqual(['https://foto/lia.jpg', 'https://foto/pina.jpg']))
+})
+
+it('se le foto di un anno non arrivano la classifica c’è lo stesso; le già lette non si richiedono a ogni avviso', async () => {
+  const api = apiFinta({ io: 'pina', persone: [{ ...PINA }], generale: GENERALE, ...conSerate(2025, 2026) })
+  const vera = api.risultati
+  let rotto = true
+  const legge = vi.spyOn(api, 'risultati').mockImplementation(async (ed) => {
+    if (rotto && ed === 'ed-2026') throw new ErroreApi('rete')
+    return vera(ed)
   })
-  await waitFor(() => expect([...elenco().querySelectorAll('img')].map((i) => i.getAttribute('src')))
-    .toEqual(['https://foto/lia.jpg', 'https://foto/pina.jpg']))
+  render(<App api={api} />)
+  await screen.findByRole('list', { name: 'Classifica complessiva' })
+  expect(righe()).toHaveLength(4)
+  expect(ritratti()).toEqual([])
+  expect(screen.queryByRole('alert')).toBeNull()
+  rotto = false
+  legge.mockClear()
+  await act(async () => api.avvisa())
+  await waitFor(() => expect(ritratti()).toEqual(['https://foto/lia.jpg']))
+  await act(async () => api.avvisa())
+  expect(legge.mock.calls).toEqual([['ed-2026']])
 })
 
 it('la mia riga è in evidenza e si apre sui miei anni; le altre no', async () => {

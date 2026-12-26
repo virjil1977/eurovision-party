@@ -276,6 +276,14 @@ describe('letture', () => {
     expect((await api().edizioneInCorso())!.id).toBe('b')
   })
 
+  it('a pari anno la serata vera viene prima della prova, per tutti', async () => {
+    const [prova, vera] = [{ id: 'p', anno: 2027, prova: true }, { id: 'v', anno: 2027, prova: false }]
+    c.risposte.partecipazioni = [ok([{ edizioni: prova }, { edizioni: vera }])]
+    c.risposte.edizioni = [ok([prova, vera])]
+    expect((await api().mieEdizioni()).map((e) => e.id)).toEqual(['v', 'p'])
+    expect((await api('regia').mieEdizioni()).map((e) => e.id)).toEqual(['v', 'p'])
+  })
+
   it('alla regia dà tutte le edizioni, senza partecipazione', async () => {
     c.risposte.edizioni = [ok([{ id: 'a', anno: 2027, stato: 'preparazione' }])]
     expect(await api('regia').mieEdizioni()).toEqual([{ id: 'a', anno: 2027, stato: 'preparazione', partecipazione: null }])

@@ -16,23 +16,29 @@ interface Proprieta {
 /** Le miniature di una serata; al tocco si apre la foto grande, che si scarica solo allora. */
 export function Galleria({ api, io, foto, vuota, rileggi }: Proprieta) {
   const [aperta, setAperta] = useState<string | null>(null)
+  /** Eliminate da qui: spariscono subito, anche se la rilettura non riesce. */
+  const [eliminate, setEliminate] = useState<string[]>([])
   const sezione = useRef<HTMLElement>(null)
-  const grande = foto.find((f) => f.id === aperta)
+  const visibili = foto.filter((f) => !eliminate.includes(f.id))
+  const grande = visibili.find((f) => f.id === aperta)
+  // Eliminata, qui o altrove, mentre era aperta: con lei è sparita la miniatura a cui tornerebbe il fuoco.
+  const sparita = aperta !== null && !grande
+  useEffect(() => {
+    if (!sparita) return
+    setAperta(null)
+    sezione.current?.focus()
+  }, [sparita])
   return (
     <section ref={sezione} className="galleria" aria-label="Foto della serata" tabIndex={-1}>
-      {foto.length ? (
+      {visibili.length ? (
         <ul>
-          {foto.map((f) => <Miniatura key={f.id} api={api} foto={f} mia={f.autore === io} apri={() => setAperta(f.id)} />)}
+          {visibili.map((f) => <Miniatura key={f.id} api={api} foto={f} mia={f.autore === io} apri={() => setAperta(f.id)} />)}
         </ul>
       ) : <p>{vuota}</p>}
       {grande && (
         <Grande
           key={grande.id} api={api} foto={grande} mia={grande.autore === io} rileggi={rileggi} chiudi={() => setAperta(null)}
-          eliminata={() => {
-            setAperta(null)
-            // La miniatura da cui si era partiti non c'è più.
-            sezione.current?.focus()
-          }}
+          eliminata={() => setEliminate((prima) => [...prima, grande.id])}
         />
       )}
     </section>
@@ -118,8 +124,8 @@ function Elimina({ elimina, rileggi, eliminata }: {
       setOccupato(false)
       return
     }
-    await rileggi()
     eliminata()
+    await rileggi()
   }
 
   if (passo !== 'conferma') {

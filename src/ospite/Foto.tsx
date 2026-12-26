@@ -45,16 +45,16 @@ interface Proprieta {
 function Caricamento({ invii, edizione, aperte, rileggi }: Proprieta) {
   const tutti = useSyncExternalStore(invii.ascolta, invii.stato)
   const inCorso = tutti.some(daFare)
-  // Finito il lavoro si rilegge: compaiono le foto nuove anche se la diretta non va, e si scopre se la regia ha chiuso.
-  const lavorava = useRef(inCorso)
-  useEffect(() => {
-    if (lavorava.current && !inCorso) void rileggi()
-    lavorava.current = inCorso
-  }, [inCorso, rileggi])
-
   const campo = useRef<HTMLInputElement>(null)
   const nonRiuscite = tutti.filter((i) => i.stato === 'non_riuscita')
   const caricate = tutti.filter((i) => i.stato === 'caricata').length
+  // Finito il lavoro, o arrivata tardi una foto, si rilegge: le nuove compaiono anche se la diretta non va, e si scopre
+  // se la regia ha chiuso.
+  const prima = useRef({ inCorso, caricate })
+  useEffect(() => {
+    if (!inCorso && (prima.current.inCorso || caricate > prima.current.caricate)) void rileggi()
+    prima.current = { inCorso, caricate }
+  }, [inCorso, caricate, rileggi])
   const totale = tutti.length - nonRiuscite.length
 
   function scelte(evento: ChangeEvent<HTMLInputElement>) {
@@ -84,7 +84,7 @@ function Caricamento({ invii, edizione, aperte, rileggi }: Proprieta) {
       {inCorso && <progress aria-label="Foto caricate" value={caricate} max={totale} />}
       {nonRiuscite.length > 0 && (
         <section className="scheda" role="alert">
-          <h2>{nonRiuscite.length === 1 ? 'Una foto non è stata caricata' : `${nonRiuscite.length} foto non sono state caricate`}</h2>
+          <h2>{nonRiuscite.length === 1 ? 'Una foto non è ancora caricata' : `${nonRiuscite.length} foto non sono ancora caricate`}</h2>
           <ul className="elenco non-caricate" aria-label="Foto non caricate">
             {nonRiuscite.map(({ id, nome, errore }) => (
               <li key={id}>

@@ -51,7 +51,7 @@ export function App({ api }: { api: Api }) {
   useEffect(() => note?.avvia(), [note])
   const invii = useMemo(() => (persona ? creaInvii(api) : null), [api, persona])
   useEffect(() => invii?.avvia(), [invii])
-  const uscita = useUscita(note, () => {
+  const uscita = useUscita(note, invii, () => {
     dimenticaInvito()
     dimenticaNote()
     setUscito(true)

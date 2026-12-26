@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
-import type { Api, RigaGenerale } from '../api/tipi'
-import { messaggio } from '../lib/errori'
+import type { Api, RigaGenerale, Risultato } from '../api/tipi'
+import { codiceDi, messaggio } from '../lib/errori'
 import { ESEMPI, PARTENZA, SPOSTAMENTO } from '../lib/punteggio'
 import { Attesa } from '../ui/Attesa'
 import { Punteggio } from '../ui/Variazione'
@@ -11,17 +11,30 @@ import { inStorico, useSerata, useTenuto } from './useSerata'
 
 type Riga = RigaGenerale & { foto: string | null }
 
-async function leggi(api: Api): Promise<{ io: string; righe: Riga[] } | null> {
-  const [io, generale, mie] = await Promise.all([api.mioProfilo(), api.classificaGenerale(), api.mieEdizioni()])
-  if (!io) return null
-  // La classifica dà a tutti solo nome e punteggio: le foto sono di chi ha fatto almeno una serata con me.
-  const serate = await Promise.all(mie.filter(inStorico).map((e) => api.risultati(e.id)))
-  const foto = new Map(serate.flat().map((r) => [r.persona, r.foto]))
-  foto.set(io.id, io.foto)
-  return { io: io.id, righe: generale.map((riga) => ({ ...riga, foto: foto.get(riga.persona) ?? null })) }
+/**
+ * La classifica dà a tutti solo nome e punteggio: le foto si prendono dalle serate concluse fatte insieme. Ogni serata si
+ * legge una volta sola per visita alla pagina; se una non arriva restano i simboli, e si riprova alla prossima lettura.
+ */
+function creaLettura() {
+  const serate = new Map<string, Risultato[]>()
+  return async (api: Api): Promise<{ io: string; righe: Riga[] } | null> => {
+    const [io, generale, mie] = await Promise.all([api.mioProfilo(), api.classificaGenerale(), api.mieEdizioni()])
+    if (!io) return null
+    await Promise.all(mie.filter((e) => inStorico(e) && !serate.has(e.id)).map(async ({ id }) => {
+      try {
+        serate.set(id, await api.risultati(id))
+      } catch (e) {
+        codiceDi(e)
+      }
+    }))
+    const foto = new Map([...serate.values()].flat().map((r) => [r.persona, r.foto]))
+    foto.set(io.id, io.foto)
+    return { io: io.id, righe: generale.map((riga) => ({ ...riga, foto: foto.get(riga.persona) ?? null })) }
+  }
 }
 
 export function Classifica(schermata: Schermata) {
+  const [leggi] = useState(creaLettura)
   const { serata, voto, errore, rileggi } = useSerata(schermata, useTenuto(leggi).leggi)
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
   const { resto: { io, righe }, archivio } = serata

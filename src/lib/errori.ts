@@ -40,6 +40,7 @@ const TESTI = new Map(
 
     // Foto
     foto_illeggibile: "Questa foto non si apre. Provane un'altra",
+    foto_lenta: 'Ci mette troppo: potrebbe ancora arrivare da sola. Se riprovi non si raddoppia',
     foto_chiuse: 'Il caricamento delle foto è chiuso',
 
     // Regia

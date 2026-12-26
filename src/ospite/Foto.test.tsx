@@ -41,6 +41,8 @@ async function apri(foto: Foto[] = [], edizione: Partial<Edizione> = {}, stato: 
     io: 'pina', persone: [{ ...PINA }, { ...GINO }], partecipazioni: [{ ...mia }, { ...mia, persona: 'gino' }],
     edizioni: [edizioneFinta(edizione)], foto: { 'ed-2027': foto }, file: file(...foto), ...stato,
   })
+  // Una nota rimasta sul telefono non riesce a salvarsi.
+  vi.spyOn(api, 'annotaCanzone').mockRejectedValue(new ErroreApi('rete'))
   const carica = vi.spyOn(api, 'caricaFoto')
   const collega = vi.spyOn(api, 'collegamentoFoto')
   const pagina = render(<App api={api} />)
@@ -120,28 +122,56 @@ describe('caricamento', () => {
     expect(api.stato.foto['ed-2027']).toHaveLength(3)
   })
 
-  it('chi esce ferma le sue foto: non partono a nome di chi entra dopo', async () => {
-    const { carica } = await apri()
-    let finisci = () => {}
-    vi.mocked(riduciPerGalleria).mockImplementation(() => new Promise((si) => (finisci = () => si(ridotte))))
-    scegli('a.jpg', 'b.jpg')
-    await screen.findByText(/Carico la foto 1 di 2/)
-    premi('Esci')
-    await screen.findByRole('heading', { name: 'Entra alla festa' })
-    await act(async () => finisci())
-    expect(carica).not.toHaveBeenCalled()
-    expect(riduciPerGalleria).toHaveBeenCalledTimes(1)
-  })
-
-  it('una foto che non finisce mai non blocca le altre', async () => {
+  it('una foto che non finisce mai non blocca le altre; se poi arriva, risulta caricata', async () => {
     const { carica } = await apri()
     vi.useFakeTimers()
     try {
-      carica.mockImplementationOnce(() => new Promise(() => {}))
+      let arriva = () => {}
+      carica.mockImplementationOnce(() => new Promise((si) => (arriva = () => si('tardi'))))
       scegli('appesa.jpg', 'mare.jpg')
       await act(() => vi.advanceTimersByTimeAsync(100_000))
       screen.getByText('Foto caricata.')
+      expect(nonRiuscite()!.textContent).toContain('Ci mette troppo: potrebbe ancora arrivare da sola')
       screen.getByRole('button', { name: 'Riprova con appesa.jpg' })
+      await act(async () => arriva())
+      screen.getByText('2 foto caricate.')
+      expect(nonRiuscite()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('una appesa e tolta dall’elenco, se poi arriva lo dice', async () => {
+    const { api, carica } = await apri()
+    vi.useFakeTimers()
+    try {
+      let arriva = () => {}
+      carica.mockImplementationOnce((ed, id) => new Promise((si) => {
+        arriva = () => si(api.registraFoto(ed, `${ed}/pina/${id}.jpg`, `${ed}/pina/${id}_m.jpg`))
+      }))
+      scegli('appesa.jpg')
+      await act(() => vi.advanceTimersByTimeAsync(100_000))
+      premi('Togli appesa.jpg dall’elenco')
+      expect(nonRiuscite()).toBeNull()
+      await act(async () => arriva())
+      screen.getByText('Foto caricata.')
+      expect(document.querySelectorAll('.galleria li')).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('se era appesa la preparazione, finita tardi non parte e non risulta caricata', async () => {
+    const { carica } = await apri()
+    vi.useFakeTimers()
+    try {
+      let finisci = () => {}
+      vi.mocked(riduciPerGalleria).mockImplementationOnce(() => new Promise((si) => (finisci = () => si(ridotte))))
+      scegli('appesa.jpg')
+      await act(() => vi.advanceTimersByTimeAsync(100_000))
+      await act(async () => finisci())
+      expect(carica).not.toHaveBeenCalled()
+      expect(nonRiuscite()!.textContent).toContain('appesa.jpg')
     } finally {
       vi.useRealTimers()
     }
@@ -173,6 +203,67 @@ describe('caricamento', () => {
     api.stato.edizioni[0]!.foto_aperte = false
     await act(async () => api.avvisa())
     await screen.findByText('Il caricamento delle foto è chiuso.')
+  })
+})
+
+describe('uscita con foto da caricare', () => {
+  const esci = () => premi('Esci')
+  const chiude = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  /** Due foto scelte: la prima è in preparazione finché non si chiama ciò che restituisce. */
+  async function inCarico(stato: Partial<StatoFinto> = {}) {
+    const pagina = await apri([], {}, stato)
+    const finisci: (() => void)[] = []
+    vi.mocked(riduciPerGalleria).mockImplementation(() => new Promise((si) => finisci.push(() => si(ridotte))))
+    scegli('a.jpg', 'b.jpg')
+    await screen.findByText(/Carico la foto 1 di 2/)
+    return { ...pagina, finisci }
+  }
+
+  it('chiede subito; «Esci lo stesso» ferma tutto: nulla parte a nome di chi entra dopo', async () => {
+    const { carica, finisci } = await inCarico()
+    esci()
+    expect(screen.getByRole('alert').textContent).toBe('2 foto non sono ancora caricate. Se esci adesso non arrivano.')
+    premi('Esci lo stesso')
+    await screen.findByRole('heading', { name: 'Entra alla festa' })
+    expect(chiude()).toBe(false)
+    await act(async () => finisci[0]!())
+    expect(carica).not.toHaveBeenCalled()
+    expect(riduciPerGalleria).toHaveBeenCalledTimes(1)
+  })
+
+  it('«Resta» continua; il testo segue il caricamento e a lavoro finito la domanda sparisce', async () => {
+    const { api, finisci } = await inCarico()
+    esci()
+    premi('Resta')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Esci' }))
+    esci()
+    await act(async () => finisci[0]!())
+    await screen.findByText('Una foto non è ancora caricata. Se esci adesso non arriva.')
+    await act(async () => finisci[1]!())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Esci lo stesso' })).toBeNull())
+    expect(api.stato.foto['ed-2027']).toHaveLength(2)
+  })
+
+  it('con note e foto in sospeso fa una domanda sola, senza aspettare', async () => {
+    const canzone = { id: 'c1', ordine: 1, paese: 'Italia', artista: 'A', titolo: 'T', video: null }
+    localStorage.setItem('ep-note/pina/ed-2027/c1', 'bella')
+    await inCarico({ canzoni: { 'ed-2027': [canzone] } })
+    esci()
+    expect(screen.getAllByRole('button', { name: 'Esci lo stesso' })).toHaveLength(1)
+    screen.getByText('Alcune note non sono ancora salvate e 2 foto non sono ancora caricate. Se esci adesso perdi le note e le foto non arrivano.')
+  })
+
+  it('chiudere o ricaricare la pagina chiede conferma solo finché c’è qualcosa da caricare', async () => {
+    const { finisci } = await inCarico()
+    expect(chiude()).toBe(true)
+    await act(async () => finisci[0]!())
+    await act(async () => finisci[1]!())
+    await screen.findByText('2 foto caricate.')
+    expect(chiude()).toBe(false)
+    vi.mocked(riduciPerGalleria).mockRejectedValue(new ErroreApi('foto_illeggibile'))
+    scegli('rotta.jpg')
+    await screen.findByRole('list', { name: 'Foto non caricate' })
+    expect(chiude()).toBe(false)
   })
 })
 
@@ -231,6 +322,18 @@ describe('galleria', () => {
     screen.getByRole('button', { name: /^Apri la foto/ })
   })
 
+  it('eliminata sparisce subito anche se la rilettura non riesce, e il fuoco va alla galleria', async () => {
+    const { api } = await apri([scatto('sua'), scatto('mia', 'pina')])
+    fireEvent.click(screen.getByRole('button', { name: /^Apri la tua foto/ }))
+    premi('Elimina')
+    vi.spyOn(api, 'mieEdizioni').mockRejectedValue(new ErroreApi('rete'))
+    premi('Sì, elimina')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await screen.findByText('Manca il collegamento. Controlla la rete e riprova')
+    expect(document.querySelectorAll('.galleria li')).toHaveLength(1)
+    expect(document.activeElement).toBe(document.querySelector('.galleria'))
+  })
+
   it('se non riesce a eliminarla lo dice e la lascia dov’è', async () => {
     const { api } = await apri([scatto('mia', 'pina')])
     vi.spyOn(api, 'eliminaFoto').mockRejectedValueOnce(new ErroreApi('rete'))
@@ -241,6 +344,14 @@ describe('galleria', () => {
     screen.getByRole('button', { name: 'Sì, elimina' })
   })
 
+  it('senza una serata in corso, fra la prova e la serata vera dello stesso anno mostra la vera', async () => {
+    const prova = edizioneFinta({ id: 'prova', prova: true, stato: 'conclusa' })
+    await apri([scatto('a')], {}, {
+      edizioni: [prova, edizioneFinta({ stato: 'conclusa' })], partecipazioni: [{ ...mia, edizione: 'prova' }, { ...mia }],
+    })
+    await waitFor(() => expect(miniature()).toEqual(['https://foto/a_m.jpg']))
+  })
+
   it('una foto eliminata da altri sparisce anche se era aperta', async () => {
     const { api } = await apri([scatto('a')])
     fireEvent.click(screen.getByRole('button', { name: /^Apri la foto/ }))
@@ -248,6 +359,7 @@ describe('galleria', () => {
     await act(async () => api.avvisa())
     await screen.findByText('Ancora nessuna foto: la prima può essere la tua.')
     expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(document.querySelector('.galleria'))
   })
 })
 

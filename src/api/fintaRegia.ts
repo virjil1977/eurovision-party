@@ -1,3 +1,4 @@
+import { dallaPiuRecente } from '../lib/edizioni'
 import { ErroreApi } from '../lib/errori'
 import { CODICE_VIDEO } from '../lib/youtube'
 import { chiave, edizioneFinta, type ApiFinta } from './finta'
@@ -61,7 +62,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     annotaCanzone: async () => no('non_autorizzato'),
     async mieEdizioni() {
       esigi()
-      return stato.edizioni.map((e) => ({ ...e, partecipazione: null })).sort((a, b) => b.anno - a.anno)
+      return stato.edizioni.map((e) => ({ ...e, partecipazione: null })).sort(dallaPiuRecente)
     },
     async edizioneInCorso() {
       return (await this.mieEdizioni()).find((e) => e.stato === 'in_corso') ?? null

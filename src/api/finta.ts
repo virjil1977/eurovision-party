@@ -1,3 +1,4 @@
+import { dallaPiuRecente } from '../lib/edizioni'
 import { ErroreApi } from '../lib/errori'
 import { NOTA_MASSIMA, quantiCaratteri } from '../lib/nota'
 import { vistaOspiteFinta, type ShowFinto } from './fintaShow'
@@ -110,7 +111,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
         const { presente, top5_chiuso, piatti_chiuso } = mia
         return [{ ...e, partecipazione: { presente, top5_chiuso, piatti_chiuso } }]
       })
-      .sort((a, b) => b.anno - a.anno)
+      .sort(dallaPiuRecente)
   /** I controlli di private.esigi_voto_aperto, nello stesso ordine. */
   const esigiVotoAperto = (id: string, gioco: Gioco) => {
     const mia = stato.partecipazioni.find((p) => p.edizione === id && p.persona === stato.io)

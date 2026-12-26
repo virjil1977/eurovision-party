@@ -83,7 +83,6 @@ export function useSpettacolo<T>(
 }
 
 /** Quella in corso; se no quella che si stava già seguendo (salvata, resta il podio); se no la più recente. */
-function daMostrare(edizioni: MiaEdizione[], prima: string | null): MiaEdizione | undefined {
-  const recenti = [...edizioni].sort((a, b) => b.anno - a.anno || Number(a.prova) - Number(b.prova))
+function daMostrare(recenti: MiaEdizione[], prima: string | null): MiaEdizione | undefined {
   return recenti.find((e) => e.stato === 'in_corso') ?? recenti.find((e) => e.id === prima) ?? recenti[0]
 }

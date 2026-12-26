@@ -194,7 +194,7 @@ export interface Api {
   // Letture
   /** null se questo telefono non è collegato a nessuno (serve l'ingresso) e, sempre, per la regia. */
   mioProfilo(): Promise<Persona | null>
-  /** Dalla più recente. Per la regia, tutte. */
+  /** Dalla più recente; a pari anno la serata vera prima della prova. Per la regia, tutte. */
   mieEdizioni(): Promise<MiaEdizione[]>
   edizioneInCorso(): Promise<MiaEdizione | null>
   canzoni(edizione: string): Promise<Canzone[]>

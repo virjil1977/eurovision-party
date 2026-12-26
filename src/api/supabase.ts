@@ -1,4 +1,5 @@
 import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
+import { dallaPiuRecente } from '../lib/edizioni'
 import { codiceDi, ErroreApi } from '../lib/errori'
 import { segui } from './diretta'
 import { traduci, unaAllaVolta, type Diagnosi } from './guasti'
@@ -143,7 +144,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
         )
         edizioni = mie.map(({ edizioni: e, ...partecipazione }) => ({ ...e, partecipazione }))
       }
-      return edizioni.sort((a, b) => b.anno - a.anno)
+      return edizioni.sort(dallaPiuRecente)
     },
     async edizioneInCorso() {
       return (await api.mieEdizioni()).find((e) => e.stato === 'in_corso') ?? null
