@@ -1,4 +1,4 @@
-import { AuthRetryableFetchError } from '@supabase/supabase-js'
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js'
 import { readdirSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clienteFinto, fileNonInviato, ok, senzaRete, sql, type Risposta } from './clienteFinto'
@@ -80,6 +80,67 @@ describe('ingresso', () => {
   })
 })
 
+describe('accesso della regia', () => {
+  const entra = () => api('regia').accediRegia('regia@esempio.test', 'parola')
+  const rifiuto = (status: number, code: string) => new AuthApiError('dettaglio tecnico', status, code)
+
+  it("entra e controlla che l'account sia quello della regia", async () => {
+    c.senzaSessione()
+    c.risposte.spazio_usato = [ok(0)]
+    await entra()
+    expect(c.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'regia@esempio.test', password: 'parola' })
+    expect(c.richieste).toEqual(['accesso con email', 'spazio_usato'])
+  })
+
+  it('un altro account valido non è la regia: lo dice ed esce', async () => {
+    c.senzaSessione()
+    c.risposte.spazio_usato = [sql('non_autorizzato')]
+    await expect(entra()).rejects.toMatchObject({ codice: 'non_regia' })
+    expect(c.richieste).toEqual(['accesso con email', 'spazio_usato', 'uscita'])
+  })
+
+  it.each([
+    ['email o password sbagliate', rifiuto(400, 'invalid_credentials'), 'accesso_errato'],
+    ['email mai confermata', rifiuto(400, 'email_not_confirmed'), 'non_regia'],
+    ['troppi tentativi', rifiuto(429, 'over_request_rate_limit'), 'troppe_richieste'],
+    ['rete assente', new AuthRetryableFetchError('Failed to fetch', 0), 'rete'],
+  ])('%s', async (_caso, error, codice) => {
+    c.senzaSessione()
+    c.auth.signInWithPassword.mockResolvedValue({ data: {}, error })
+    await expect(entra()).rejects.toMatchObject({ codice })
+    expect(c.richieste).toEqual([])
+  })
+
+  it('se cade la rete durante il controllo non lo scambia per un altro account', async () => {
+    c.senzaSessione()
+    c.risposte.spazio_usato = [senzaRete]
+    await expect(entra()).rejects.toMatchObject({ codice: 'rete' })
+    expect(c.richieste).not.toContain('uscita')
+  })
+
+  it('riaprendo la pagina riconosce la regia, chi non lo è e chi non è entrato', async () => {
+    c.risposte.spazio_usato = [ok(0), sql('non_autorizzato'), senzaRete]
+    const a = api('regia')
+    expect(await a.accessoRegia()).toBe(true)
+    expect(await a.accessoRegia()).toBe(false)
+    await expect(a.accessoRegia()).rejects.toMatchObject({ codice: 'rete' })
+    c.senzaSessione()
+    expect(await a.accessoRegia()).toBe(false)
+    expect(c.richieste).toHaveLength(3)
+  })
+
+  it('legge codici e risultato di una sola edizione', async () => {
+    const segreti = { codice: 'FESTA234', codice_casa: 'CASA2345', risultato: null }
+    c.risposte.edizioni_segreti = [ok(segreti), ok(null)]
+    expect(await api('regia').segreti('e')).toEqual(segreti)
+    expect(c.letture[0]).toEqual({
+      tabella: 'edizioni_segreti', colonne: 'codice, codice_casa, risultato', filtri: [['eq', 'edizione', 'e'], ['maybeSingle']],
+    })
+    // Il database a chi non è la regia non dà nessuna riga.
+    await expect(api('regia').segreti('e')).rejects.toMatchObject({ codice: 'non_autorizzato' })
+  })
+})
+
 describe('funzioni del database', () => {
   // Il gioco dell'anno arriva con il Task 16.
   const PIATTI = ['salva_piatto', 'elimina_piatto', 'vota_piatto', 'imposta_punti_piatto']
@@ -98,7 +159,7 @@ describe('funzioni del database', () => {
     }
 
     const a = api()
-    const diverse = ['segui', 'esci', 'mioProfilo', 'mieEdizioni', 'edizioneInCorso', 'collegamentoFoto']
+    const diverse = ['segui', 'esci', 'mioProfilo', 'mieEdizioni', 'edizioneInCorso', 'collegamentoFoto', 'accediRegia', 'accessoRegia', 'segreti']
     for (const nome of Object.keys(a).filter((n) => !diverse.includes(n))) {
       await (a as unknown as Record<string, (...v: unknown[]) => Promise<unknown>>)[nome]!('1', '2', '3', '4')
     }

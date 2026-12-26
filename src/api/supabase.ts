@@ -2,7 +2,7 @@ import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supaba
 import { codiceDi, ErroreApi } from '../lib/errori'
 import { segui } from './diretta'
 import { traduci, unaAllaVolta, type Diagnosi } from './guasti'
-import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Risultato, Spazio } from './tipi'
+import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Risultato, Segreti, Spazio } from './tipi'
 
 export type Ruolo = 'ospite' | 'regia'
 
@@ -205,6 +205,34 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     impostaFotoProfilo: (percorso) => chiamaECancella('imposta_foto_profilo', { p_percorso: percorso }),
     eliminaFoto: (foto) => chiamaECancella('elimina_foto', { p_foto: foto }),
 
+    async accediRegia(email, password) {
+      await uscita
+      const { error } = await sb.auth.signInWithPassword({ email, password })
+      if (error?.code === 'invalid_credentials') throw new ErroreApi('accesso_errato')
+      if (error?.code === 'email_not_confirmed') throw new ErroreApi('non_regia')
+      if (error) throw await traduci(error, error.status, diagnosi)
+      if (await api.accessoRegia()) return
+      await api.esci()
+      throw new ErroreApi('non_regia')
+    },
+    async accessoRegia() {
+      if (!(await haAccesso())) return false
+      try {
+        // La funzione più leggera fra quelle che il database concede solo alla regia.
+        await chiama('spazio_usato')
+        return true
+      } catch (errore) {
+        if (codiceDi(errore) === 'non_autorizzato') return false
+        throw errore
+      }
+    },
+    async segreti(edizione) {
+      const segreti = await dati<Segreti | null>(
+        sb.from('edizioni_segreti').select('codice, codice_casa, risultato').eq('edizione', edizione).maybeSingle(),
+      )
+      if (!segreti) throw new ErroreApi('non_autorizzato')
+      return segreti
+    },
     creaEdizione: (anno, prova) => chiama('crea_edizione', { p_anno: anno, p_prova: prova }),
     impostaStato: (edizione, stato) => chiama('imposta_stato', { p_edizione: edizione, p_stato: stato }),
     rigeneraCodice: (edizione) => chiama('rigenera_codice', { p_edizione: edizione }),

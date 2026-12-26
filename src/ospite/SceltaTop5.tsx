@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import type { Canzone } from '../api/tipi'
 import { messaggio } from '../lib/errori'
+import { inOrdineDiPaese, Posto, restano } from '../ui/Posto'
 import { SceltaInAttesa } from './AvvisoVoto'
 import { ChiudiVoto } from './ChiudiVoto'
 import { quanteScelte } from './statoTop5'
@@ -12,6 +13,8 @@ const DETTO: Record<StatoPosto, string> = {
   salvato: 'Salvato',
   non_salvato: 'Non salvato, riprovo',
 }
+
+const dettoDi = (stato: StatoPosto | null) => (stato ? { stato, detto: DETTO[stato] } : {})
 
 interface Proprieta {
   canzoni: Canzone[]
@@ -27,7 +30,7 @@ interface Proprieta {
 export function SceltaTop5({ canzoni, voto, archivio, errore, chiudi, chiusa, rileggi }: Proprieta) {
   const [chiudendo, setChiudendo] = useState(false)
   const scelte = voto.scelte ?? []
-  const perPaese = [...canzoni].sort((a, b) => a.paese.localeCompare(b.paese, 'it'))
+  const perPaese = inOrdineDiPaese(canzoni)
   const manca = 5 - quanteScelte(scelte)
   const inViaggio = voto.posti.some((stato) => stato === 'salvo' || stato === 'non_salvato')
 
@@ -36,9 +39,9 @@ export function SceltaTop5({ canzoni, voto, archivio, errore, chiudi, chiusa, ri
       <div className="posti">
         {scelte.map((scelta, i) => (
           <Posto
-            key={i} numero={i + 1} scelta={scelta} stato={voto.posti[i] ?? null} disabled={chiudendo}
+            key={i} numero={i + 1} vale={PUNTI[i]} scelta={scelta} disabled={chiudendo}
             canzoni={perPaese.filter((c) => c.id === scelta || !scelte.includes(c.id))}
-            scegli={(canzone) => archivio.scegli(i, canzone)}
+            scegli={(canzone) => archivio.scegli(i, canzone)} {...dettoDi(voto.posti[i] ?? null)}
           />
         ))}
       </div>
@@ -48,39 +51,12 @@ export function SceltaTop5({ canzoni, voto, archivio, errore, chiudi, chiusa, ri
       <ChiudiVoto
         pronto={manca === 0 && !inViaggio} scelte={scelte}
         nota={
-          manca > 1 ? `Mancano ancora ${manca} posti.`
-          : manca === 1 ? 'Manca ancora 1 posto.'
+          manca ? restano(manca)
           : inViaggio ? 'Aspetta che tutte le scelte siano salvate.'
           : 'Hai scelto tutti e 5 i posti.'
         }
         occupato={chiudendo} occupa={setChiudendo} ricontrolla={archivio.ricontrolla} chiudi={chiudi} chiusa={chiusa} rileggi={rileggi}
       />
     </section>
-  )
-}
-
-interface ProprietaPosto {
-  numero: number
-  scelta: string | null
-  stato: StatoPosto | null
-  canzoni: Canzone[]
-  disabled: boolean
-  scegli: (canzone: string | null) => void
-}
-
-function Posto({ numero, scelta, stato, canzoni, disabled, scegli }: ProprietaPosto) {
-  const id = useId()
-  return (
-    <div className="posto">
-      <span className="numero" aria-hidden="true">{numero}</span>
-      <div className="sopra">
-        <label htmlFor={id}>{numero}° posto, vale {PUNTI[numero - 1]} punti</label>
-        <span role="status" className={stato ?? undefined}>{stato && DETTO[stato]}</span>
-      </div>
-      <select id={id} value={scelta ?? ''} disabled={disabled} onChange={(e) => scegli(e.target.value || null)}>
-        <option value="">{scelta ? 'Libera questo posto' : 'Scegli chi arriva qui'}</option>
-        {canzoni.map((c) => <option key={c.id} value={c.id}>{c.paese} – {c.artista}</option>)}
-      </select>
-    </div>
   )
 }

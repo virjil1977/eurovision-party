@@ -1,0 +1,87 @@
+import { useId, useState } from 'react'
+import type { Api, MiaEdizione, Segreti } from '../api/tipi'
+import { QR } from '../ui/QR'
+import { Conferma } from './Conferma'
+import { nomeEdizione } from './testi'
+
+interface Proprieta {
+  api: Api
+  edizione: MiaEdizione
+  segreti: Segreti
+  rileggi: () => Promise<void>
+}
+
+const invito = (codice: string) => `${new URL(import.meta.env.BASE_URL, location.origin)}#/entra/${codice}`
+
+/** I due modi di entrare: il QR da esporre in casa e il link per chi segue da casa sua. */
+export function Inviti({ api, edizione, segreti, rileggi }: Proprieta) {
+  return (
+    <section className="scheda" aria-label="Inviti">
+      <h2>Inviti</h2>
+      {import.meta.env.DEV && (
+        <p className="nota">Sito di sviluppo: questo QR e questo link portano a questo computer. Non stamparli.</p>
+      )}
+      <p>Alla festa si entra inquadrando questo codice. Chi entra così risulta presente.</p>
+      <div className="foglio">
+        <strong>Eurovision Party</strong>
+        <span>{nomeEdizione(edizione)}</span>
+        <QR indirizzo={invito(segreti.codice)} />
+        <span>Inquadra il codice con il telefono</span>
+        <span>Codice della festa: <b>{segreti.codice}</b></span>
+      </div>
+      <button type="button" className="bottone" onClick={() => window.print()}>Stampa il QR</button>
+      <LinkDaCasa key={segreti.codice_casa} anno={edizione.anno} indirizzo={invito(segreti.codice_casa)} />
+      <Conferma
+        testo="Cambia i codici" si="Sì, cambia"
+        chiede={
+          'Vuoi cambiare tutti e due i codici? Il QR stampato e il link già inviato smettono di funzionare: andranno ' +
+          'rifatti. Chi è già entrato resta dentro.'
+        }
+        azione={() => api.rigeneraCodice(edizione.id)} rileggi={rileggi}
+      />
+    </section>
+  )
+}
+
+function LinkDaCasa({ anno, indirizzo }: { anno: number; indirizzo: string }) {
+  const id = useId()
+  const [esito, setEsito] = useState<string | null>(null)
+
+  async function copia() {
+    try {
+      await navigator.clipboard.writeText(indirizzo)
+      setEsito('Link copiato.')
+    } catch {
+      setEsito('Non riesco a copiarlo: selezionalo e copialo a mano.')
+    }
+  }
+
+  async function condividi() {
+    setEsito(null)
+    try {
+      await navigator.share({
+        title: `Eurovision Party ${anno}`, text: `Segui da casa l'Eurovision Party ${anno} e vota i primi 5:`, url: indirizzo,
+      })
+    } catch (e) {
+      // Chi chiude il pannello senza scegliere non ha sbagliato nulla.
+      if ((e as Error).name !== 'AbortError') setEsito('Non riesco a condividerlo: prova a copiarlo.')
+    }
+  }
+
+  return (
+    <>
+      <div className="campo">
+        <label htmlFor={id}>Link per chi è da casa</label>
+        <input id={id} type="text" readOnly value={indirizzo} onFocus={(e) => e.target.select()} />
+      </div>
+      <p className="nota">Mandalo solo a chi segue da casa sua: vota la top 5, ma non risulta alla festa.</p>
+      <div className="scelta">
+        <button type="button" className="bottone bianco" onClick={() => void copia()}>Copia il link</button>
+        {typeof navigator.share === 'function' && (
+          <button type="button" className="bottone bianco" onClick={() => void condividi()}>Condividi il link</button>
+        )}
+      </div>
+      {esito && <p className="nota" role="status">{esito}</p>}
+    </>
+  )
+}

@@ -11,6 +11,9 @@ it.each([
   ['#/entra/FESTA234/', '', 'FESTA234'],
   ['#/entra/', '', null],
   ['#/entra/%E0%A4%A', '', null],
+  ['#/regia', 'regia', null],
+  ['#/regia/serata', 'regia/serata', null],
+  ['#/regia/', 'regia', null],
 ])('legge %s', (hash, sezione, codice) => {
   expect(leggiPercorso(hash)).toEqual({ sezione, codice })
 })

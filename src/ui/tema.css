@@ -23,6 +23,7 @@ body {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -31,7 +32,7 @@ a {
   color: #ffffff;
 }
 
-:is(input, button, select, a):focus-visible,
+:is(input, textarea, button, select, a):focus-visible,
 label.bottone:focus-within {
   outline: 3px solid #7fa0ff;
   outline-offset: 3px;
@@ -231,7 +232,7 @@ label.bottone:focus-within {
   gap: 22px;
 }
 
-.scheda h2 {
+.scheda :is(h1, h2) {
   font-size: 28px;
   line-height: 1.15;
   font-weight: 700;
@@ -415,7 +416,8 @@ label.bottone:focus-within {
   color: var(--rosa);
 }
 
-.posto select {
+.posto select,
+.edizione select {
   width: 100%;
   height: 54px;
   padding: 0 18px;
@@ -482,6 +484,212 @@ li.posto strong + span {
 
 .conferma .scelta .bottone {
   flex: 1 1 160px;
+}
+
+/* Regia */
+
+.affiancati.centrati {
+  justify-content: center;
+}
+
+.edizione {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 2 * clamp(16px, 4vw, 40px));
+  max-width: 1160px;
+  margin: 14px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 16px;
+}
+
+.edizione label {
+  font-weight: 600;
+}
+
+.edizione select {
+  flex: 1 1 200px;
+  max-width: 340px;
+  height: 48px;
+}
+
+.edizione.prova {
+  padding: 10px 18px;
+  border: 2px dashed var(--rosa);
+  border-radius: 28px;
+}
+
+.schede {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.schede > div {
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+}
+
+.colonna .schede .scheda {
+  min-width: 0;
+  margin: 0;
+}
+
+.elenco,
+.ospiti {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elenco li {
+  padding: 10px 0;
+  border-top: 1px solid var(--riga);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.elenco .numero {
+  flex: 0 0 26px;
+  font-weight: 700;
+  color: var(--tenue);
+}
+
+.elenco div,
+.ospite div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--chiaro);
+  overflow-wrap: anywhere;
+}
+
+.elenco strong,
+.ospite h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.elenco em {
+  font-style: normal;
+  font-weight: 600;
+  color: #ff9dbb;
+}
+
+.righe-sbagliate {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ospiti > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--riga);
+}
+
+.ospite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ospite .bottone {
+  margin-right: -12px;
+}
+
+/* Sui telefoni più stretti il nome ha bisogno di tutto lo spazio. */
+@media (max-width: 359px) {
+  .ospite > :is(.simbolo, .ritratto) {
+    display: none;
+  }
+}
+
+.gestione:not([hidden]) {
+  padding: 14px 0 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gestione form,
+.gestione .conferma,
+.gestione .nota {
+  flex: 1 1 100%;
+}
+
+.gestione form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Il foglio con il QR: sullo schermo si vede come uscirà dalla stampante. */
+.foglio {
+  padding: 22px 16px;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.foglio strong {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.foglio b {
+  white-space: nowrap;
+  letter-spacing: 0.06em;
+}
+
+.qr {
+  width: min(260px, 100%);
+}
+
+/* In stampa resta solo il foglio, con ciò che lo contiene. */
+@media print {
+  .pagina:has(.foglio) :not(:has(.foglio), .foglio, .foglio *) {
+    display: none;
+  }
+
+  .pagina:has(.foglio),
+  .pagina :has(.foglio) {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .foglio {
+    padding: 0;
+    gap: 16px;
+    font-size: 26px;
+  }
+
+  .foglio strong {
+    font-size: 54px;
+  }
+
+  .qr {
+    width: 13cm;
+  }
 }
 
 /* Bottoni */
@@ -594,6 +802,24 @@ li.posto strong + span {
   color-scheme: dark;
   font: inherit;
   font-size: 18px;
+}
+
+.campo textarea {
+  width: 100%;
+  padding: 14px 18px;
+  border: 1.5px solid #ffffff;
+  border-radius: 20px;
+  background: transparent;
+  color: #ffffff;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.campo textarea::placeholder {
+  color: var(--tenue);
 }
 
 .campo input[aria-invalid='true'] {

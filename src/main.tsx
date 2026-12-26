@@ -1,14 +1,19 @@
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { collega } from './api/clienti'
-import { App } from './App'
+import type { Ruolo } from './api/supabase'
+import type { Api } from './api/tipi'
+import { Sito } from './Sito'
 import { Pagina } from './ui/Pagina'
 
 async function avvia(): Promise<ReactNode> {
   // In pubblicazione DEV è false e tutto il ramo, api/scenari compreso, sparisce dalla pagina.
   if (import.meta.env.DEV) {
     const finta = new URLSearchParams(location.search).get('finta')
-    if (finta !== null) return <App api={(await import('./api/scenari')).scenario(finta)} />
+    if (finta !== null) {
+      const api = (await import('./api/scenari')).scenario(finta)
+      return <Sito api={(ruolo) => api[ruolo]} />
+    }
   }
   const url = import.meta.env.VITE_SUPABASE_URL
   const chiave = import.meta.env.VITE_SUPABASE_KEY
@@ -21,7 +26,9 @@ async function avvia(): Promise<ReactNode> {
       </Pagina>
     )
   }
-  return <App api={collega({ url, chiave }, 'ospite')} />
+  // Il collegamento della regia nasce solo se se ne aprono le pagine.
+  const api: Partial<Record<Ruolo, Api>> = {}
+  return <Sito api={(ruolo) => (api[ruolo] ??= collega({ url, chiave }, ruolo))} />
 }
 
 void avvia().then((contenuto) => createRoot(document.getElementById('root')!).render(<StrictMode>{contenuto}</StrictMode>))

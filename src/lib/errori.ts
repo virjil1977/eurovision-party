@@ -43,6 +43,8 @@ const TESTI = new Map(
     foto_chiuse: 'Il caricamento delle foto è chiuso',
 
     // Regia
+    accesso_errato: 'Email o password non sono giuste',
+    non_regia: 'Questo account non è quello della regia',
     anno_gia_presente: "C'è già un'edizione per questo anno",
     altra_serata_in_corso: "C'è già un'altra serata in corso",
     nome_gia_presente: "C'è già una persona con questo nome",

@@ -1,0 +1,81 @@
+import type { Api } from '../api/tipi'
+import { Attesa } from '../ui/Attesa'
+import { Conferma } from './Conferma'
+import { ElencoCanzoni } from './ElencoCanzoni'
+import { Inviti } from './Inviti'
+import { NuovaEdizione } from './NuovaEdizione'
+import type { Schermata } from './sezioni'
+import { nomeEdizione, spiega } from './testi'
+import { useAzione } from './useAzione'
+import { useDati } from './useDati'
+
+async function leggi(api: Api, edizione: string) {
+  const [canzoni, segreti] = await Promise.all([api.canzoni(edizione), api.segreti(edizione)])
+  return { canzoni, segreti }
+}
+
+/** Prima della festa: la serata, le canzoni, gli inviti. */
+export function Prepara(schermata: Schermata) {
+  const { api, edizione } = schermata
+  const { dati, errore, rileggi } = useDati(schermata, leggi)
+  if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
+  return (
+    <main className="colonna">
+      <h1>Prepara</h1>
+      {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
+      <div className="schede">
+        <div>
+          <Stato {...schermata} rileggi={rileggi} />
+          <Inviti api={api} edizione={edizione} segreti={dati.segreti} rileggi={rileggi} />
+        </div>
+        <div>
+          <ElencoCanzoni api={api} edizione={edizione} canzoni={dati.canzoni} rileggi={rileggi} />
+          <NuovaEdizione {...schermata} />
+        </div>
+      </div>
+    </main>
+  )
+}
+
+const DICE = {
+  preparazione: 'È in preparazione: nessuno può ancora entrare né votare. Mettila in corso quando vuoi far entrare gli ospiti.',
+  in_corso: 'È in corso: con il QR o con il link si entra.',
+  conclusa: 'È conclusa e salvata: con il codice rientra solo chi aveva già partecipato.',
+}
+
+function Stato({ api, edizione, ricarica, rileggi }: Schermata & { rileggi: () => Promise<void> }) {
+  const { occupato, errore, fai } = useAzione(rileggi)
+  const { id, stato, prova } = edizione
+  const nome = nomeEdizione(edizione)
+  return (
+    <section className="scheda" aria-label="La serata">
+      <h2>{prova ? nome : `Serata ${nome}`}</h2>
+      <p>{DICE[stato]}</p>
+      {errore && <p className="errore" role="alert">{spiega(errore)}.</p>}
+      {stato === 'preparazione' && (
+        <button
+          type="button" className="bottone" disabled={occupato} onClick={() => void fai(() => api.impostaStato(id, 'in_corso'))}
+        >
+          {occupato ? 'Un momento…' : 'Metti in corso'}
+        </button>
+      )}
+      {stato === 'in_corso' && (
+        <Conferma
+          testo="Rimetti in preparazione" si="Sì, rimetti"
+          chiede="Vuoi rimetterla in preparazione? Finché resta così nessuno può entrare né votare. I voti già dati restano."
+          azione={() => api.impostaStato(id, 'preparazione')} rileggi={rileggi}
+        />
+      )}
+      {prova && (
+        <Conferma
+          testo="Elimina la prova" si="Sì, elimina"
+          chiede={
+            `Vuoi eliminare la ${nome.toLowerCase()} con i suoi voti e le sue foto? Spariscono anche i nomi e i PIN ` +
+            'di chi ha fatto solo questa prova. Non si torna indietro.'
+          }
+          azione={() => api.eliminaProva(id)} rileggi={ricarica}
+        />
+      )}
+    </section>
+  )
+}

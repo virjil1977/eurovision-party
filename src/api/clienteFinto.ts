@@ -27,6 +27,11 @@ export function clienteFinto() {
       sessione = {}
       return { data: {}, error: null as unknown }
     }),
+    signInWithPassword: vi.fn(async (_chi: { email: string; password: string }) => {
+      richieste.push('accesso con email')
+      sessione = {}
+      return { data: {}, error: null as unknown }
+    }),
     onAuthStateChange: vi.fn((ascolta: (evento: string) => void) => {
       avvisaUscita = () => ascolta('SIGNED_OUT')
       return { data: { subscription: { unsubscribe: vi.fn() } } }

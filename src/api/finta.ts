@@ -2,7 +2,8 @@ import { ErroreApi } from '../lib/errori'
 import type { Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
 
 // Un'Api in memoria per i test e per guardare le schermate senza database. Non ripete le regole del
-// database: simula l'ingresso, le letture e il voto della top 5, il resto cambia solo lo stato.
+// database: simula l'ingresso, le letture e il voto della top 5, il resto cambia solo lo stato. La regia sullo
+// stesso stato è regiaFinta().
 
 export interface StatoFinto {
   /** La persona collegata a questo telefono. */
@@ -14,13 +15,18 @@ export interface StatoFinto {
   canzoni: Record<string, Canzone[]>
   /** I voti di chi è collegato, per edizione. */
   voti: Record<string, Voto>
+  /** I voti degli altri: per edizione, poi per persona. Ne escono solo i conteggi per la regia. */
+  votiAltrui: Record<string, Record<string, Voto>>
   foto: Record<string, Foto[]>
   risultati: Record<string, Risultato[]>
+  /** Il risultato della finale inserito dalla regia. */
   ufficiali: Record<string, string[]>
   generale: RigaGenerale[]
   viste: Record<string, VistaShow>
   /** Indirizzo di ogni file, per percorso. */
   file: Record<string, string>
+  /** Vero se la regia è entrata su questo dispositivo. */
+  regiaDentro: boolean
 }
 
 export interface ApiFinta extends Api {
@@ -51,7 +57,7 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
 }
 
 const VISTA_FERMA: VistaShow = { versione: 0, fase: 'fermo', azioni: [], top5Finito: false, piattiFinito: false }
-const chiave = (nome: string, cognome: string) => `${nome} ${cognome}`.trim().replace(/\s+/g, ' ').toLowerCase()
+export const chiave = (nome: string, cognome: string) => `${nome} ${cognome}`.trim().replace(/\s+/g, ' ').toLowerCase()
 
 export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
   const stato: StatoFinto = {
@@ -62,12 +68,14 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     partecipazioni: [],
     canzoni: {},
     voti: {},
+    votiAltrui: {},
     foto: {},
     risultati: {},
     ufficiali: {},
     generale: [],
     viste: {},
     file: {},
+    regiaDentro: false,
     ...iniziale,
   }
   const seguaci = new Set<() => void>()
@@ -162,7 +170,10 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     mioVoto: async (ed) => [...(stato.voti[ed] ?? [null, null, null, null, null])],
     foto: async (ed) => stato.foto[ed] ?? [],
     risultati: async (ed) => stato.risultati[ed] ?? [],
-    risultatoUfficiale: async (ed) => stato.ufficiali[ed] ?? null,
+    async risultatoUfficiale(ed) {
+      if (edizione(ed).stato !== 'conclusa') throw new ErroreApi('non_autorizzato')
+      return stato.ufficiali[ed] ?? null
+    },
     classificaGenerale: async () => stato.generale,
     showVista: async (ed) => stato.viste[ed] ?? VISTA_FERMA,
     segui(_edizione, quando) {
@@ -223,7 +234,10 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       avvisa()
     },
 
-    // La regia: le schermate arrivano con i loro task, che completano ciò che serve.
+    // La regia: ciò che serve lo simula regiaFinta(); il resto arriva con i task che lo usano.
+    accediRegia: nonSimulato('accediRegia'),
+    accessoRegia: async () => false,
+    segreti: nonSimulato('segreti'),
     creaEdizione: nonSimulato('creaEdizione'),
     impostaStato: nonSimulato('impostaStato'),
     rigeneraCodice: nonSimulato('rigeneraCodice'),

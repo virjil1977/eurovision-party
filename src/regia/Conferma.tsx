@@ -1,0 +1,65 @@
+import { useState, type ReactNode } from 'react'
+import { spiega } from './testi'
+import { useAzione } from './useAzione'
+
+interface Proprieta extends ProprietaDomanda {
+  /** Il pulsante che apre la domanda. */
+  testo: string
+  aspetto?: string
+  disabled?: boolean
+}
+
+/** Un pulsante che prima di agire chiede conferma, nella pagina. */
+export function Conferma({ testo, aspetto = 'bottone contorno', disabled, ...domanda }: Proprieta) {
+  const [passo, setPasso] = useState<'fermo' | 'conferma' | 'tornato'>('fermo')
+  if (passo === 'conferma') {
+    return (
+      <Domanda
+        {...domanda} rinuncia={() => setPasso('tornato')}
+        fatto={() => {
+          setPasso('tornato')
+          domanda.fatto?.()
+        }}
+      />
+    )
+  }
+  return (
+    <button
+      type="button" className={aspetto} disabled={disabled} autoFocus={passo === 'tornato'}
+      onClick={() => setPasso('conferma')}
+    >
+      {testo}
+    </button>
+  )
+}
+
+interface ProprietaDomanda {
+  /** Che cosa succede se si conferma. */
+  chiede: ReactNode
+  si: string
+  azione: () => Promise<unknown>
+  rileggi: () => Promise<unknown>
+  /** Dopo che è riuscita. */
+  fatto?: () => void
+}
+
+function Domanda({ chiede, si, azione, rileggi, fatto, rinuncia }: ProprietaDomanda & { rinuncia: () => void }) {
+  const { occupato, errore, fai } = useAzione(rileggi)
+  return (
+    <div className="conferma">
+      <p role="alert">{chiede}</p>
+      {errore && <p className="errore" role="alert">{spiega(errore)}.</p>}
+      <div className="scelta">
+        <button
+          type="button" className="bottone" disabled={occupato}
+          onClick={async () => {
+            if (await fai(azione)) fatto?.()
+          }}
+        >
+          {occupato ? 'Un momento…' : si}
+        </button>
+        <button type="button" className="bottone contorno" disabled={occupato} autoFocus onClick={rinuncia}>Annulla</button>
+      </div>
+    </div>
+  )
+}

@@ -78,6 +78,16 @@ export interface StatoOspite {
   piatti_chiuso: boolean
 }
 
+/** Ciò che di un'edizione legge solo la regia. */
+export interface Segreti {
+  /** Del QR esposto in casa: fa entrare come presente. */
+  codice: string
+  /** Del link da inviare: fa entrare come da casa. */
+  codice_casa: string
+  /** Le canzoni dal 1° al 5° posto della finale; null finché non si inserisce. */
+  risultato: string[] | null
+}
+
 export interface Risultato {
   persona: string
   nome: string
@@ -215,6 +225,11 @@ export interface Api {
   eliminaFoto(foto: string): Promise<void>
 
   // Regia
+  /** Rifiuta con `accesso_errato` o, se l'account è valido ma non è quello della regia, con `non_regia`. */
+  accediRegia(email: string, password: string): Promise<void>
+  /** Vero se su questo dispositivo la regia è già entrata. */
+  accessoRegia(): Promise<boolean>
+  segreti(edizione: string): Promise<Segreti>
   creaEdizione(anno: number, prova: boolean): Promise<string>
   impostaStato(edizione: string, stato: 'preparazione' | 'in_corso'): Promise<void>
   rigeneraCodice(edizione: string): Promise<{ codice: string; codice_casa: string }>

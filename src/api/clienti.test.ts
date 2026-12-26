@@ -16,8 +16,13 @@ beforeEach(() => localStorage.clear())
 it("l'ospite e la regia hanno memorie separate sullo stesso telefono", async () => {
   await collega(archivio, 'ospite').entra('ABC', 'Pina', 'Finta')
   expect(Object.keys(localStorage)).toEqual(['ep-ospite'])
-  await collega(archivio, 'regia').entra('ABC', 'Pina', 'Finta')
+  const ospite = localStorage.getItem('ep-ospite')
+  const regia = collega(archivio, 'regia')
+  await regia.accediRegia('regia@esempio.test', 'parola')
   expect(Object.keys(localStorage).sort()).toEqual(['ep-host', 'ep-ospite'])
+  await regia.esci()
+  expect(Object.keys(localStorage)).toEqual(['ep-ospite'])
+  expect(localStorage.getItem('ep-ospite')).toBe(ospite)
 })
 
 it("uscendo toglie l'accesso dal telefono anche se la revoca sul server non finisce mai", async () => {

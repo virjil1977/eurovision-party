@@ -1,5 +1,8 @@
 import { ErroreApi } from '../lib/errori'
-import { apiFinta, edizioneFinta, type ApiFinta, type StatoFinto } from './finta'
+import { apiFinta, edizioneFinta, type StatoFinto } from './finta'
+import { regiaFinta } from './fintaRegia'
+import type { Ruolo } from './supabase'
+import type { Api } from './tipi'
 
 // Solo per guardare le schermate in sviluppo: npm run dev, poi l'indirizzo con ?finta o ?finta=<scenario>.
 // Nomi, canzoni e punteggi sono inventati. Codici: FESTA234 (alla festa), CASA2345 (da casa). PIN: 1234.
@@ -39,6 +42,24 @@ const base: Partial<StatoFinto> = {
 }
 const dentro = { ...base, io: 'pina', partecipazioni: [mia] }
 
+const ALTRI = [
+  ['gino', 'Gino', 'Immaginario'], ['lia', 'Lia', 'Inesistente'], ['ugo', 'Ugo', 'Perfinta'], ['ada', 'Ada', 'Mairovata'],
+].map(([id, nome, cognome]) => ({ id: id!, nome: nome!, cognome: cognome!, foto: null, pin: '1234' }))
+const serata = {
+  ...base,
+  persone: [PINA, LUNGA, ...ALTRI],
+  partecipazioni: [
+    { ...mia, top5_chiuso: true }, { ...mia, persona: 'lunga' }, { ...mia, persona: 'gino', presente: false, top5_chiuso: true },
+    { ...mia, persona: 'lia' }, { ...mia, persona: 'ugo' }, { ...mia, persona: 'ada', presente: false },
+  ],
+  votiAltrui: {
+    'ed-2027': {
+      pina: PIENO, gino: PIENO, lunga: PIENO, lia: [...PIENO.slice(0, 2), null, null, null],
+      ugo: [PIENO[0]!, null, null, null, null],
+    },
+  },
+}
+
 const SCENARI: Record<string, Partial<StatoFinto>> = {
   '': base,
   profilo: { ...dentro, voti: { 'ed-2027': ['canzone-1', 'canzone-3', null, null, null] } },
@@ -53,12 +74,27 @@ const SCENARI: Record<string, Partial<StatoFinto>> = {
   vuota: { ...dentro, canzoni: {} },
   senzarete: { ...dentro, voti: { 'ed-2027': PIENO } },
   lunga: { ...dentro, io: 'lunga', partecipazioni: [{ ...mia, persona: 'lunga' }] },
+  // La regia: #/regia, con regia@esempio.test e parola-finta. `regia` è già entrata.
+  regia: { ...serata, regiaDentro: true },
+  prova: {
+    ...serata, regiaDentro: true,
+    edizioni: [edizioneFinta({ stato: 'preparazione' }), edizioneFinta({ id: 'prova', prova: true, top5_aperta: true })],
+    codici: [
+      { edizione: 'ed-2027', codice: 'FESTA234', codice_casa: 'CASA2345' },
+      { edizione: 'prova', codice: 'PRVVA234', codice_casa: 'PRVVA567' },
+    ],
+    canzoni: { prova: CANZONI.slice(0, 5) },
+    partecipazioni: serata.partecipazioni.map((p) => ({ ...p, edizione: 'prova' })),
+    votiAltrui: { prova: serata.votiAltrui['ed-2027'] },
+  },
+  primavolta: { regiaDentro: true, edizioni: [], codici: [] },
 }
 
-export function scenario(nome: string): ApiFinta {
+export function scenario(nome: string): Record<Ruolo, Api> {
   const api = apiFinta(structuredClone(SCENARI[nome] ?? base))
   // Qui i voti non arrivano mai.
   if (nome === 'senzarete') api.votaTop5 = () => Promise.reject(new ErroreApi('rete'))
   // Dalla console si fa la parte della regia: finta.stato.edizioni[0].top5_aperta = false; finta.avvisa()
-  return Object.assign(window, { finta: api }).finta
+  Object.assign(window, { finta: api })
+  return { ospite: api, regia: regiaFinta(api) }
 }
