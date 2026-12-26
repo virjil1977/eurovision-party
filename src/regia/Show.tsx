@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Api, AzioneShow, Mini, StatoOspite, VistaShow } from '../api/tipi'
 import { commento, nomeIntero, vittoria } from '../tv/commento'
 import { larghezza } from '../tv/larghezza'
@@ -174,6 +174,7 @@ type ProprietaAvvio = Schermata & NonNullable<Dati['prima']> & {
 }
 
 function Avvio({ edizione, ospiti, conRisultato, pronto, avvia }: ProprietaAvvio) {
+  const id = useId()
   const manca = [
     edizione.stato !== 'in_corso' && <>Metti la serata in corso, in <a href="#/regia/prepara">Prepara</a>.</>,
     !ospiti.some(votoCompleto) && <>Nessuno ha ancora un voto completo: controlla in <a href="#/regia/serata">Serata</a>.</>,
@@ -181,22 +182,33 @@ function Avvio({ edizione, ospiti, conRisultato, pronto, avvia }: ProprietaAvvio
   ].filter(Boolean)
   return (
     <section className="scheda" aria-label="Avvio">
+      <div className="con-nota">
+        <a className="bottone contorno" href="#/tv" target="_blank" rel="noopener" aria-describedby={`${id}-tv`}>Apri lo schermo TV</a>
+        <p id={`${id}-tv`} className="nota">
+          Aprilo a inizio serata, dal computer collegato alla TV e con questo stesso accesso. Mostra il codice per entrare
+          e le foto della festa; quando avvii lo show passa da solo ai punti.
+        </p>
+      </div>
       {!pronto && manca.length > 0 && (
         <>
           <h2>Prima di partire</h2>
           <ul className="manca">{manca.map((testo, i) => <li key={i}>{testo}</li>)}</ul>
         </>
       )}
-      <Conferma
-        testo="Avvia lo show" si="Sì, avvia" aspetto="bottone largo" disabled={!pronto}
-        chiede={
-          `Vuoi avviare lo show? ${edizione.top5_aperta ? 'La votazione è ancora aperta: si chiude per tutti. ' : ''}` +
-          chiRestaFuori(ospiti)
-        }
-        {...avvia}
-      />
-      <a className="bottone contorno" href="#/tv" target="_blank" rel="noopener">Apri lo schermo TV</a>
-      <p className="nota">Aprilo sul computer collegato alla TV, con questo stesso accesso.</p>
+      <div className="con-nota">
+        <Conferma
+          testo="Avvia lo show" si="Sì, avvia" aspetto="bottone largo" disabled={!pronto} descritto={`${id}-avvia`}
+          chiede={
+            `Vuoi avviare lo show? ${edizione.top5_aperta ? 'La votazione è ancora aperta: si chiude per tutti. ' : ''}` +
+            chiRestaFuori(ospiti)
+          }
+          {...avvia}
+        />
+        <p id={`${id}-avvia`} className="nota">
+          Premilo a fine serata, quando l'Eurovision è finito, hai salvato i primi 5 ufficiali in Risultato e tutti sono
+          davanti alla TV.
+        </p>
+      </div>
     </section>
   )
 }

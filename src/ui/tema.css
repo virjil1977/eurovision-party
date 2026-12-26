@@ -693,6 +693,11 @@ li.posto strong + span {
   gap: 16px;
 }
 
+.telecomando .con-nota {
+  display: grid;
+  gap: 10px;
+}
+
 .in-tv {
   box-shadow: inset 0 0 0 1px var(--riga);
 }

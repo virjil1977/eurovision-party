@@ -7,13 +7,15 @@ interface Proprieta extends ProprietaDomanda {
   testo: string
   aspetto?: string
   disabled?: boolean
+  /** L'id della nota che spiega quando premerlo. */
+  descritto?: string
 }
 
 /**
  * Un pulsante che prima di agire chiede conferma, nella pagina. A domanda aperta il suo senso non deve cambiare: se
  * dipende da un dato che può cambiare da solo, quel dato va nella `key`, così la domanda si chiude.
  */
-export function Conferma({ testo, aspetto = 'bottone contorno', disabled, ...domanda }: Proprieta) {
+export function Conferma({ testo, aspetto = 'bottone contorno', disabled, descritto, ...domanda }: Proprieta) {
   const [passo, setPasso] = useState<'fermo' | 'conferma' | 'tornato'>('fermo')
   if (passo === 'conferma') {
     return (
@@ -29,6 +31,7 @@ export function Conferma({ testo, aspetto = 'bottone contorno', disabled, ...dom
   return (
     <button
       type="button" className={aspetto} disabled={disabled} autoFocus={passo === 'tornato'}
+      aria-describedby={descritto}
       onClick={() => setPasso('conferma')}
     >
       {testo}

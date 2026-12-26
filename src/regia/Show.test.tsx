@@ -56,6 +56,30 @@ describe('prima di partire', () => {
     screen.getByText(testo)
   })
 
+  it('spiega quando usare lo schermo TV e quando avviare, nell’ordine in cui servono', async () => {
+    const { api } = await apriShow({ ufficiali: {} })
+    const nota = (comando: HTMLElement) => document.getElementById(comando.getAttribute('aria-describedby')!)!.textContent
+    const tv = screen.getByRole('link', { name: 'Apri lo schermo TV' })
+    const avvia = bottone('Avvia lo show')
+    expect(nota(tv)).toBe(
+      'Aprilo a inizio serata, dal computer collegato alla TV e con questo stesso accesso. Mostra il codice per entrare ' +
+      'e le foto della festa; quando avvii lo show passa da solo ai punti.',
+    )
+    const quando = 'Premilo a fine serata, quando l\'Eurovision è finito, hai salvato i primi 5 ufficiali in Risultato e tutti sono davanti alla TV.'
+    expect(nota(avvia)).toBe(quando)
+    const manca = screen.getByRole('heading', { name: 'Prima di partire' })
+    expect(tv.compareDocumentPosition(manca)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(manca.compareDocumentPosition(avvia)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // Resta anche a domanda aperta, e sparisce a show partito.
+    api.stato.ufficiali[ED] = GIUSTO
+    await act(async () => api.avvisa())
+    await tocca('Avvia lo show')
+    screen.getByText(quando)
+    premi('Sì, avvia')
+    await screen.findByText('Chi apre la classifica?')
+    expect(screen.queryByText(quando)).toBeNull()
+  })
+
   it('porta allo schermo TV', async () => {
     await apriShow()
     expect(screen.getByRole('link', { name: 'Apri lo schermo TV' }).getAttribute('href')).toBe('#/tv')
