@@ -59,9 +59,10 @@ const SUPABASE = `
   grant usage on schema auth, storage, extensions to anon, authenticated, service_role;
   grant all on storage.buckets, storage.objects to anon, authenticated, service_role;
 
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  -- Come sul progetto vero: sugli oggetti nuovi di public niente lettura né scrittura,
+  -- ogni migrazione deve dare i suoi grant.
+  alter default privileges in schema public
+    grant truncate, references, trigger, maintain on tables to anon, authenticated, service_role;
 `
 
 async function fileSql(cartella: string): Promise<string[]> {

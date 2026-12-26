@@ -12,6 +12,8 @@ let db: Db
 beforeAll(async () => {
   db = await apriDb()
   await db.admin('create table note (autore uuid not null, testo text not null)')
+  await db.admin('grant select, insert on note to authenticated')
+  await db.admin('grant select on note to anon')
   await db.admin('alter table note enable row level security')
   await db.admin('create policy mie on note using (autore = auth.uid()) with check (autore = auth.uid())')
   await db.admin("insert into note values ($1, 'di A'), ($2, 'di B')", [A, B])
@@ -103,18 +105,35 @@ describe('prova', () => {
 })
 
 describe('somiglianza con Supabase', () => {
-  it('concede di partenza tabelle e funzioni nuove di public ai ruoli dell’API', async () => {
+  it('su tabelle e sequenze nuove di public non concede ai ruoli dell’API di leggere o scrivere', async () => {
     await db.prova(async () => {
-      await db.admin('create table aperta (id int)')
-      await db.admin('create function aperta_fn() returns int language sql as $$ select 1 $$')
+      await db.admin('create table nuova (id serial)')
+      await db.admin('create function nuova_fn() returns int language sql as $$ select 1 $$')
       for (const ruolo of ['anon', 'authenticated', 'service_role']) {
         const [r] = await db.admin(
-          `select has_table_privilege($1, 'public.aperta', 'insert') as tabella,
-                  has_function_privilege($1, 'public.aperta_fn()', 'execute') as funzione`,
+          `select has_table_privilege($1, 'public.nuova', 'select, insert, update, delete') as dati,
+                  has_table_privilege($1, 'public.nuova', 'truncate') as svuota,
+                  has_sequence_privilege($1, 'public.nuova_id_seq', 'usage, select, update') as sequenza,
+                  has_function_privilege($1, 'public.nuova_fn()', 'execute') as funzione`,
           [ruolo],
         )
-        expect(r).toEqual({ tabella: true, funzione: true })
+        // funzione: resta l'execute che Postgres dà a PUBLIC.
+        expect(r).toEqual({ dati: false, svuota: true, sequenza: false, funzione: true })
       }
+    })
+  })
+
+  it('senza grant una tabella con RLS e policy è negata, con grant select si legge', async () => {
+    await db.prova(async () => {
+      await db.admin('create table chiusa (n int)')
+      await db.admin('alter table chiusa enable row level security')
+      await db.admin('create policy tutti on chiusa for select using (true)')
+      await db.admin('insert into chiusa values (1)')
+      const leggi = () => db.come(A, (q) => q('select n from chiusa'))
+
+      await expect(leggi()).rejects.toThrow('permission denied')
+      await db.admin('grant select on chiusa to authenticated')
+      expect(await leggi()).toEqual([{ n: 1 }])
     })
   })
 
