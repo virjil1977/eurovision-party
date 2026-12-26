@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StatoFinto } from '../api/finta'
 import type { AzioneShow, Edizione, VistaShow } from '../api/tipi'
@@ -334,5 +334,72 @@ describe('telecomando', () => {
     premi('Sì, salva')
     await screen.findByText('Fatto: la serata è salvata.')
     expect(document.body.textContent).not.toContain('Manca il collegamento')
+  })
+})
+
+describe('i suoni della TV', () => {
+  const interruttore = (nome: string) => screen.getByRole('switch', { name: nome }) as HTMLButtonElement
+  const accesi = () => ['Effetti', 'Musica'].map((nome) => interruttore(nome).getAttribute('aria-checked') === 'true')
+  const nelDatabase = ({ audio_effetti, audio_musica }: Edizione) => [audio_effetti, audio_musica]
+  const cambia = async (nome: string) => {
+    await waitFor(() => expect(interruttore(nome).disabled).toBe(false))
+    fireEvent.click(interruttore(nome))
+  }
+
+  it('«Effetti» e «Musica» si spengono e si riaccendono ognuno per conto suo, senza toccare lo show', async () => {
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await fai(api, 'scegli', 'gino')
+    await screen.findByRole('button', { name: 'Mostra i punti' })
+    const versione = (await api.showVista(ED)).versione
+    expect(accesi()).toEqual([true, true])
+    await cambia('Musica')
+    await waitFor(() => expect(nelDatabase(api.stato.edizioni[0]!)).toEqual([true, false]))
+    expect(accesi()).toEqual([true, false])
+    expect(bottone('Mostra i punti').disabled).toBe(false)
+    await cambia('Effetti')
+    await waitFor(() => expect(nelDatabase(api.stato.edizioni[0]!)).toEqual([false, false]))
+    await cambia('Musica')
+    await waitFor(() => expect(nelDatabase(api.stato.edizioni[0]!)).toEqual([false, true]))
+    expect(accesi()).toEqual([false, true])
+    expect((await api.showVista(ED)).versione).toBe(versione)
+  })
+
+  it.each<Edizione['stato']>(['preparazione', 'conclusa'])('ci sono anche a serata %s', async (stato) => {
+    const { api } = await apriShow({}, { stato })
+    await cambia('Effetti')
+    await waitFor(() => expect(nelDatabase(api.stato.edizioni[0]!)).toEqual([false, true]))
+    await waitFor(() => expect(accesi()).toEqual([false, true]))
+  })
+
+  it('risponde subito al tocco e aspetta la risposta prima di prenderne un altro', async () => {
+    const { api } = await apriShow()
+    const vero = api.impostaAudio
+    let arriva = () => {}
+    const spia = vi.spyOn(api, 'impostaAudio').mockImplementation(async (...a) => {
+      await new Promise<void>((si) => (arriva = si))
+      return vero(...a)
+    })
+    await cambia('Effetti')
+    expect(accesi()).toEqual([false, true])
+    expect(interruttore('Musica').disabled).toBe(true)
+    fireEvent.click(interruttore('Effetti'))
+    expect(spia).toHaveBeenCalledOnce()
+    await act(async () => arriva())
+    await waitFor(() => expect(interruttore('Musica').disabled).toBe(false))
+    expect(accesi()).toEqual([false, true])
+  })
+
+  it('se non riesce torna com’era e lo dice; se si è persa solo la risposta, nessun errore', async () => {
+    const { api } = await apriShow()
+    vi.spyOn(api, 'impostaAudio').mockRejectedValueOnce(new ErroreApi('rete'))
+    await cambia('Musica')
+    await screen.findByText('Manca il collegamento. Controlla la rete e riprova.')
+    expect(accesi()).toEqual([true, true])
+    rispostaPersa(api, 'impostaAudio')
+    await cambia('Musica')
+    await waitFor(() => expect(accesi()).toEqual([true, false]))
+    await waitFor(() => expect(interruttore('Musica').disabled).toBe(false))
+    expect(avvisi()).toEqual([])
   })
 })

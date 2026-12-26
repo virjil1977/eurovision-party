@@ -81,7 +81,7 @@ export function Show(schermata: Schermata) {
 
   return (
     <main className="colonna stretta telecomando">
-      <h1>Show</h1>
+      <SuoniTv api={api} edizione={edizione} rileggi={rileggi} />
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <InTv api={api} vista={vista} conclusa={conclusa} />
       {azione.errore && partenza === versione && <p className="errore" role="alert">{spiega(azione.errore)}.</p>}
@@ -138,6 +138,42 @@ export function Show(schermata: Schermata) {
         </section>
       )}
     </main>
+  )
+}
+
+/** Il titolo e, accanto, i suoni della TV: sempre a portata di dito, senza togliere posto ai comandi dello show. */
+function SuoniTv({ api, edizione, rileggi }: Pick<Schermata, 'api' | 'edizione'> & { rileggi: () => Promise<unknown> }) {
+  const { occupato, errore, fai } = useAzione(rileggi)
+  const vero = { effetti: edizione.audio_effetti, musica: edizione.audio_musica }
+  const [voluto, setVoluto] = useState(vero)
+  // Risponde subito al tocco; poi vale ciò che dice il database.
+  const mostrato = occupato ? voluto : vero
+  // Se si è persa solo la risposta non è un errore.
+  const fallito = errore && (voluto.effetti !== vero.effetti || voluto.musica !== vero.musica)
+
+  const interruttore = (quale: 'effetti' | 'musica', nome: string) => (
+    <button
+      type="button" role="switch" className="interruttore" aria-checked={mostrato[quale]} disabled={occupato}
+      onClick={() => {
+        const nuovo = { ...vero, [quale]: !vero[quale] }
+        setVoluto(nuovo)
+        void fai(() => api.impostaAudio(edizione.id, nuovo))
+      }}
+    >
+      {nome}
+    </button>
+  )
+  return (
+    <>
+      <div className="titolo">
+        <h1>Show</h1>
+        <div className="suoni" role="group" aria-label="Suoni della TV">
+          {interruttore('effetti', 'Effetti')}
+          {interruttore('musica', 'Musica')}
+        </div>
+      </div>
+      {fallito && <p className="errore" role="alert">{spiega(errore)}.</p>}
+    </>
   )
 }
 

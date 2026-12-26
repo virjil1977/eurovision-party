@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { MiaEdizione, VistaShow } from '../../api/tipi'
+import { ULTIMI_PUNTI } from '../Scena'
+import { Impianto } from './impianto'
+import type { Base } from './musica'
+import { scena, suoniDelPasso } from './passi'
+import { RULLO } from './suoni'
+
+/** Ciò che la TV sta mostrando: vedi useSpettacolo. */
+interface InScena {
+  edizione: MiaEdizione
+  vista: VistaShow
+}
+
+/** Quando ascoltare che cosa: l'attesa del podio comincia dagli ultimi punti, come in Scena. */
+type Finale = 'lontano' | 'rullo' | 'podio'
+
+/**
+ * I suoni della TV: seguono la vista, mai il disegno della pagina, e obbediscono ai due interruttori dell'edizione.
+ * Tutto comincia da `attiva`, da chiamare in un clic. Dove il browser non sa suonare la TV resta muta e basta.
+ */
+export function useAudio(inScena: InScena | null) {
+  const [impianto, setImpianto] = useState<Impianto | null>(null)
+  const [acceso, setAcceso] = useState(false)
+  const [finale, setFinale] = useState<Finale>('lontano')
+  const altoparlanti = useRef<Impianto | null>(null)
+
+  const { edizione, vista } = inScena ?? {}
+  const id = edizione?.id ?? null
+  const effetti = edizione?.audio_effetti ?? false
+  const musica = edizione?.audio_musica ?? false
+  const base = edizione && vista ? baseDi(edizione, vista, finale) : null
+  // Prima degli effetti: se arrivano insieme, un interruttore spento vale già per questo passo.
+  useEffect(() => {
+    altoparlanti.current = impianto
+    impianto?.regola(effetti, base, musica)
+  }, [impianto, effetti, base, musica])
+  useEffect(() => () => impianto?.chiudi(), [impianto])
+
+  const prima = useRef<InScena | null>(null)
+  useEffect(() => {
+    const vecchia = prima.current?.edizione.id === inScena?.edizione.id ? prima.current?.vista ?? null : null
+    if (inScena && !(vecchia && scena(vecchia) === scena(inScena.vista))) {
+      altoparlanti.current?.interrompi()
+      altoparlanti.current?.suona(suoniDelPasso(vecchia, inScena.vista))
+    }
+    prima.current = inScena
+  }, [inScena])
+
+  const inShow = vista !== undefined && vista.fase !== 'fermo'
+  const finito = inShow && vista.top5Finito && !!vista.top5?.classifica.length
+  /** L'edizione di cui si è visto lo show ancora in corso: solo allora il podio è una novità. */
+  const seguita = useRef<string | null>(null)
+  useEffect(() => {
+    if (!finito) {
+      seguita.current = inShow ? id : null
+      setFinale('lontano')
+      return
+    }
+    if (seguita.current !== id) {
+      setFinale('podio')
+      return
+    }
+    const fra = (quando: number, quale: 'rullo' | 'podio') =>
+      setTimeout(() => {
+        setFinale(quale)
+        altoparlanti.current?.suona([{ suono: quale, tra: 0 }])
+      }, quando)
+    const orologi = [fra(ULTIMI_PUNTI - RULLO * 1000, 'rullo'), fra(ULTIMI_PUNTI, 'podio')]
+    return () => orologi.forEach(clearTimeout)
+  }, [id, inShow, finito])
+
+  const attiva = useCallback(() => {
+    try {
+      const nuovo = altoparlanti.current ?? new Impianto(setAcceso)
+      altoparlanti.current = nuovo
+      setImpianto(nuovo)
+      nuovo.riprendi()
+    } catch {
+      // Nessuna uscita audio: si resta in silenzio.
+    }
+  }, [])
+
+  const serve = !edizione || (edizione.stato !== 'conclusa' && (effetti || musica))
+  return { daAttivare: 'AudioContext' in window && !acceso && serve, attiva }
+}
+
+/** A serata aperta quella leggera, durante lo show quella tesa, che tace dal rullo in poi. */
+function baseDi({ stato }: MiaEdizione, { fase }: VistaShow, finale: Finale): Base | null {
+  if (stato !== 'in_corso') return null
+  if (fase === 'fermo') return 'vigilia'
+  return finale === 'lontano' ? 'show' : null
+}

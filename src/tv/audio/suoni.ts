@@ -1,0 +1,128 @@
+import { accordo, campana, caso, soffio, tamburo, tono, type Banco } from './strumenti'
+
+// Gli effetti, tutti in fa maggiore come la musica della vigilia, così ci stanno sopra. I tempi della scena sono in passi.ts.
+
+/** Quanto dura il rullo: finisce quando compare il podio. */
+export const RULLO = 3.2
+/** Quando sale ogni gradino del podio, dal terzo posto al primo; come in tv.css. */
+export const GRADINI = { 3: 0.2, 2: 0.9, 1: 1.7 }
+
+const APPLAUSO = 6.5
+
+export interface BancoEffetti extends Banco {
+  applauso: AudioBuffer
+}
+
+/** Dal quinto posto al primo si sale. */
+const SCALA = [84, 81, 79, 77, 72]
+
+export const SUONI = {
+  /** Un concorrente entra in scena. */
+  chiamata(b: BancoEffetti, quando: number) {
+    tamburo(b, quando, 120, 58, { vol: 0.3, cala: 0.14, eco: 0.3 })
+    soffio(b, quando, 'bandpass', 500, { vol: 0.08, attacco: 0.4, cala: 0.12, eco: 0.5 }, { a: 2200, durante: 0.5 })
+    ;[53, 60, 65, 69, 72, 77].forEach((n, i) =>
+      campana(b, quando + 0.08 + i * 0.075, n, { vol: 0.13 + i * 0.012, cala: 0.4, eco: 0.5, lato: (i - 2.5) / 5 }, 0.5))
+  },
+  /** Un pronostico giusto. */
+  giusto(b: BancoEffetti, quando: number, posto = 1) {
+    const n = SCALA[posto - 1]!
+    const vol = 0.27 - posto * 0.012
+    campana(b, quando, n, { vol, cala: 0.3, eco: 0.45 }, 1)
+    campana(b, quando + 0.07, n + 12, { vol: vol * 0.3, cala: 0.3, eco: 0.7, lato: 0.4 })
+    campana(b, quando, n - 12, { vol: vol * 0.5, cala: 0.2, eco: 0.3 })
+  },
+  /** Un pronostico sbagliato: lo stesso passo, ma smorzato. Non deve prendere in giro nessuno. */
+  sbagliato(b: BancoEffetti, quando: number, posto = 1) {
+    const n = SCALA[posto - 1]! - 24
+    campana(b, quando, n, { vol: 0.42, cala: 0.08, eco: 0.25 }, 0.5)
+    soffio(b, quando, 'lowpass', 700, { vol: 0.2, attacco: 0.002, cala: 0.02 })
+  },
+  /** Il nome scivola in classifica e arriva al suo posto. */
+  arrivo(b: BancoEffetti, quando: number) {
+    soffio(b, quando, 'bandpass', 350, { vol: 0.2, attacco: 0.38, cala: 0.05, eco: 0.3 }, { a: 1900, durante: 0.42 })
+    const colpo = quando + 0.42
+    tamburo(b, colpo, 170, 55, { vol: 0.5, cala: 0.13, eco: 0.25 })
+    soffio(b, colpo, 'lowpass', 1400, { vol: 0.16, attacco: 0.002, cala: 0.03, eco: 0.4 })
+    accordo(b, colpo, [53, 60, 65], 1300, { vol: 0.06, attacco: 0.02, tiene: 0.1, cala: 0.25, eco: 0.5 })
+  },
+  /** In testa c'è un nome nuovo. */
+  primo(b: BancoEffetti, quando: number) {
+    accordo(b, quando, [58, 65, 70, 74], 1800, { vol: 0.065, attacco: 0.05, tiene: 0.2, cala: 0.1, eco: 0.5 })
+    accordo(b, quando + 0.36, [53, 60, 65, 69, 72], 2200, { vol: 0.075, attacco: 0.05, tiene: 0.5, cala: 0.3, eco: 0.6 })
+    tamburo(b, quando + 0.36, 150, 87, { vol: 0.35, cala: 0.2, eco: 0.3 })
+    ;[77, 81, 84, 89, 93].forEach((n, i) =>
+      campana(b, quando + 0.4 + i * 0.08, n, { vol: 0.09, cala: 0.35, eco: 0.8, lato: i % 2 ? 0.4 : -0.4 }))
+  },
+  /** L'attesa del podio: un rullo che cresce, e all'ultimo si ferma. */
+  rullo(b: BancoEffetti, quando: number) {
+    const passo = 0.055
+    const colpi = Math.floor((RULLO - 0.05) / passo)
+    const tira = caso(5)
+    for (let i = 0; i < colpi; i++) {
+      const cresce = 0.18 + 0.82 * (i / colpi) ** 1.8
+      // Due mani: mai uguali.
+      const t = quando + i * passo + tira() * 0.006
+      const lato = i % 2 ? 0.15 : -0.15
+      soffio(b, t, 'bandpass', 1500, { vol: 0.75 * cresce * (i % 2 ? 0.85 : 1), attacco: 0.002, cala: 0.022, eco: 0.35, lato })
+      if (i % 2 === 0) tamburo(b, t, 105, 87, { vol: 0.24 * cresce, cala: 0.05, eco: 0.15 })
+    }
+  },
+  /** Un accordo per ogni gradino che sale, poi gli applausi. */
+  podio(b: BancoEffetti, quando: number) {
+    const [terzo, secondo, primo] = [quando + GRADINI[3], quando + GRADINI[2], quando + GRADINI[1]]
+    accordo(b, terzo, [46, 58, 62, 65], 1500, { vol: 0.07, attacco: 0.05, tiene: 0.32, cala: 0.1, eco: 0.5 })
+    accordo(b, secondo, [48, 60, 64, 67, 70], 1800, { vol: 0.07, attacco: 0.05, tiene: 0.4, cala: 0.1, eco: 0.5 })
+    accordo(b, primo, [41, 53, 60, 65, 69, 72, 79], 2600, { vol: 0.075, attacco: 0.06, tiene: 1.5, cala: 0.5, eco: 0.6 })
+    tamburo(b, terzo, 140, 58, { vol: 0.35, cala: 0.18, eco: 0.3 })
+    tamburo(b, secondo, 150, 65, { vol: 0.4, cala: 0.18, eco: 0.3 })
+    tamburo(b, primo, 170, 44, { vol: 0.5, cala: 0.3, eco: 0.3 })
+    soffio(b, primo, 'bandpass', 4200, { vol: 0.12, attacco: 0.01, cala: 0.45, eco: 0.4 }, { q: 0.5 })
+    ;[77, 81, 84, 86, 89, 93].forEach((n, i) =>
+      campana(b, primo + 0.55 + i * 0.09, n, { vol: 0.08, cala: 0.45, eco: 0.8, lato: i % 2 ? 0.5 : -0.5 }))
+    tono(b, primo, 87.31, { vol: 0.14, attacco: 0.05, tiene: 1.5, cala: 0.4 })
+
+    const applauso = b.ctx.createBufferSource()
+    applauso.buffer = b.applauso
+    applauso.connect(b.uscita)
+    applauso.start(primo + 0.2)
+  },
+}
+export type Suono = keyof typeof SUONI
+
+/** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
+export const DURATA: Record<Suono, number> = {
+  chiamata: 1.6, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.2 + APPLAUSO,
+}
+
+/** Una quarantina di persone che battono le mani, ognuna al suo ritmo; alla fine smettono una alla volta. */
+export function creaApplauso(ctx: BaseAudioContext): AudioBuffer {
+  const sr = ctx.sampleRate
+  const buffer = ctx.createBuffer(2, APPLAUSO * sr, sr)
+  const canali = [buffer.getChannelData(0), buffer.getChannelData(1)]
+  const tira = caso(7)
+  for (let persona = 0; persona < 44; persona++) {
+    const passo = 0.2 + tira() * 0.11
+    const lato = 0.15 + tira() * 0.7
+    const forza = 0.4 + tira() * 0.6
+    const smette = 3.2 + tira() * 2.9
+    // Mani più o meno grandi: ognuna risuona a modo suo.
+    const giro = (2 * Math.PI * (650 + tira() * 1100)) / sr
+    const raggio = Math.exp((-Math.PI * 500) / sr)
+    for (let t = tira() * 0.7; t < smette; t += passo * (0.9 + tira() * 0.2)) {
+      const inizio = Math.floor(t * sr)
+      const vol = forza * (0.75 + tira() * 0.25) * Math.min(1, 0.3 + t) * Math.min(1, (smette - t) / 1.2)
+      const cade = Math.exp(-1 / (0.007 * sr))
+      let [uno, due, spinta] = [0, 0, vol]
+      for (let i = 0; i < 0.045 * sr && inizio + i < buffer.length; i++) {
+        const y = (tira() * 2 - 1) * spinta * 0.05 + 2 * raggio * Math.cos(giro) * uno - raggio * raggio * due
+        due = uno
+        uno = y
+        spinta *= cade
+        canali[0]![inizio + i]! += y * (1 - lato)
+        canali[1]![inizio + i]! += y * lato
+      }
+    }
+  }
+  return buffer
+}

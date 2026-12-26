@@ -1,0 +1,169 @@
+import { preparaBase, type Base } from './musica'
+import type { Evento } from './passi'
+import { creaRiverbero, creaRumore, creaSala } from './strumenti'
+import { creaApplauso, DURATA, SUONI } from './suoni'
+
+/** Quanto si abbassa la musica sotto un effetto. */
+const SOTTO = 0.3
+// Costanti di tempo, in secondi: dopo tre volte tanto il cambiamento è quasi finito.
+const SUBITO = 0.05
+const PIANO = 0.7
+/** Un attimo di margine, perché la prima nota non cominci nel passato. */
+const PRONTI = 0.03
+
+/** L'ultimo tratto prima degli altoparlanti: tiene a freno i momenti in cui suona tutto insieme. */
+export function creaUscita(ctx: BaseAudioContext): AudioNode {
+  const limite = ctx.createDynamicsCompressor()
+  limite.threshold.value = -6
+  limite.knee.value = 3
+  limite.ratio.value = 20
+  limite.attack.value = 0.002
+  limite.release.value = 0.2
+  // Il compressore del browser rialza da sé ciò che esce: qui torna al livello di prima.
+  const volume = ctx.createGain()
+  volume.gain.value = 0.65
+  limite.connect(volume).connect(ctx.destination)
+  return limite
+}
+
+/** Il banco degli effetti, che escono da `uscita` con il loro riverbero. */
+export function creaBancoEffetti(ctx: BaseAudioContext, uscita: AudioNode) {
+  const eco = creaSala(ctx, creaRiverbero(ctx))
+  eco.connect(uscita)
+  return { ctx, uscita, eco, rumore: creaRumore(ctx), applauso: creaApplauso(ctx) }
+}
+
+/** Gli altoparlanti della TV. Va creato dentro un clic: prima il browser non lascia suonare. */
+export class Impianto {
+  private readonly ctx = new AudioContext()
+  private readonly effetti = this.ctx.createGain()
+  private readonly musica = this.ctx.createGain()
+  private readonly banco = creaBancoEffetti(this.ctx, this.effetti)
+  private readonly inCorso = new Set<() => void>()
+  private readonly basi = new Map<Base, Promise<AudioBuffer>>()
+  private conEffetti = false
+  private base: Base | null = null
+  private sfuma: ((quanto: number) => void) | null = null
+  /** Fino a quando la musica resta bassa. */
+  private bassaFino = 0
+
+  /** `cambiato` sa se si sente davvero: il browser può sospendere tutto quando vuole. */
+  constructor(cambiato: (acceso: boolean) => void) {
+    const uscita = creaUscita(this.ctx)
+    this.effetti.connect(uscita)
+    this.musica.connect(uscita)
+    this.ctx.onstatechange = () => {
+      // Al risveglio non devono ripartire effetti di passi ormai vecchi.
+      if (!this.acceso) this.interrompi()
+      cambiato(this.acceso)
+    }
+  }
+
+  get acceso() {
+    return this.ctx.state === 'running'
+  }
+
+  riprendi() {
+    this.ctx.resume().catch(() => {})
+  }
+
+  chiudi() {
+    this.ctx.onstatechange = null
+    this.interrompi()
+    this.base = null
+    this.ctx.close().catch(() => {})
+  }
+
+  regola(effetti: boolean, base: Base | null, musica: boolean) {
+    this.conEffetti = effetti
+    // Anche il riverbero di ciò che ha appena suonato.
+    this.effetti.gain.setTargetAtTime(effetti ? 1 : 0, this.ctx.currentTime, SUBITO)
+    if (!effetti) this.interrompi()
+    const voluta = musica ? base : null
+    if (voluta === this.base) return
+    this.base = voluta
+    this.sfuma?.(musica ? PIANO : SUBITO)
+    this.sfuma = null
+    if (voluta) void this.comincia(voluta)
+  }
+
+  suona(eventi: Evento[]) {
+    if (!eventi.length || !this.conEffetti || !this.acceso) return
+    const { ctx } = this
+    // Ogni gruppo ha i suoi due ingressi: staccandoli si ferma tutto, anche le note già in programma.
+    const uscita = ctx.createGain()
+    const eco = ctx.createGain()
+    uscita.connect(this.effetti)
+    eco.connect(this.banco.eco)
+    const inizio = ctx.currentTime + PRONTI
+    let durata = 0
+    for (const { suono, tra, posto } of eventi) {
+      SUONI[suono]({ ...this.banco, uscita, eco }, inizio + tra, posto)
+      durata = Math.max(durata, tra + DURATA[suono])
+    }
+    this.abbassa(inizio, inizio + durata)
+
+    const stacca = () => {
+      uscita.disconnect()
+      eco.disconnect()
+    }
+    const ferma = () => {
+      clearTimeout(orologio)
+      this.inCorso.delete(ferma)
+      for (const { gain } of [uscita, eco]) gain.setTargetAtTime(0, ctx.currentTime, SUBITO)
+      setTimeout(stacca, SUBITO * 8000)
+    }
+    // Un po' oltre la durata, perché anche l'ultima nota si spenga da sé.
+    const orologio = setTimeout(() => {
+      this.inCorso.delete(ferma)
+      stacca()
+    }, (durata + 3) * 1000)
+    this.inCorso.add(ferma)
+  }
+
+  /** Ferma gli effetti a metà e rialza la musica. */
+  interrompi() {
+    if (!this.inCorso.size) return
+    this.inCorso.forEach((ferma) => ferma())
+    this.bassaFino = 0
+    this.abbassa(this.ctx.currentTime, this.ctx.currentTime)
+  }
+
+  private abbassa(da: number, a: number) {
+    const { gain } = this.musica
+    this.bassaFino = Math.max(this.bassaFino, a)
+    gain.cancelScheduledValues(da)
+    if (a > da) gain.setTargetAtTime(SOTTO, da, 0.08)
+    gain.setTargetAtTime(1, this.bassaFino, PIANO)
+  }
+
+  private async comincia(base: Base) {
+    const { ctx } = this
+    let pronta = this.basi.get(base)
+    if (!pronta) this.basi.set(base, (pronta = preparaBase(base)))
+    let volume: GainNode | null = ctx.createGain()
+    // Finché non è pronta non c'è nulla da sfumare: basta non farla partire.
+    this.sfuma = () => (volume = null)
+    try {
+      const buffer = await pronta
+      if (!volume || ctx.state === 'closed') return
+      const giro = ctx.createBufferSource()
+      giro.buffer = buffer
+      giro.loop = true
+      const mio = volume
+      giro.connect(mio).connect(this.musica)
+      mio.gain.setValueAtTime(0, ctx.currentTime)
+      mio.gain.setTargetAtTime(1, ctx.currentTime, PIANO)
+      giro.onended = () => mio.disconnect()
+      giro.start()
+      this.sfuma = (quanto) => {
+        mio.gain.cancelScheduledValues(ctx.currentTime)
+        mio.gain.setTargetAtTime(0, ctx.currentTime, quanto)
+        giro.stop(ctx.currentTime + quanto * 8)
+      }
+    } catch {
+      // Senza memoria per prepararla la festa va avanti senza musica.
+      this.basi.delete(base)
+    }
+  }
+}

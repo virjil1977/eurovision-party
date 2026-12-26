@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Api } from '../api/tipi'
 import { prossimaFinale } from '../lib/finali'
 import { SoloRegia } from '../regia/SoloRegia'
+import { AttivaAudio } from './AttivaAudio'
+import { useAudio } from './audio/useAudio'
 import { Cartello } from './Cartello'
 import { ContoAllaRovescia } from './ContoAllaRovescia'
 import { Scena } from './Scena'
@@ -23,6 +25,7 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
   // Scelta una volta sola: allo zero non si riparte subito verso quella dell'anno dopo.
   const [finale, setFinale] = useState(() => prossimaFinale(new Date()))
   const conto = finale && finale.inizio > new Date() && <ContoAllaRovescia finale={finale} alloZero={() => setFinale(null)} />
+  const audio = useAudio(spettacolo)
   useSchermoAcceso()
   useEffect(() => {
     if (errore === 'non_autorizzato') void ricontrolla()
@@ -40,7 +43,10 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
     <div className={useMouseFermo() ? 'tv ferma' : 'tv'}>
       <main>{scena}</main>
       {errore && <p className="senza-rete" role="status">Collegamento interrotto: riprovo fra poco.</p>}
-      <SchermoIntero />
+      <div className="comandi">
+        <SchermoIntero />
+        {audio.daAttivare && <AttivaAudio attiva={audio.attiva} />}
+      </div>
     </div>
   )
 }

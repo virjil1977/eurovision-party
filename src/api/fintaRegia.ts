@@ -183,5 +183,9 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       salvaFinta(stato, ed)
       avvisa()
     },
+    async impostaAudio(ed, { effetti, musica }) {
+      Object.assign(edizione(ed), { audio_effetti: effetti, audio_musica: musica })
+      avvisa()
+    },
   }
 }

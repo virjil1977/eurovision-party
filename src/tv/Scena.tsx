@@ -7,7 +7,7 @@ import { Podio } from './Podio'
 import './tv.css'
 
 /** Quanto restano in scena i punti dell'ultimo concorrente prima che arrivi il podio. */
-const ULTIMI_PUNTI = 11_000
+export const ULTIMI_PUNTI = 11_000
 
 /** Lo show da quando è partito, disegnato dalla sola vista: la stessa scena in TV e sul telefono di chi è a casa. */
 export function Scena({ api, vista }: { api: Api; vista: VistaShow }) {

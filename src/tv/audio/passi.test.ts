@@ -1,0 +1,75 @@
+import { readFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import type { InClassifica, VistaShow } from '../../api/tipi'
+import { suoniDelPasso, TEMPI } from './passi'
+import { GRADINI } from './suoni'
+
+type Riga = [id: string, posto: number]
+const riga = ([id, posto]: Riga): InClassifica => ({ id, nome: id, cognome: 'Finta', foto: null, presente: true, posto, punti: 0 })
+/** `chi` è in scena; `punti` sono quelli dei suoi cinque posti, null se non ancora svelati. */
+function vista(chi: string | null, punti: number[] | null, classifica: Riga[] = []): VistaShow {
+  return {
+    versione: 1, fase: 'top5', azioni: [], top5Finito: false, piattiFinito: false,
+    top5: {
+      corrente: chi === null ? null : {
+        id: chi, nome: chi, cognome: 'Finta', foto: null, presente: true, totale: punti && 0,
+        pronostici: [1, 2, 3, 4, 5].map((posto) => ({ posto, paese: 'Malta', punti: punti?.[posto - 1] ?? null })),
+      },
+      classifica: classifica.map(riga), restanti: [],
+    },
+  }
+}
+const fermo: VistaShow = { versione: 0, fase: 'fermo', azioni: [], top5Finito: false, piattiFinito: false }
+const PUNTI = [12, 0, 8, 0, 0]
+const suoni = (prima: VistaShow | null, dopo: VistaShow) => suoniDelPasso(prima, dopo).map((e) => e.suono)
+
+it('chi entra in scena si sente una volta', () => {
+  expect(suoni(vista(null, null), vista('ada', null))).toEqual(['chiamata'])
+  expect(suoni(vista('ada', PUNTI, [['ada', 1]]), vista('ugo', null, [['ada', 1]]))).toEqual(['chiamata'])
+  expect(suoni(fermo, vista(null, null))).toEqual([])
+})
+
+it('i punti suonano dal quinto posto al primo, poi il nome arriva in classifica', () => {
+  const eventi = suoniDelPasso(vista('ada', null), vista('ada', PUNTI, [['ada', 1]]))
+  expect([...eventi].sort((a, b) => a.tra - b.tra).map((e) => [e.suono, e.posto])).toEqual([
+    ['sbagliato', 5], ['sbagliato', 4], ['giusto', 3], ['sbagliato', 2], ['giusto', 1], ['arrivo', undefined],
+  ])
+})
+
+it.each<[string, Riga[], boolean]>([
+  ['da solo in testa', [['ugo', 1], ['ada', 2]], true],
+  ['apre la classifica', [['ugo', 1]], false],
+  ['primo a pari merito', [['ada', 1], ['ugo', 1]], false],
+  ['secondo', [['ada', 1], ['ugo', 2]], false],
+])('un nuovo primo: %s', (_caso, dopo, si) => {
+  const prima = dopo.filter(([id]) => id !== 'ugo').map(([id]): Riga => [id, 1])
+  expect(suoni(vista('ugo', null, prima), vista('ugo', PUNTI, dopo)).includes('primo')).toBe(si)
+})
+
+it.each<[string, VistaShow | null, VistaShow]>([
+  ['la prima vista letta', null, vista('ada', PUNTI, [['ada', 1]])],
+  ['la stessa vista riletta, da svelare', vista('ada', null), vista('ada', null)],
+  ['la stessa vista riletta, svelata', vista('ada', PUNTI, [['ada', 1]]), vista('ada', PUNTI, [['ada', 1]])],
+  ['«Indietro» sui punti', vista('ada', PUNTI, [['ada', 1]]), vista('ada', null)],
+  ['«Indietro» sulla scelta', vista('ugo', null, [['ada', 1]]), vista('ada', PUNTI, [['ada', 1]])],
+  ['due «Indietro» fra una lettura e l’altra', vista('ugo', null, [['ada', 1]]), vista('ada', null)],
+  ['«Ricomincia»', vista('ada', PUNTI, [['ada', 1]]), vista(null, null)],
+  ['lo show annullato', vista('ada', PUNTI, [['ada', 1]]), fermo],
+])('non suona nulla: %s', (_caso, prima, dopo) => {
+  expect(suoni(prima, dopo)).toEqual([])
+})
+
+it('se una lettura salta la scelta, i punti svelati si sentono lo stesso, e solo i suoi', () => {
+  const eventi = suoni(vista('ada', PUNTI, [['ada', 1]]), vista('ugo', PUNTI, [['ada', 1], ['ugo', 1]]))
+  expect(eventi).toHaveLength(6)
+  expect(eventi).not.toContain('chiamata')
+})
+
+it('i tempi sono quelli delle animazioni in tv.css', () => {
+  const css = readFileSync('src/tv/tv.css', 'utf8')
+  expect(css).toContain(`--quando: calc(${TEMPI.primoPunto}s + (5 - var(--n)) * ${TEMPI.fraIPunti}s)`)
+  expect(css).toMatch(new RegExp(`\\.svelato ~ \\.classifica \\.evidenza \\{\\s*animation-delay: ${TEMPI.riga}s`))
+  for (const [posto, quando] of Object.entries(GRADINI)) {
+    expect(css).toMatch(new RegExp(`\\.posto-${posto} \\{\\s*animation-delay: ${quando}s`))
+  }
+})

@@ -229,6 +229,14 @@ describe('errori', () => {
 })
 
 describe('letture', () => {
+  it('le edizioni hanno i due interruttori dell’audio', async () => {
+    c.risposte.edizioni = [ok([])]
+    await api('regia').mieEdizioni()
+    expect(c.letture[0]!.colonne).toMatch(/audio_effetti, audio_musica/)
+    await api('regia').impostaAudio('e', { effetti: true, musica: false })
+    expect(c.rpc).toHaveBeenLastCalledWith('imposta_audio', { p_edizione: 'e', p_effetti: true, p_musica: false })
+  })
+
   it('non chiede mai tutte le colonne', async () => {
     c.risposte.partecipazioni = [ok([])]
     for (const ruolo of ['ospite', 'regia'] as const) {

@@ -25,6 +25,9 @@ export interface Edizione {
   in_rivelazione: Gioco | 'finale' | null
   piatti_svelati: boolean
   nome_gioco2: string
+  /** I suoni dello schermo TV. */
+  audio_effetti: boolean
+  audio_musica: boolean
 }
 
 export interface Partecipazione {
@@ -253,6 +256,8 @@ export interface Api {
   statoSerata(edizione: string): Promise<StatoOspite[]>
   showAzione(edizione: string, versione: number, azione: AzioneShow, persona?: string): Promise<VistaShow>
   salvaEdizione(edizione: string): Promise<void>
+  /** Anche a serata conclusa. Non è un passo dello show. */
+  impostaAudio(edizione: string, audio: { effetti: boolean; musica: boolean }): Promise<void>
   chiudiFoto(edizione: string, chiuse: boolean): Promise<void>
   spazioUsato(): Promise<number>
   copiaSerata(edizione: string): Promise<CopiaSerata>

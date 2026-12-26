@@ -116,6 +116,20 @@ describe('come il database', () => {
     expect(chiuse()).toEqual([false, true])
   })
 
+  it('effetti e musica della TV si cambiano anche a serata conclusa, e lo show resta dov’era', async () => {
+    const { ospite, regia } = crea({ edizioni: [edizioneFinta({ stato: 'conclusa' })] })
+    const prima = await regia.showVista(ED)
+    let avvisi = 0
+    regia.segui(ED, () => avvisi++)
+    expect((await regia.mieEdizioni())[0]).toMatchObject({ audio_effetti: true, audio_musica: true })
+    await regia.impostaAudio(ED, { effetti: true, musica: false })
+    expect((await regia.mieEdizioni())[0]).toMatchObject({ audio_effetti: true, audio_musica: false })
+    expect(avvisi).toBe(1)
+    expect(await regia.showVista(ED)).toEqual(prima)
+    ospite.stato.regiaDentro = false
+    await rifiuta(regia.impostaAudio(ED, { effetti: true, musica: true }), 'non_autorizzato')
+  })
+
   it('azzera il PIN, rinomina e rimuove', async () => {
     const { ospite, regia } = crea({ io: 'pina' })
     await rifiuta(regia.rinominaPersona('pina', 'GINO', 'finta'), 'nome_gia_presente')
