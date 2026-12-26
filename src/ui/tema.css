@@ -1064,6 +1064,14 @@ li.posto strong + span {
   color: #ffffff;
 }
 
+.variazione.su {
+  color: var(--verde);
+}
+
+.variazione.giu {
+  color: var(--magenta-vivo);
+}
+
 .pass .punteggio .variazione {
   font-size: 26px;
   font-weight: 700;

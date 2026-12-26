@@ -4,6 +4,7 @@ import { messaggio } from '../lib/errori'
 import { Attesa } from '../ui/Attesa'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
+import { Variazione } from '../ui/Variazione'
 import { AvvisoVoto } from './AvvisoVoto'
 import { FotoProfilo } from './FotoProfilo'
 import type { Schermata } from './sezioni'
@@ -96,17 +97,14 @@ function Chi({ persona, edizione }: { persona: Persona; edizione: MiaEdizione })
 function Punteggio({ riga }: { riga: RigaGenerale | null }) {
   if (!riga) return <p className="punteggio">Il tuo punteggio arriva dopo la prima serata</p>
   const { punteggio, variazione, anni } = riga
-  const di = Math.abs(variazione)
   return (
     <div className="punteggio">
       <span>Il tuo punteggio</span>
       <strong data-testid="punteggio">
         <span aria-hidden="true">{punteggio}</span>
-        {variazione !== 0 && (
-          <span aria-hidden="true" className="variazione"> {variazione > 0 ? '▲' : '▼'} {di}</span>
-        )}
+        <Variazione di={variazione} />
         <span className="solo-voce">
-          {punteggio}{variazione !== 0 && `, in ${variazione > 0 ? 'crescita' : 'calo'} di ${di}`}
+          {punteggio}{variazione !== 0 && `, in ${variazione > 0 ? 'crescita' : 'calo'} di ${Math.abs(variazione)}`}
         </span>
       </strong>
       {anni.length > 0 && <span>{anni.map((a) => `${a.anno}: ${a.posto_top5}° posto`).join(', ')}</span>}
