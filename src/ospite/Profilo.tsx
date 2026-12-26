@@ -1,47 +1,27 @@
-import { useCallback, useEffect } from 'react'
 import type { Api, MiaEdizione, Persona, RigaGenerale } from '../api/tipi'
 import { messaggio } from '../lib/errori'
 import { Attesa } from '../ui/Attesa'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
-import { useLettura } from '../ui/useLettura'
+import { AvvisoVoto } from './AvvisoVoto'
 import { FotoProfilo } from './FotoProfilo'
 import type { Schermata } from './sezioni'
-import { statoTop5 } from './statoTop5'
+import { faseTop5, invitoAlVoto, quanteScelte, statoTop5, vistaDi } from './statoTop5'
+import { useSerata } from './useSerata'
 
-async function leggiProfilo(api: Api) {
-  const [io, mie] = await Promise.all([api.mioProfilo(), api.mieEdizioni()])
-  // La serata in corso o, se non c'è, l'ultima a cui ha partecipato.
-  const edizione = mie.find((e) => e.stato === 'in_corso') ?? mie[0]
-  if (!io || !edizione) return { dentro: false as const }
-  const [generale, voto, vista] = await Promise.all([
-    api.classificaGenerale(),
-    api.mioVoto(edizione.id),
-    edizione.stato === 'in_corso' ? api.showVista(edizione.id) : null,
-  ])
-  return {
-    dentro: true as const,
-    io,
-    edizione,
-    punteggio: generale.find((riga) => riga.persona === io.id) ?? null,
-    top5: statoTop5(edizione, voto, vista),
-  }
+async function leggi(api: Api, edizione: MiaEdizione) {
+  const [io, generale, vista] = await Promise.all([api.mioProfilo(), api.classificaGenerale(), vistaDi(api, edizione)])
+  return io && { io, vista, punteggio: generale.find((riga) => riga.persona === io.id) ?? null }
 }
 
-export function Profilo({ api, fuori }: Schermata) {
-  const { dati, errore, rileggi } = useLettura(useCallback(() => leggiProfilo(api), [api]))
-
-  const daSeguire = dati?.dentro && dati.edizione.stato !== 'conclusa' ? dati.edizione.id : null
-  useEffect(() => (daSeguire ? api.segui(daSeguire, () => void rileggi()) : undefined), [api, daSeguire, rileggi])
-
-  // Nel frattempo la regia lo ha tolto o gli ha azzerato il PIN.
-  const tolto = dati?.dentro === false
-  useEffect(() => {
-    if (tolto) fuori()
-  }, [tolto, fuori])
-
-  if (!dati?.dentro) return <Attesa errore={errore} riprova={() => void rileggi()} />
-  const { io, edizione, punteggio, top5 } = dati
+export function Profilo(schermata: Schermata) {
+  const { api } = schermata
+  const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
+  if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
+  const { edizione, resto: { io, vista, punteggio }, salvato } = serata
+  const fase = faseTop5(edizione, vista)
+  const scelti = quanteScelte(salvato)
+  const invito = invitoAlVoto(fase, scelti)
   const avvisi = avvisiDelMomento(edizione)
 
   return (
@@ -52,7 +32,12 @@ export function Profilo({ api, fuori }: Schermata) {
         {avvisi.length > 0 && (
           <ul className="avvisi" aria-label="Avvisi">{avvisi.map((testo) => <li key={testo}>{testo}</li>)}</ul>
         )}
-        <p>{top5}</p>
+        <AvvisoVoto voto={voto} />
+        <p>{statoTop5(fase, edizione.anno, scelti)}</p>
+        <div className="scelta">
+          {invito && <a className="bottone" href="#/vota">{invito}</a>}
+          <a className="bottone contorno" href="#/canzoni">Ascolta le canzoni</a>
+        </div>
       </div>
       <div className="palco">
         <Raggiera />

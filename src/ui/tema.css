@@ -267,6 +267,212 @@ label.bottone:focus-within {
   font-weight: 600;
 }
 
+/* Le sezioni a una colonna: titolo grande, testo, riquadri */
+
+.colonna {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 48px) clamp(16px, 4vw, 40px) 40px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 3vw, 32px);
+}
+
+.colonna.stretta {
+  max-width: 760px;
+}
+
+.colonna > h1 {
+  font-size: clamp(38px, 5.4vw, 68px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.colonna p:not(.nota, .errore) {
+  max-width: 38em;
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.colonna .scheda {
+  margin: 20px 0 0;
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: none;
+  gap: 24px;
+}
+
+.colonna ol.posti {
+  gap: 18px;
+}
+
+.canzoni {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+}
+
+.canzoni li {
+  padding: 16px 16px 16px 20px;
+  border-radius: 20px;
+  background: var(--scheda);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.canzoni div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--chiaro);
+  overflow-wrap: anywhere;
+}
+
+.canzoni h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.canzoni strong {
+  font-weight: 600;
+  color: #ff9dbb;
+}
+
+.canzoni a {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.canzoni svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--notte);
+  stroke: var(--notte);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+/* I cinque posti, da scegliere o già scelti */
+
+.posti {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.posto {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+}
+
+.posto .numero {
+  grid-row: span 2;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.posto .sopra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--chiaro);
+}
+
+.posto .sopra .salvato {
+  color: #ffffff;
+}
+
+.posto .sopra .non_salvato {
+  color: var(--rosa);
+}
+
+.posto select {
+  width: 100%;
+  height: 54px;
+  padding: 0 18px;
+  border: 1.5px solid #ffffff;
+  border-radius: 27px;
+  background: var(--scheda);
+  color: #ffffff;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 18px;
+  text-overflow: ellipsis;
+}
+
+.posto select:disabled {
+  opacity: 0.65;
+}
+
+li.posto {
+  row-gap: 0;
+  overflow-wrap: anywhere;
+}
+
+li.posto strong {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+li.posto strong:last-child {
+  grid-row: span 2;
+}
+
+li.posto strong + span {
+  font-size: 16px;
+  color: var(--chiaro);
+}
+
+.conferma {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nota.centrata {
+  text-align: center;
+}
+
+/* Bottoni affiancati, o uno sotto l'altro se non ci stanno. */
+.scelta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.conferma .scelta .bottone {
+  flex: 1 1 160px;
+}
+
 /* Bottoni */
 
 .bottone {
@@ -284,7 +490,26 @@ label.bottone:focus-within {
   font-size: 18px;
   font-weight: 700;
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.bottone.contorno {
+  border: 1.5px solid #ffffff;
+  background: transparent;
+  font-weight: 600;
+}
+
+.bottone.largo {
+  width: 100%;
+  min-height: 56px;
+  font-size: 19px;
+}
+
+.bottone.largo:disabled {
+  background: #2a3270;
+  color: var(--chiaro);
+  opacity: 1;
 }
 
 .scheda > .bottone[type='submit'] {

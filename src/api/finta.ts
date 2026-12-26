@@ -1,8 +1,8 @@
 import { ErroreApi } from '../lib/errori'
-import type { Api, Canzone, Edizione, Foto, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
+import type { Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
 
 // Un'Api in memoria per i test e per guardare le schermate senza database. Non ripete le regole del
-// database: simula l'ingresso e le letture, il resto cambia solo lo stato.
+// database: simula l'ingresso, le letture e il voto della top 5, il resto cambia solo lo stato.
 
 export interface StatoFinto {
   /** La persona collegata a questo telefono. */
@@ -93,6 +93,15 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
         return [{ ...e, partecipazione: { presente, top5_chiuso, piatti_chiuso } }]
       })
       .sort((a, b) => b.anno - a.anno)
+  /** I controlli di private.esigi_voto_aperto, nello stesso ordine. */
+  const esigiVotoAperto = (id: string, gioco: Gioco) => {
+    const mia = stato.partecipazioni.find((p) => p.edizione === id && p.persona === stato.io)
+    if (!mia) throw new ErroreApi('non_autorizzato')
+    const e = edizione(id)
+    if (e.stato !== 'in_corso' || !(gioco === 'top5' ? e.top5_aperta : e.piatti_aperta)) throw new ErroreApi('votazione_chiusa')
+    if (gioco === 'top5' ? mia.top5_chiuso : mia.piatti_chiuso) throw new ErroreApi('voto_gia_chiuso')
+    return mia
+  }
   const conserva = (percorso: string, file: Blob) => {
     try {
       stato.file[percorso] = URL.createObjectURL(file)
@@ -167,15 +176,18 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     },
 
     async votaTop5(ed, posto, canzone) {
+      esigiVotoAperto(ed, 'top5')
+      if (![1, 2, 3, 4, 5].includes(posto)) throw new ErroreApi('dati_non_validi')
+      if (canzone && !stato.canzoni[ed]?.some((c) => c.id === canzone)) throw new ErroreApi('non_autorizzato')
       const voto = [...(stato.voti[ed] ?? [null, null, null, null, null])]
       if (canzone && voto.some((c, i) => c === canzone && i !== posto - 1)) throw new ErroreApi('canzone_gia_scelta')
       voto[posto - 1] = canzone
+      // Senza avvisa(): anche nel database i voti non passano dalla diretta.
       stato.voti[ed] = voto
-      avvisa()
     },
     async chiudiVoto(ed, gioco) {
-      const mia = stato.partecipazioni.find((p) => p.edizione === ed && p.persona === stato.io)
-      if (!mia) throw new ErroreApi('non_autorizzato')
+      const mia = esigiVotoAperto(ed, gioco)
+      if (gioco === 'top5' && (stato.voti[ed] ?? []).filter(Boolean).length !== 5) throw new ErroreApi('voto_incompleto')
       if (gioco === 'top5') mia.top5_chiuso = true
       else mia.piatti_chiuso = true
       avvisa()

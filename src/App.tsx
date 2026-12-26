@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Api } from './api/tipi'
 import { Ingresso } from './ospite/Ingresso'
 import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
 import { SEZIONI } from './ospite/sezioni'
+import { creaVoti } from './ospite/voto'
 import { sostituisci, usePercorso } from './percorso'
 import { Attesa } from './ui/Attesa'
 import { Pagina } from './ui/Pagina'
@@ -24,6 +25,16 @@ export function App({ api }: { api: Api }) {
   // Dopo «Esci» si torna subito all'ingresso, senza aspettare nessuna risposta.
   const [uscito, setUscito] = useState(false)
   const daCapo = useCallback(() => setGiro((g) => g + 1), [])
+
+  // Di chi è entrato ora: chi entra dopo di lui non deve ereditarne le scelte in sospeso.
+  const voti = useMemo(() => creaVoti(api), [api, giro])
+  useEffect(() => (uscito ? undefined : voti.avvia()), [voti, uscito])
+
+  const { id, Schermata } = SEZIONI.find((s) => s.id === sezione) ?? SEZIONI[0]
+  // Le sezioni sono pagine diverse: ognuna si apre dall'inizio.
+  useEffect(() => {
+    document.documentElement.scrollTop = 0
+  }, [id])
 
   const io = uscito ? null : accesso?.io ?? null
   const invitoInutile = accesso !== null && io !== null && codice !== null && giaUsato(codice, accesso.mie)
@@ -50,7 +61,6 @@ export function App({ api }: { api: Api }) {
     )
   }
 
-  const { id, Schermata } = SEZIONI.find((s) => s.id === sezione) ?? SEZIONI[0]
   return (
     <Pagina>
       <Testata
@@ -62,7 +72,7 @@ export function App({ api }: { api: Api }) {
           api.esci().catch(codiceDi)
         }}
       />
-      <Schermata key={giro} api={api} fuori={daCapo} />
+      <Schermata key={giro} api={api} voti={voti} fuori={daCapo} />
     </Pagina>
   )
 }

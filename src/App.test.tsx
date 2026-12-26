@@ -121,7 +121,8 @@ describe('ingresso', () => {
   it('se cambia il nome riparte da capo, senza tenere il PIN', async () => {
     const { api } = apri({ persone: [{ ...PINA }] }, '#/entra/FESTA234')
     await presenta()
-    scrivi('PIN', (await screen.findByLabelText('PIN')) ? '1234' : '')
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
     scrivi('Cognome', 'Finta Bis')
     expect(screen.queryByLabelText('PIN')).toBeNull()
     premi('Entra')
@@ -200,7 +201,8 @@ describe('accesso già valido', () => {
     // E si può rientrare.
     scrivi('Codice della festa', 'FESTA234')
     await presenta()
-    scrivi('PIN', (await screen.findByLabelText('PIN')) ? '1234' : '')
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
     premi('Entra')
     await profilo()
   })
@@ -235,7 +237,8 @@ describe('accesso già valido', () => {
   it('da casa, riaprendo lo stesso link non serve di nuovo il PIN', async () => {
     const primo = apri({ persone: [{ ...PINA }] }, '#/entra/CASA2345')
     await presenta()
-    scrivi('PIN', (await screen.findByLabelText('PIN')) ? '1234' : '')
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
     premi('Entra')
     await profilo()
     primo.unmount()
@@ -276,6 +279,8 @@ describe('accesso già valido', () => {
     apri(dentro, '#/sezione-inventata')
     await profilo()
     const voci = screen.getByRole('navigation', { name: 'Sezioni' }).querySelectorAll('a')
-    expect([...voci].map((v) => [v.textContent, v.getAttribute('aria-current')])).toEqual([['Profilo', 'page']])
+    expect([...voci].map((v) => [v.textContent, v.getAttribute('aria-current')])).toEqual([
+      ['Profilo', 'page'], ['Canzoni', null], ['Vota', null],
+    ])
   })
 })

@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { apiFinta, edizioneFinta } from './finta'
+import type { Edizione } from './tipi'
 
 it('a foto chiuse rifiuta prima di conservare i file, come lo spazio vero', async () => {
   const api = apiFinta({
@@ -10,4 +11,49 @@ it('a foto chiuse rifiuta prima di conservare i file, come lo spazio vero', asyn
   })
   await expect(api.caricaFoto('ed-2027', 'u', new Blob(), new Blob())).rejects.toMatchObject({ codice: 'foto_chiuse' })
   expect(api.stato.file).toEqual({})
+})
+
+describe('voto, come vota_top5 e chiudi_voto', () => {
+  const ED = 'ed-2027'
+  const conCanzoni = (campi: Partial<Edizione> = {}, top5_chiuso = false) => apiFinta({
+    io: 'pina',
+    persone: [{ id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, pin: '1234' }],
+    edizioni: [edizioneFinta({ top5_aperta: true, ...campi })],
+    partecipazioni: [{ edizione: ED, persona: 'pina', presente: true, top5_chiuso, piatti_chiuso: false }],
+    canzoni: { [ED]: ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id })) },
+  })
+  const rifiuta = (cosa: Promise<void>, codice: string) => expect(cosa).rejects.toMatchObject({ codice })
+
+  it('salva, cambia e libera un posto, senza canzoni doppie', async () => {
+    const api = conCanzoni()
+    await api.votaTop5(ED, 1, 'a')
+    await rifiuta(api.votaTop5(ED, 2, 'a'), 'canzone_gia_scelta')
+    await api.votaTop5(ED, 1, null)
+    await api.votaTop5(ED, 2, 'a')
+    expect(await api.mioVoto(ED)).toEqual([null, 'a', null, null, null])
+  })
+
+  it('rifiuta posti e canzoni che non esistono', async () => {
+    await rifiuta(conCanzoni().votaTop5(ED, 6, 'a'), 'dati_non_validi')
+    await rifiuta(conCanzoni().votaTop5(ED, 1, 'z'), 'non_autorizzato')
+  })
+
+  it.each([
+    ['chiusa dalla regia', { top5_aperta: false }, false, 'votazione_chiusa'],
+    ['serata non in corso', { stato: 'preparazione' }, false, 'votazione_chiusa'],
+    ['chiusa da me', {}, true, 'voto_gia_chiuso'],
+    ['chiusa da entrambi', { top5_aperta: false }, true, 'votazione_chiusa'],
+  ] as const)('%s: rifiuta voto e chiusura', async (_caso, campi, mia, codice) => {
+    await rifiuta(conCanzoni(campi, mia).votaTop5(ED, 1, 'a'), codice)
+    await rifiuta(conCanzoni(campi, mia).chiudiVoto(ED, 'top5'), codice)
+  })
+
+  it('si chiude solo con cinque scelte', async () => {
+    const api = conCanzoni()
+    for (const [i, id] of ['a', 'b', 'c', 'd'].entries()) await api.votaTop5(ED, i + 1, id)
+    await rifiuta(api.chiudiVoto(ED, 'top5'), 'voto_incompleto')
+    await api.votaTop5(ED, 5, 'e')
+    await api.chiudiVoto(ED, 'top5')
+    expect(api.stato.partecipazioni[0]!.top5_chiuso).toBe(true)
+  })
 })
