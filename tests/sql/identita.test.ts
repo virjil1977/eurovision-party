@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apriFesta, ESTRANEO, REGIA, uid } from './aiuti'
+import { apriFesta, type Codici, ESTRANEO, REGIA, uid } from './aiuti'
 
 const [T1, T2, T3, T4] = [uid(11), uid(12), uid(13), uid(14)] // telefoni
 
@@ -9,7 +9,7 @@ interface Ingresso {
   edizione: string | null
 }
 
-const { db, chiama, leggi, concludi } = await apriFesta([T1, T2, T3, T4])
+const { db, chiama, leggi, concludi, codici } = await apriFesta([T1, T2, T3, T4])
 
 const entra = (tel: string, cod: string | null, nome: string, cognome: string, ...pin: string[]) =>
   chiama<Ingresso>(tel, 'entra', cod, nome, cognome, ...pin)
@@ -19,10 +19,8 @@ const esito = async (...a: Parameters<typeof entra>) => (await entra(...a)).esit
 async function edizione(anno: number, stato = 'in_corso', prova = false) {
   const id = await chiama<string>(REGIA, 'crea_edizione', anno, prova)
   if (stato !== 'preparazione') await chiama(REGIA, 'imposta_stato', id, 'in_corso')
-  const [{ codice }] = await db.come(REGIA, (q) =>
-    q<{ codice: string }>('select codice from edizioni_segreti where edizione = $1', [id]),
-  )
-  return { id, cod: codice }
+  const { codice, codice_casa } = await codici(id)
+  return { id, cod: codice, casa: codice_casa }
 }
 
 describe('ingresso', () => {
@@ -47,7 +45,7 @@ describe('ingresso', () => {
         { id: r.persona, nome: 'Nicolò', cognome: 'De Rossi' },
       ])
       expect(await leggi(T1, 'select * from partecipazioni')).toEqual([
-        { edizione: id, persona: r.persona, top5_chiuso: false, piatti_chiuso: false },
+        { edizione: id, persona: r.persona, top5_chiuso: false, piatti_chiuso: false, presente: true },
       ])
     })
   })
@@ -131,13 +129,43 @@ describe('ingresso', () => {
 
   it('codice sbagliato, vuoto o sostituito: codice_errato', async () => {
     await db.prova(async () => {
-      const { id, cod } = await edizione(2027)
+      const { id, cod, casa } = await edizione(2027)
       expect(await esito(T1, 'SBAGLIAT', 'A', 'B')).toBe('codice_errato')
       expect(await esito(T1, '', 'A', 'B')).toBe('codice_errato')
       expect(await esito(T1, null, 'A', 'B')).toBe('codice_errato')
-      const nuovo = await chiama<string>(REGIA, 'rigenera_codice', id)
-      expect(await esito(T1, cod, 'A', 'B')).toBe('codice_errato')
-      expect(await esito(T1, nuovo, 'A', 'B')).toBe('pin_da_creare')
+      // I due codici cambiano insieme.
+      const nuovi = await chiama<Codici>(REGIA, 'rigenera_codice', id)
+      expect(nuovi).toEqual(await codici(id))
+      for (const c of [cod, casa]) expect(await esito(T1, c, 'A', 'B')).toBe('codice_errato')
+      for (const c of [nuovi.codice, nuovi.codice_casa]) expect(await esito(T1, c, 'A', 'B')).toBe('pin_da_creare')
+    })
+  })
+
+  const presenti = async (tel: string) =>
+    (await leggi(tel, 'select presente from partecipazioni')).map((r) => r.presente)
+
+  it('il codice della festa fa entrare come presente, quello del link da casa', async () => {
+    await db.prova(async () => {
+      const { cod, casa } = await edizione(2027)
+      await entra(T1, cod, 'Nicolò', 'Rossi', '1234')
+      expect(await esito(T2, ` ${casa.toLowerCase()} `, 'Anna', 'Bianchi', '5678')).toBe('ok')
+      expect(await presenti(T1)).toEqual([true])
+      expect(await presenti(T2)).toEqual([false])
+    })
+  })
+
+  it('da casa e poi il QR della festa: presente; il contrario non succede', async () => {
+    await db.prova(async () => {
+      const { cod, casa } = await edizione(2027)
+      const daCasa = await entra(T1, casa, 'Nicolò', 'Rossi', '1234')
+      // Riaprire il link, o sbagliare PIN con il QR, non basta.
+      expect(await entra(T1, casa, 'Nicolò', 'Rossi', '1234')).toEqual(daCasa)
+      expect(await esito(T1, cod, 'Nicolò', 'Rossi', '0000')).toBe('pin_errato')
+      expect(await presenti(T1)).toEqual([false])
+      expect(await entra(T1, cod, 'Nicolò', 'Rossi', '1234')).toEqual(daCasa)
+      expect(await presenti(T1)).toEqual([true])
+      expect(await entra(T1, casa, 'Nicolò', 'Rossi', '1234')).toEqual(daCasa)
+      expect(await presenti(T1)).toEqual([true])
     })
   })
 
@@ -175,6 +203,22 @@ describe('ingresso', () => {
       // Esiste, ma quell'anno non c'era.
       expect(await esito(T4, vecchia.cod, 'Anna', 'Bianchi', '5678')).toBe('serata_chiusa')
       expect(await db.admin('select 1 from persone')).toHaveLength(2)
+    })
+  })
+
+  it('a edizione conclusa anche il link fa rientrare solo chi c’era, e nessuno cambia fra presente e da casa', async () => {
+    await db.prova(async () => {
+      const { id, cod, casa } = await edizione(2027)
+      await entra(T1, cod, 'Nicolò', 'Rossi', '1234')
+      await entra(T2, casa, 'Anna', 'Bianchi', '5678')
+      await concludi(id)
+      for (const c of [cod, casa]) {
+        expect(await esito(T1, c, 'Nicolò', 'Rossi', '1234')).toBe('ok')
+        expect(await esito(T2, c, 'Anna', 'Bianchi', '5678')).toBe('ok')
+        expect(await esito(T3, c, 'Persona', 'Nuova', '1234')).toBe('serata_chiusa')
+      }
+      expect(await presenti(T1)).toEqual([true])
+      expect(await presenti(T2)).toEqual([false])
     })
   })
 
@@ -351,9 +395,9 @@ describe('accessi', () => {
 })
 
 describe('regia', () => {
-  it('crea un’edizione in preparazione, con i valori di partenza e un codice leggibile', async () => {
+  it('crea un’edizione in preparazione, con i valori di partenza e due codici leggibili', async () => {
     await db.prova(async () => {
-      const { id, cod } = await edizione(2027, 'preparazione')
+      const { id, cod, casa } = await edizione(2027, 'preparazione')
       expect(await leggi(REGIA, 'select * from edizioni')).toMatchObject([
         {
           id,
@@ -363,7 +407,7 @@ describe('regia', () => {
           top5_aperta: false,
           piatti_aperta: false,
           top5_esclusa: false,
-          piatti_esclusa: false,
+          piatti_esclusa: true, // il gioco dell'anno si aggiunge
           foto_aperte: true,
           punti_piatto: 4,
           in_rivelazione: null,
@@ -371,10 +415,28 @@ describe('regia', () => {
           nome_gioco2: expect.any(String),
         },
       ])
-      const codici = [cod]
-      for (let i = 0; i < 30; i++) codici.push(await chiama<string>(REGIA, 'rigenera_codice', id))
-      for (const c of codici) expect(c).toMatch(/^[A-HJKMNP-Z2-9]{8}$/)
-      expect(new Set(codici).size).toBe(codici.length)
+      const usciti = [cod, casa]
+      for (let i = 0; i < 30; i++) {
+        const { codice, codice_casa } = await chiama<Codici>(REGIA, 'rigenera_codice', id)
+        usciti.push(codice, codice_casa)
+      }
+      for (const c of usciti) expect(c).toMatch(/^[A-HJKMNP-Z2-9]{8}$/)
+      expect(new Set(usciti).size).toBe(usciti.length)
+    })
+  })
+
+  it('un codice nuovo è diverso dall’altro e da ogni codice esistente, dei due tipi', async () => {
+    await db.prova(async () => {
+      const prima = await edizione(2027, 'preparazione')
+      // Il caso non ripete mai un codice: qui escono in fila quelli voluti.
+      const fila = (...c: string[]) =>
+        db.admin(`create or replace function private.genera_codice() returns text language sql volatile
+          set search_path = '' as $$ select (array['${c.join("','")}'])[nextval('public.fila')::int] $$`)
+      await db.admin('create sequence public.fila')
+      // Coppie da scartare: codice già dato a chi è da casa, codice da casa già dato alla festa, due uguali.
+      await fila(prima.casa, 'NUOVO222', 'NUOVO333', prima.cod, 'NUOVO444', 'NUOVO444', 'NUOVO555', 'NUOVO666')
+      const seconda = await edizione(2028, 'preparazione')
+      expect([seconda.cod, seconda.casa]).toEqual(['NUOVO555', 'NUOVO666'])
     })
   })
 
@@ -473,6 +535,8 @@ describe('regia', () => {
       const stato = async () =>
         (await leggi(REGIA, 'select top5_aperta, top5_esclusa, piatti_aperta, piatti_esclusa from edizioni'))[0]
       const chiusi = { top5_aperta: false, top5_esclusa: false, piatti_aperta: false, piatti_esclusa: false }
+      expect(await stato()).toEqual({ ...chiusi, piatti_esclusa: true })
+      await chiama(REGIA, 'escludi_gioco', id, 'piatti', false)
 
       await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
       expect(await stato()).toEqual({ ...chiusi, top5_aperta: true })

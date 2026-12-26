@@ -3,7 +3,7 @@ import { apriFesta, ESTRANEO, piatto, REGIA, riga, righe, uid } from './aiuti'
 
 const [A, B, C] = [uid(11), uid(12), uid(13)] // telefoni degli ospiti
 
-const { db, chiama, leggi, concludi, entra, opzioni, canzoni, votaTop5 } = await apriFesta([A, B, C])
+const { db, chiama, leggi, concludi, creaConPiatti, entra, opzioni, canzoni, votaTop5 } = await apriFesta([A, B, C])
 
 const segreto = async (p: string) =>
   (
@@ -16,7 +16,7 @@ const segreto = async (p: string) =>
 
 /** Edizione in corso con 6 canzoni, 2 piatti, gli ospiti A e B, votazioni aperte. */
 async function serata(anno = 2027) {
-  const id = await chiama<string>(REGIA, 'crea_edizione', anno, false)
+  const id = await creaConPiatti(anno)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
   await chiama(REGIA, 'imposta_canzoni', id, righe(6))
   const p1 = await chiama<string>(REGIA, 'salva_piatto', id, piatto(1))
@@ -296,13 +296,18 @@ describe('chi legge che cosa', () => {
   it('stato_serata: conteggi e chiusure, mai le scelte', async () => {
     await db.prova(async () => {
       const s = await serata()
+      const c = await entra(C, s.id, 'Carla', 'casa')
       await votaTop5(B, s.id, s.canzoni.slice(0, 5))
       await chiama(B, 'chiudi_voto', s.id, 'top5')
       await chiama(B, 'vota_piatto', s.p1, (await opzioni(B, s.p1))[0].id)
-      const vuoto = { cognome: 'Prova', foto: null, top5_scelti: 0, top5_chiuso: false, piatti_scelti: 0, piatti_chiuso: false }
+      const vuoto = {
+        cognome: 'Prova', foto: null, presente: true,
+        top5_scelti: 0, top5_chiuso: false, piatti_scelti: 0, piatti_chiuso: false,
+      }
       expect(await chiama(REGIA, 'stato_serata', s.id)).toEqual([
         { ...vuoto, persona: s.persone.a, nome: 'Anna' },
         { ...vuoto, persona: s.persone.b, nome: 'Bruno', top5_scelti: 5, top5_chiuso: true, piatti_scelti: 1 },
+        { ...vuoto, persona: c, nome: 'Carla', presente: false },
       ])
       const altra = await chiama<string>(REGIA, 'crea_edizione', 2028, false)
       expect(await chiama(REGIA, 'stato_serata', altra)).toEqual([])

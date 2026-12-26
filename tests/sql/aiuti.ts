@@ -32,14 +32,21 @@ export async function apriFesta(telefoni: string[]) {
   // La conclusione vera arriva con una migrazione successiva.
   const concludi = (id: string) => db.admin("update edizioni set stato = 'conclusa' where id = $1", [id])
 
+  /** Edizione nuova, in preparazione, con il gioco dell'anno riammesso: di suo parte escluso. */
+  async function creaConPiatti(anno: number) {
+    const id = await chiama<string>(REGIA, 'crea_edizione', anno, false)
+    await chiama(REGIA, 'escludi_gioco', id, 'piatti', false)
+    return id
+  }
+
+  const codici = async (id: string) =>
+    (await leggi<Codici>(REGIA, 'select codice, codice_casa from edizioni_segreti where edizione = $1', [id]))[0]
+
   /** Ingresso riuscito di un ospite, di cognome «Prova»; restituisce la persona. */
-  async function entra(tel: string, id: string, nome: string) {
-    const [{ codice }] = await leggi<{ codice: string }>(
-      REGIA,
-      'select codice from edizioni_segreti where edizione = $1',
-      [id],
-    )
-    const r = await chiama<{ esito: string; persona: string }>(tel, 'entra', codice, nome, 'Prova', '1234')
+  async function entra(tel: string, id: string, nome: string, da: 'festa' | 'casa' = 'festa') {
+    const { codice, codice_casa } = await codici(id)
+    const usato = da === 'festa' ? codice : codice_casa
+    const r = await chiama<{ esito: string; persona: string }>(tel, 'entra', usato, nome, 'Prova', '1234')
     expect(r.esito).toBe('ok')
     return r.persona
   }
@@ -56,7 +63,13 @@ export async function apriFesta(telefoni: string[]) {
     for (const [i, c] of scelte.entries()) await chiama(chi, 'vota_top5', id, i + 1, c)
   }
 
-  return { db, chiama, leggi, concludi, entra, opzioni, canzoni, votaTop5 }
+  return { db, chiama, leggi, concludi, creaConPiatti, codici, entra, opzioni, canzoni, votaTop5 }
+}
+
+/** `codice` è quello del QR esposto alla festa, `codice_casa` quello del link per chi è da casa. */
+export interface Codici {
+  codice: string
+  codice_casa: string
 }
 
 export interface Opzione {

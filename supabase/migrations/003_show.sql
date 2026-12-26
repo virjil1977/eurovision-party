@@ -29,6 +29,13 @@ language sql stable set search_path = '' as $$
   having count(*) = 5
 $$;
 
+-- Tutti i voti validi, presenti e da casa. Non guarda se il gioco è escluso.
+create function private.classifica_top5(p_edizione uuid) returns table (persona uuid, punti int, posto int)
+language sql stable set search_path = '' as $$
+  select t.persona, t.punti, rank() over (order by t.punti desc)::int
+    from private.punti_top5(p_edizione) t
+$$;
+
 -- Le risposte di chi ha risposto a tutti i piatti.
 create function private.risposte_valide(p_edizione uuid)
 returns table (persona uuid, piatto uuid, giusta boolean)
@@ -137,8 +144,9 @@ begin
         and exists (select 1 from private.punti_piatti(p_edizione))),
       (5, 'piatto', a_meta = 'piatti' and v_ultimo <> 'piatto'),
       (6, 'svela', a_meta = 'piatti' and v_ultimo = 'piatto'),
-      (7, 'avvia_finale', v_libero and not (v.top5_esclusa and v.piatti_esclusa)
-        and (v.top5_esclusa or top5_finito) and (v.piatti_esclusa or piatti_finito)),
+      -- Il finale somma i due giochi: senza quello dell'anno la serata finisce con la top 5.
+      (7, 'avvia_finale', v_libero and not v.piatti_esclusa and piatti_finito
+        and (v.top5_esclusa or top5_finito)),
       (8, 'prossimo', fase = 'finale' and
         (select count(distinct c.totale) from private.classifica(p_edizione) c)
           > jsonb_array_length(private.passi_di(passi, '{finale}')) - 1),
@@ -170,9 +178,12 @@ end $$;
 
 -- Vista -----------------------------------------------------------------
 
-create function private.mini(p public.persone) returns jsonb
-language sql immutable set search_path = '' as $$
-  select jsonb_build_object('id', p.id, 'nome', p.nome, 'cognome', p.cognome, 'foto', p.foto)
+create function private.mini(p_edizione uuid, p public.persone) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'id', p.id, 'nome', p.nome, 'cognome', p.cognome, 'foto', p.foto,
+    'presente', (select pa.presente from public.partecipazioni pa
+                  where pa.edizione = p_edizione and pa.persona = p.id))
 $$;
 
 create function private.vista_top5(p_edizione uuid, p_passi jsonb) returns jsonb
@@ -187,7 +198,7 @@ declare
 begin
   return jsonb_build_object(
     'corrente', (
-      select private.mini(p) || jsonb_build_object(
+      select private.mini(p_edizione, p) || jsonb_build_object(
                'pronostici', (
                  select jsonb_agg(jsonb_build_object(
                           'posto', v.posto,
@@ -204,13 +215,14 @@ begin
         from public.persone p where p.id = v_corrente),
     'classifica', (
       select coalesce(jsonb_agg(
-               private.mini(p) || jsonb_build_object('posto', r.posto, 'punti', r.punti)
+               private.mini(p_edizione, p) || jsonb_build_object('posto', r.posto, 'punti', r.punti)
                order by r.posto, p.cognome, p.nome, p.id), '[]')
-        from (select t.persona, t.punti, rank() over (order by t.punti desc) as posto
-                from private.punti_top5(p_edizione) t where t.persona = any (v_svelati)) r
+        -- Il posto è fra i soli svelati: quello vero direbbe quanti altri stanno sopra.
+        from (select t.persona, t.punti, rank() over (order by t.posto) as posto
+                from private.classifica_top5(p_edizione) t where t.persona = any (v_svelati)) r
         join public.persone p on p.id = r.persona),
     'restanti', (
-      select coalesce(jsonb_agg(private.mini(p) order by p.cognome, p.nome, p.id), '[]')
+      select coalesce(jsonb_agg(private.mini(p_edizione, p) order by p.cognome, p.nome, p.id), '[]')
         from private.punti_top5(p_edizione) t join public.persone p on p.id = t.persona
        where t.persona <> all (v_svelati) and t.persona is distinct from v_corrente));
 end $$;
@@ -238,12 +250,12 @@ begin
       select o.testo from public.piatti_segreti s join public.piatti_opzioni o on o.id = s.opzione
        where s.piatto = v_piatto and v_svelato),
     'indovinato', (
-      select coalesce(jsonb_agg(private.mini(p) order by p.cognome, p.nome, p.id), '[]')
+      select coalesce(jsonb_agg(private.mini(p_edizione, p) order by p.cognome, p.nome, p.id), '[]')
         from private.risposte_valide(p_edizione) r join public.persone p on p.id = r.persona
        where r.piatto = v_piatto and r.giusta and v_svelato),
     'classifica', (
       select coalesce(jsonb_agg(
-               private.mini(p) || jsonb_build_object('posto', c.posto, 'punti', c.punti)
+               private.mini(p_edizione, p) || jsonb_build_object('posto', c.posto, 'punti', c.punti)
                order by c.posto, p.cognome, p.nome, p.id), '[]')
         from (select r.persona,
                      count(*) filter (where r.giusta) * e.punti_piatto as punti,
@@ -259,7 +271,7 @@ language sql stable set search_path = '' as $$
   with righe as (
     -- Ogni «prossimo» svela un totale, dal più basso: i pari merito stanno sullo stesso gradino.
     -- A edizione conclusa si vede tutto, anche se una correzione del risultato crea posti nuovi.
-    select c.*, private.mini(p) as mini, p.cognome, p.nome,
+    select c.*, private.mini(p_edizione, p) as mini, p.cognome, p.nome,
            e.stato = 'conclusa' or dense_rank() over (order by c.totale)
              <= jsonb_array_length(private.passi_di(p_passi, '{finale}')) - 1 as svelato
       from private.classifica(p_edizione) c
@@ -292,11 +304,16 @@ begin
          else '{}' end;
 end $$;
 
+-- La regia (telecomando e TV) e chi partecipa a quell'edizione, che segue lo show dal telefono.
+-- A chi partecipa non arriva ciò che serve solo al telecomando: le azioni e i concorrenti ancora da
+-- svelare, che direbbero in anticipo chi ha votato. Il resto della vista è già solo ciò che è svelato.
 create function public.show_vista(p_edizione uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  perform private.esigi_host();
-  return private.vista_show(p_edizione);
+  if private.sono_host() then return private.vista_show(p_edizione); end if;
+  if not private.partecipo(p_edizione) then raise exception 'non_autorizzato'; end if;
+  -- Fuori dalla fase top5 jsonb_set non aggiunge nulla.
+  return jsonb_set(private.vista_show(p_edizione) || '{"azioni": []}', '{top5,restanti}', '[]');
 end $$;
 
 -- Azioni ----------------------------------------------------------------
@@ -371,6 +388,13 @@ begin
 end $$;
 
 -- Funzioni già definite, con i controlli dello show ----------------------
+
+-- Dal finale in poi i presenti restano quelli.
+create or replace function private.presenza_modificabile(p_edizione uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from public.edizioni where id = p_edizione and stato = 'in_corso')
+     and not private.show_iniziato(p_edizione, 'avvia_finale')
+$$;
 
 -- Con il gioco avviato i piatti restano quelli, anche se chi aveva votato è stato rimosso.
 create or replace function private.piatti_bloccati(p_edizione uuid) returns boolean
@@ -497,6 +521,7 @@ grant select on public.show to authenticated;
 revoke execute on function
   private.punti_posto(int, uuid, uuid[]),
   private.punti_top5(uuid),
+  private.classifica_top5(uuid),
   private.risposte_valide(uuid),
   private.punti_piatti(uuid),
   private.classifica(uuid),
@@ -504,7 +529,7 @@ revoke execute on function
   private.passi_di(jsonb, text[]),
   private.stato_show(uuid),
   private.scrivi_show(uuid, jsonb),
-  private.mini(public.persone),
+  private.mini(uuid, public.persone),
   private.vista_top5(uuid, jsonb),
   private.vista_piatti(uuid, jsonb),
   private.vista_finale(uuid, jsonb),

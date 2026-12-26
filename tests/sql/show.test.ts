@@ -4,9 +4,9 @@ import { apriFesta, ESTRANEO, piatto, REGIA, righe, uid } from './aiuti'
 const TELEFONI = [11, 12, 13, 14, 15].map(uid)
 const [A, B, C, D, E] = TELEFONI
 
-const { db, chiama, leggi, concludi, entra, opzioni, canzoni, votaTop5 } = await apriFesta(TELEFONI)
+const { db, chiama, leggi, concludi, creaConPiatti, codici, entra, opzioni, canzoni, votaTop5 } = await apriFesta(TELEFONI)
 
-type Mini = { id: string; nome: string; cognome: string; foto: string | null }
+type Mini = { id: string; nome: string; cognome: string; foto: string | null; presente: boolean }
 type Riga = Mini & { posto: number; punti: number }
 type VistaShow = {
   versione: number
@@ -49,6 +49,13 @@ async function fai(id: string, azione: string, persona?: string) {
   return v
 }
 
+/** Quello che deve vedere chi partecipa: la vista della regia senza ciò che serve solo al telecomando. */
+const daOspite = (v: VistaShow): VistaShow => ({
+  ...v,
+  azioni: [],
+  ...(v.top5 && { top5: { ...v.top5, restanti: [] } }),
+})
+
 const senzaVersione = ({ versione: _, ...resto }: VistaShow) => resto
 const nomi = (r: Mini[]) => r.map((x) => x.nome)
 const punteggi = (r: Riga[]) => r.map((x) => [x.posto, x.nome, x.punti])
@@ -66,24 +73,30 @@ async function rispondi(chi: string, p: string, testo: string) {
   await chiama(chi, 'vota_piatto', p, o?.id)
 }
 
-/** Edizione in corso con 8 canzoni e votazioni aperte. Il risultato ufficiale è: canzoni da 1 a 5. */
-async function festa(quantiPiatti = 2, risultato = true) {
-  const id = await chiama<string>(REGIA, 'crea_edizione', 2027, false)
+/** Mette in corso l'edizione, con 8 canzoni e la top 5 aperta. Il risultato ufficiale è: canzoni da 1 a 5. */
+async function preparaTop5(id: string, risultato = true) {
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
   await chiama(REGIA, 'imposta_canzoni', id, righe(8))
-  const piatti: string[] = []
-  for (let n = 1; n <= quantiPiatti; n++) piatti.push(await chiama<string>(REGIA, 'salva_piatto', id, piatto(n)))
   await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
-  await chiama(REGIA, 'imposta_votazione', id, 'piatti', true)
   const c = await canzoni(REGIA, id)
   if (risultato) await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 5))
   /** I pronostici per numero di canzone. */
   const top5 = (chi: string, ...numeri: number[]) => votaTop5(chi, id, numeri.map((n) => c[n - 1]))
+  return { id, c, top5 }
+}
+
+/** Serata con i due giochi e le votazioni aperte. */
+async function festa(quantiPiatti = 2, risultato = true) {
+  const id = await creaConPiatti(2027)
+  const f = await preparaTop5(id, risultato)
+  const piatti: string[] = []
+  for (let n = 1; n <= quantiPiatti; n++) piatti.push(await chiama<string>(REGIA, 'salva_piatto', id, piatto(n)))
+  await chiama(REGIA, 'imposta_votazione', id, 'piatti', true)
   /** Risponde a tutti i piatti, indovinando solo i primi `giusti`. */
   const mangia = async (chi: string, giusti: number) => {
     for (const [i, p] of piatti.entries()) await rispondi(chi, p, i < giusti ? 'Cannella' : 'Menta')
   }
-  return { id, c, piatti, top5, mangia }
+  return { ...f, piatti, mangia }
 }
 
 /** Festa con Anna (43 e 4 punti), Bruno (12 e 8), Carla (solo piatti, 0). */
@@ -98,6 +111,16 @@ async function festaPiena() {
   await f.mangia(B, 2)
   await f.mangia(C, 0)
   return { ...f, a, b, carla: c }
+}
+
+/** Edizione appena creata, con la sola top 5: Anna alla festa (12 punti), Bruno da casa (43). */
+async function festaEurovision() {
+  const f = await preparaTop5(await chiama<string>(REGIA, 'crea_edizione', 2027, false))
+  const a = await entra(A, f.id, 'Anna')
+  const b = await entra(B, f.id, 'Bruno', 'casa')
+  await f.top5(A, 1, 6, 7, 8, 2)
+  await f.top5(B, 1, 2, 3, 4, 5)
+  return { ...f, a, b }
 }
 
 async function tuttaTop5(id: string) {
@@ -150,6 +173,30 @@ describe('punteggi', () => {
         await chiama(REGIA, 'imposta_risultato', f.id, ufficiale.map((n) => f.c[n - 1]))
         expect(await punti('punti_top5', f.id)).toContainEqual({ persona: a, punti: punteggio })
       }
+    })
+  })
+
+  it('classifica della top 5: tutti i voti validi, presenti e da casa, con parità 1, 1, 3', async () => {
+    await db.prova(async () => {
+      const f = await festa()
+      const a = await entra(A, f.id, 'Anna')
+      const b = await entra(B, f.id, 'Bruno', 'casa')
+      const c = await entra(C, f.id, 'Carla', 'casa')
+      await entra(D, f.id, 'Dario')
+      await f.top5(A, 1, 6, 7, 8, 2) // 12
+      await f.top5(B, 1, 7, 8, 6, 2) // 12
+      await f.top5(C, 6, 2, 7, 8, 1) // 10
+      await f.top5(D, 1, 2, 3, 4) // incompleto
+      await f.mangia(A, 2) // l'altro gioco non conta
+      const righe = await db.admin<{ persona: string }>('select * from private.classifica_top5($1)', [f.id])
+      expect(righe).toHaveLength(3)
+      expect(righe).toEqual(
+        expect.arrayContaining([
+          { persona: a, punti: 12, posto: 1 },
+          { persona: b, punti: 12, posto: 1 },
+          { persona: c, punti: 10, posto: 3 },
+        ]),
+      )
     })
   })
 
@@ -215,7 +262,7 @@ describe('gioco 1', () => {
       expect(v).toMatchObject({ versione: 1, fase: 'top5', azioni: ['scegli', 'indietro', 'ricomincia'] })
       expect(v.top5).toEqual({ corrente: null, classifica: [], restanti: [expect.anything(), expect.anything()] })
       expect(nomi(v.top5!.restanti)).toEqual(['Anna', 'Bruno'])
-      expect(v.top5!.restanti[0]).toEqual({ id: f.a, nome: 'Anna', cognome: 'Prova', foto: null })
+      expect(v.top5!.restanti[0]).toEqual({ id: f.a, nome: 'Anna', cognome: 'Prova', foto: null, presente: true })
       expect(await edizione(f.id)).toEqual({
         in_rivelazione: 'top5',
         piatti_svelati: false,
@@ -231,6 +278,7 @@ describe('gioco 1', () => {
         nome: 'Bruno',
         cognome: 'Prova',
         foto: null,
+        presente: true,
         pronostici,
         totale: null,
       })
@@ -418,18 +466,34 @@ describe('finale', () => {
     })
   })
 
-  it('con i piatti esclusi basta la top 5', async () => {
+  it('con i piatti esclusi non c’è finale: lo show termina con la top 5', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
       await tuttaTop5(f.id)
-      expect((await vista(f.id)).azioni).not.toContain('avvia_finale')
       await chiama(REGIA, 'escludi_gioco', f.id, 'piatti', true)
-      await fai(f.id, 'avvia_finale')
-      await fai(f.id, 'prossimo')
+      const { versione, azioni } = await vista(f.id)
+      expect(azioni).toEqual(['indietro'])
+      await expect(chiama(REGIA, 'show_azione', f.id, versione, 'avvia_finale')).rejects.toThrow('azione_non_permessa')
+      // Nemmeno se erano già stati svelati.
+      await chiama(REGIA, 'escludi_gioco', f.id, 'piatti', false)
+      await tuttiPiatti(f.id)
+      expect((await vista(f.id)).azioni).toContain('avvia_finale')
+      await chiama(REGIA, 'escludi_gioco', f.id, 'piatti', true)
+      expect((await vista(f.id)).azioni).toEqual(['indietro'])
+    })
+  })
+
+  it('con la top 5 esclusa bastano i piatti', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
+      await tuttiPiatti(f.id)
+      for (const a of ['avvia_finale', 'prossimo', 'prossimo']) await fai(f.id, a)
       const v = await fai(f.id, 'prossimo')
       expect(v.finale!.svelati.map((r) => [r.nome, r.puntiTop5, r.puntiGioco2])).toEqual([
-        ['Anna', 43, null],
-        ['Bruno', 12, null],
+        ['Bruno', null, 8],
+        ['Anna', null, 4],
+        ['Carla', null, 0],
       ])
     })
   })
@@ -757,18 +821,129 @@ describe('che cosa si può cambiare durante lo show', () => {
   })
 })
 
+describe('presenti e da casa', () => {
+  it('edizione nuova: solo la top 5; chi è da casa vota, chiude e può arrivare primo', async () => {
+    await db.prova(async () => {
+      const f = await festaEurovision()
+      await expect(chiama(REGIA, 'imposta_votazione', f.id, 'piatti', true)).rejects.toThrow('gioco_escluso')
+      await chiama(B, 'chiudi_voto', f.id, 'top5')
+      const v = await tuttaTop5(f.id)
+      expect(v).toMatchObject({ fase: 'top5', top5Finito: true, piattiFinito: false, azioni: ['indietro'] })
+      expect(v.top5!.classifica).toEqual([
+        { id: f.b, nome: 'Bruno', cognome: 'Prova', foto: null, presente: false, posto: 1, punti: 43 },
+        { id: f.a, nome: 'Anna', cognome: 'Prova', foto: null, presente: true, posto: 2, punti: 12 },
+      ])
+      expect((await edizione(f.id)).in_rivelazione).toBeNull()
+      await expect(chiama(REGIA, 'show_azione', f.id, v.versione, 'avvia_finale')).rejects.toThrow(
+        'azione_non_permessa',
+      )
+    })
+  })
+
+  it('il QR della festa rende presente chi era da casa, con i voti intatti, fino all’avvio del finale', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      const presente = async (tel: string) => (await leggi(tel, 'select presente from partecipazioni'))[0].presente
+      const voti = () => leggi(D, 'select posto, canzone from voti_top5 order by posto')
+      await entra(D, f.id, 'Dario', 'casa')
+      await entra(E, f.id, 'Elena', 'casa')
+      await f.top5(D, 1, 2, 3, 4, 5)
+      const prima = await voti()
+
+      // Anche a giochi avviati e finiti: conta solo il finale.
+      await tuttaTop5(f.id)
+      await tuttiPiatti(f.id)
+      await entra(D, f.id, 'Dario')
+      expect(await presente(D)).toBe(true)
+      expect(await voti()).toEqual(prima)
+      expect(prima).toHaveLength(5)
+
+      await fai(f.id, 'avvia_finale')
+      await entra(E, f.id, 'Elena')
+      expect(await presente(E)).toBe(false)
+      await fai(f.id, 'indietro')
+      await entra(E, f.id, 'Elena')
+      expect(await presente(E)).toBe(true)
+    })
+  })
+})
+
 describe('accessi', () => {
-  it('ospiti e account qualsiasi: niente show, solo edizioni.in_rivelazione', async () => {
+  it('chi partecipa segue lo show in ogni fase e vede solo ciò che è già svelato', async () => {
+    await db.prova(async () => {
+      const f = await festaPiena()
+      await entra(E, f.id, 'Elena', 'casa')
+      const segreti = Object.values(await codici(f.id))
+      /** Confronta la vista dell'ospite con quella della regia; `ignoti` non devono comparirvi. */
+      const segui = async (ignoti: RegExp | null) => {
+        const v = await chiama<VistaShow>(E, 'show_vista', f.id)
+        expect(v).toEqual(daOspite(await vista(f.id)))
+        const testo = JSON.stringify(v)
+        for (const s of segreti) expect(testo).not.toContain(s)
+        if (ignoti) expect(testo).not.toMatch(ignoti)
+        return v
+      }
+      const passo = async (azione: string, persona: string | undefined, ignoti: RegExp | null) => {
+        await fai(f.id, azione, persona)
+        return segui(ignoti)
+      }
+
+      await segui(/Anna|Bruno|Carla/)
+      // Chi ha votato lo dice la regia, uno alla volta: né nomi né quanti restano.
+      let v = await passo('avvia_top5', undefined, /Anna|Bruno|Carla/)
+      expect(v.top5).toEqual({ corrente: null, classifica: [], restanti: [] })
+      v = await passo('scegli', f.b, /Anna|Carla/)
+      expect(v.top5!.corrente!.pronostici.map((p) => p.punti)).toEqual([null, null, null, null, null])
+      expect(v.top5!.corrente!.totale).toBeNull()
+      v = await passo('mostra', undefined, /Anna|Carla/)
+      // Il posto è fra i soli svelati: non dice che qualcuno sta sopra.
+      expect(punteggi(v.top5!.classifica)).toEqual([[1, 'Bruno', 12]])
+      await passo('scegli', f.a, /Carla/)
+      await passo('mostra', undefined, /Carla/)
+
+      await passo('avvia_piatti', undefined, /Anna|Bruno|Carla|Piatto|Cannella/)
+      v = await passo('piatto', undefined, /Anna|Bruno|Carla|Piatto 2/)
+      expect(v.piatti).toMatchObject({ misterioso: null, indovinato: [], classifica: [] })
+      v = await passo('svela', undefined, /Piatto 2/)
+      const dopoUno = v.piatti!.classifica
+      v = await passo('piatto', undefined, null)
+      expect(v.piatti).toMatchObject({ misterioso: null, indovinato: [], classifica: dopoUno })
+      await passo('svela', undefined, null)
+
+      v = await passo('avvia_finale', undefined, /Anna|Bruno|Carla/)
+      expect(v.finale).toEqual({ svelati: [], mancanti: 3, vincitori: [] })
+      await passo('prossimo', undefined, /Anna|Bruno/)
+      v = await passo('prossimo', undefined, /Anna/)
+      expect(v.finale!.vincitori).toEqual([])
+      v = await passo('prossimo', undefined, null)
+      expect(nomi(v.finale!.vincitori)).toEqual(['Anna'])
+
+      // «Indietro» nasconde di nuovo, anche a chi segue da casa.
+      await passo('indietro', undefined, /Anna/)
+      await fai(f.id, 'prossimo')
+      await concludi(f.id)
+      await segui(null)
+    })
+  })
+
+  it('show_vista solo per chi partecipa a quell’edizione; azioni e tabella solo per la regia', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
       await fai(f.id, 'avvia_top5')
       await fai(f.id, 'scegli', f.a)
       for (const chi of [A, D, ESTRANEO]) {
         expect(await leggi(chi, 'select * from show')).toEqual([])
-        await expect(chiama(chi, 'show_vista', f.id)).rejects.toThrow('non_autorizzato')
         await expect(chiama(chi, 'show_vista', uid(99))).rejects.toThrow('non_autorizzato')
+        await expect(chiama(chi, 'show_vista', null)).rejects.toThrow('non_autorizzato')
         await expect(chiama(chi, 'show_azione', f.id, 2, 'mostra')).rejects.toThrow('non_autorizzato')
+        // Nemmeno con una versione vecchia, che restituirebbe la vista della regia.
+        await expect(chiama(chi, 'show_azione', f.id, 0, 'mostra')).rejects.toThrow('non_autorizzato')
       }
+      for (const chi of [D, ESTRANEO]) {
+        await expect(chiama(chi, 'show_vista', f.id)).rejects.toThrow('non_autorizzato')
+      }
+      const altra = await chiama<string>(REGIA, 'crea_edizione', 2028, false)
+      await expect(chiama(A, 'show_vista', altra)).rejects.toThrow('non_autorizzato')
       expect(await leggi(REGIA, 'select versione from show')).toEqual([{ versione: 2 }])
       expect(await leggi(A, 'select in_rivelazione from edizioni')).toEqual([{ in_rivelazione: 'top5' }])
       expect(await leggi(D, 'select in_rivelazione from edizioni')).toEqual([])

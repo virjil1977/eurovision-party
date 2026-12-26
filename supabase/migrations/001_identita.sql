@@ -1,4 +1,4 @@
--- Persone, edizioni e ingresso con codice della festa e PIN.
+-- Persone, edizioni e ingresso con PIN e uno dei due codici: quello della festa o quello per chi è da casa.
 -- Errori delle funzioni della regia: non_autorizzato, dati_non_validi, anno_gia_presente,
 -- altra_serata_in_corso, edizione_conclusa, nome_gia_presente, gioco_escluso.
 
@@ -22,7 +22,8 @@ create table public.edizioni (
   top5_aperta boolean not null default false,
   piatti_aperta boolean not null default false,
   top5_esclusa boolean not null default false,
-  piatti_esclusa boolean not null default false,
+  -- Il gioco dell'anno si aggiunge, non si toglie: lo riammette escludi_gioco().
+  piatti_esclusa boolean not null default true,
   foto_aperte boolean not null default true,
   punti_piatto int not null default 4 check (punti_piatto between 1 and 100),
   in_rivelazione text check (in_rivelazione in ('top5', 'piatti', 'finale')),
@@ -34,7 +35,10 @@ create unique index edizioni_anno_unico on public.edizioni (anno) where not prov
 
 create table public.edizioni_segreti (
   edizione uuid primary key references public.edizioni on delete cascade,
-  codice text not null unique
+  -- codice: il QR esposto alla festa, fa entrare come presente. codice_casa: il link inviato, da casa.
+  codice text not null unique,
+  codice_casa text not null unique,
+  check (codice <> codice_casa)
 );
 
 create table public.partecipazioni (
@@ -42,6 +46,7 @@ create table public.partecipazioni (
   persona uuid not null references public.persone on delete cascade,
   top5_chiuso boolean not null default false,
   piatti_chiuso boolean not null default false,
+  presente boolean not null,
   primary key (edizione, persona)
 );
 create index partecipazioni_persona on public.partecipazioni (persona);
@@ -90,6 +95,21 @@ language sql volatile set search_path = '' as $$
     from (select extensions.gen_random_bytes(8) as b) casuali, generate_series(0, 7) i
 $$;
 
+-- Due codici nuovi, diversi fra loro e da ogni codice esistente dei due tipi: entra() deve sapere
+-- senza dubbi quale edizione è e se chi entra è presente o da casa.
+create function private.genera_codici(out codice text, out codice_casa text)
+language plpgsql volatile set search_path = '' as $$
+begin
+  loop
+    codice := private.genera_codice();
+    codice_casa := private.genera_codice();
+    exit when codice <> codice_casa and not exists (
+      select 1 from public.edizioni_segreti s
+       where s.codice in (genera_codici.codice, genera_codici.codice_casa)
+          or s.codice_casa in (genera_codici.codice, genera_codici.codice_casa));
+  end loop;
+end $$;
+
 create function private.sono_host() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from private.host where uid = (select auth.uid()))
@@ -133,6 +153,12 @@ begin
   return v;
 end $$;
 
+-- Vero finché chi era entrato da casa può diventare presente con il codice della festa.
+create function private.presenza_modificabile(p_edizione uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from public.edizioni where id = p_edizione and stato = 'in_corso')
+$$;
+
 -- Ingresso --------------------------------------------------------------
 
 create function public.entra(p_codice text, p_nome text, p_cognome text, p_pin text default null)
@@ -140,16 +166,19 @@ returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   v_chiave text := private.chiave_nome(p_nome, p_cognome);
+  v_id uuid;
+  v_presente boolean;
   v_edizione public.edizioni;
   v_persona uuid;
   v_pin private.persone_pin;
   v_esito text;
 begin
+  -- Quale dei due codici è si legge insieme all'edizione: la regia può rigenerarli in questo istante.
+  select s.edizione, s.codice = upper(btrim(p_codice)) into v_id, v_presente
+    from public.edizioni_segreti s
+   where upper(btrim(p_codice)) in (s.codice, s.codice_casa);
   -- Il blocco sull'edizione evita che si concluda mentre qualcuno sta entrando.
-  select e.* into v_edizione
-    from public.edizioni e join public.edizioni_segreti s on s.edizione = e.id
-   where s.codice = upper(btrim(p_codice))
-     for share of e;
+  select * into v_edizione from public.edizioni where id = v_id for share;
 
   if not found then
     v_esito := 'codice_errato';
@@ -205,8 +234,12 @@ begin
 
   insert into private.dispositivi (uid, persona) values ((select auth.uid()), v_persona)
   on conflict (uid) do update set persona = excluded.persona;
-  insert into public.partecipazioni (edizione, persona) values (v_edizione.id, v_persona)
-  on conflict do nothing;
+  insert into public.partecipazioni (edizione, persona, presente)
+  values (v_edizione.id, v_persona, v_presente)
+  -- Chi era da casa e inquadra il QR diventa presente; il contrario non succede mai.
+  on conflict (edizione, persona) do update set presente = true
+    where excluded.presente and not partecipazioni.presente
+      and private.presenza_modificabile(excluded.edizione);
   return jsonb_build_object('esito', 'ok', 'persona', v_persona, 'edizione', v_edizione.id);
 end $$;
 
@@ -226,7 +259,8 @@ begin
   exception when unique_violation then
     raise exception 'anno_gia_presente';
   end;
-  insert into public.edizioni_segreti (edizione, codice) values (v_id, private.genera_codice());
+  insert into public.edizioni_segreti (edizione, codice, codice_casa)
+  select v_id, c.codice, c.codice_casa from private.genera_codici() c;
   return v_id;
 end $$;
 
@@ -243,16 +277,18 @@ exception when unique_violation then
   raise exception 'altra_serata_in_corso';
 end $$;
 
-create function public.rigenera_codice(p_edizione uuid) returns text
+-- Rigenera tutti e due i codici e li restituisce: {codice, codice_casa}.
+create function public.rigenera_codice(p_edizione uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_codice text;
+  v record;
 begin
   perform private.esigi_host();
-  update public.edizioni_segreti set codice = private.genera_codice()
-   where edizione = p_edizione returning codice into v_codice;
+  select * into v from private.genera_codici();
+  update public.edizioni_segreti set codice = v.codice, codice_casa = v.codice_casa
+   where edizione = p_edizione;
   if not found then raise exception 'dati_non_validi'; end if;
-  return v_codice;
+  return to_jsonb(v);
 end $$;
 
 create function public.azzera_pin(p_persona uuid) returns void

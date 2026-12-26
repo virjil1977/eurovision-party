@@ -327,6 +327,7 @@ begin
   return array(
     select jsonb_build_object(
              'persona', p.id, 'nome', p.nome, 'cognome', p.cognome, 'foto', p.foto,
+             'presente', pa.presente,
              'top5_scelti', (select count(*) from public.voti_top5 v
                               where v.edizione = pa.edizione and v.persona = pa.persona),
              'top5_chiuso', pa.top5_chiuso,
