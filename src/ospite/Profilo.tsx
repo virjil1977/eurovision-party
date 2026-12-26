@@ -18,7 +18,7 @@ export function Profilo(schermata: Schermata) {
   const { api } = schermata
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
-  const { edizione, resto: { io, vista, punteggio }, salvato } = serata
+  const { edizione, resto: { io, vista, punteggio }, salvato, archivio } = serata
   const fase = faseTop5(edizione, vista)
   const scelti = quanteScelte(salvato)
   const invito = invitoAlVoto(fase, scelti)
@@ -32,7 +32,7 @@ export function Profilo(schermata: Schermata) {
         {avvisi.length > 0 && (
           <ul className="avvisi" aria-label="Avvisi">{avvisi.map((testo) => <li key={testo}>{testo}</li>)}</ul>
         )}
-        <AvvisoVoto voto={voto} />
+        <AvvisoVoto voto={voto} archivio={archivio} />
         <p>{statoTop5(fase, edizione.anno, scelti)}</p>
         <div className="scelta">
           {invito && <a className="bottone" href="#/vota">{invito}</a>}

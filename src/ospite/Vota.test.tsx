@@ -47,6 +47,7 @@ const scelte = () => [1, 2, 3, 4, 5].map((n) => posto(n).value || null)
 const accanto = (n: number) => within(posto(n).closest('.posto') as HTMLElement).getByRole('status').textContent
 const chiamate = (api: ApiFinta) => vi.mocked(api.votaTop5).mock.calls.map(([, p, c]) => [p, c])
 const bottone = (nome: string) => screen.getByRole('button', { name: nome }) as HTMLButtonElement
+const conferma = () => screen.findByRole('button', { name: 'Sì, chiudi' })
 const regia = (api: ApiFinta, campi: Partial<Edizione>) => act(async () => {
   Object.assign(api.stato.edizioni[0]!, campi)
   api.avvisa()
@@ -183,7 +184,8 @@ describe('senza rete', () => {
     giu(api, 2)
     scegli(1, 'c1')
     await waitFor(() => expect(accanto(1)).toBe('Non salvato, riprovo'))
-    screen.getByText('Manca il collegamento. Controlla la rete e riprova')
+    screen.getByText('Il tuo ultimo voto non è ancora salvato: manca il collegamento. Riprovo da solo, tieni aperta questa pagina.')
+    expect(document.body.textContent).not.toMatch(/e riprova(?!o)/)
     expect(posto(1).value).toBe('c1')
     expect(api.stato.voti[ED]).toBeUndefined()
     await passano(3.1)
@@ -191,7 +193,7 @@ describe('senza rete', () => {
     await passano(6.1)
     expect(accanto(1)).toBe('Salvato')
     expect(api.stato.voti[ED]![0]).toBe('c1')
-    expect(screen.queryByText(/Manca il collegamento/)).toBeNull()
+    expect(screen.queryByText(/manca il collegamento/)).toBeNull()
   })
 
   it('riprova appena torna il collegamento', async () => {
@@ -233,7 +235,8 @@ describe('senza rete', () => {
     scegli(1, 'c1')
     await waitFor(() => expect(accanto(1)).toBe('Non salvato, riprovo'))
     act(() => void (location.hash = '#/profilo'))
-    await screen.findByText('Il tuo ultimo voto non è ancora salvato. Riprovo da solo, tieni aperta questa pagina.')
+    await screen.findByRole('heading', { name: 'Ciao, Pina!' })
+    await screen.findByText('Il tuo ultimo voto non è ancora salvato: manca il collegamento. Riprovo da solo, tieni aperta questa pagina.')
     screen.getByText('Ascolta le canzoni e indovina i primi 5 posti della finale.')
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     await passano(6.1)
@@ -271,7 +274,7 @@ describe('chiudi la votazione', () => {
     [['c1', 'c2', 'c3', 'c4', null], 'Manca ancora 1 posto.'],
   ])('con %j non si può', async (voto, testo) => {
     await apri(conVoto(voto))
-    expect(bottone('Chiudi votazione').disabled).toBe(true)
+    expect(bottone('Chiudi la votazione').disabled).toBe(true)
     screen.getByText(testo)
   })
 
@@ -279,22 +282,22 @@ describe('chiudi la votazione', () => {
     const { api } = await apri(conVoto(['c1', 'c2', 'c3', 'c4', null]))
     const attese = inSospeso('votaTop5', api)
     scegli(5, 'c5')
-    expect(bottone('Chiudi votazione').disabled).toBe(true)
+    expect(bottone('Chiudi la votazione').disabled).toBe(true)
     screen.getByText('Aspetta che tutte le scelte siano salvate.')
     await attese[0]!.va()
-    expect(bottone('Chiudi votazione').disabled).toBe(false)
+    expect(bottone('Chiudi la votazione').disabled).toBe(false)
     screen.getByText('Hai scelto tutti e 5 i posti.')
   })
 
   it('chiede conferma, si può rinunciare, e poi è definitiva', async () => {
     const { api } = await apri(conVoto(PIENO))
-    fireEvent.click(bottone('Chiudi votazione'))
-    screen.getByText('Vuoi chiudere davvero? È definitivo: dopo non potrai più cambiare il voto.')
+    fireEvent.click(bottone('Chiudi la votazione'))
+    await screen.findByText('Vuoi chiudere davvero? È definitivo: dopo non potrai più cambiare il voto.')
     fireEvent.click(bottone('Cambio ancora'))
-    expect(document.activeElement).toBe(bottone('Chiudi votazione'))
+    expect(document.activeElement).toBe(bottone('Chiudi la votazione'))
     expect(api.chiudiVoto).not.toHaveBeenCalled()
-    fireEvent.click(bottone('Chiudi votazione'))
-    fireEvent.click(bottone('Sì, chiudi'))
+    fireEvent.click(bottone('Chiudi la votazione'))
+    fireEvent.click(await conferma())
     await screen.findByText('La tua votazione è chiusa. Ora aspetta la rivelazione dei punti.')
     expect(api.chiudiVoto).toHaveBeenCalledWith(ED, 'top5')
     expect(api.chiudiVoto).toHaveBeenCalledTimes(1)
@@ -308,16 +311,49 @@ describe('chiudi la votazione', () => {
   it('mentre chiude non si cambia nulla', async () => {
     const { api } = await apri(conVoto(PIENO))
     const attese = inSospeso('chiudiVoto', api)
-    fireEvent.click(bottone('Chiudi votazione'))
-    fireEvent.click(bottone('Sì, chiudi'))
+    fireEvent.click(bottone('Chiudi la votazione'))
+    fireEvent.click(await conferma())
     expect([posto(1).disabled, bottone('Chiudo…').disabled, bottone('Cambio ancora').disabled]).toEqual([true, true, true])
     await attese[0]!.va()
     await screen.findByText(/^La tua votazione è chiusa/)
   })
 
+  it('prima della conferma rilegge il voto: se è cambiato da un altro telefono lo mostra e non chiude', async () => {
+    const { api } = await apri(conVoto(PIENO))
+    api.stato.voti[ED] = ['c6', 'c2', 'c3', 'c4', 'c5']
+    fireEvent.click(bottone('Chiudi la votazione'))
+    await screen.findByText('Il tuo voto è cambiato da un altro telefono. Controllalo prima di chiudere.')
+    expect(posto(1).value).toBe('c6')
+    expect(screen.queryByRole('button', { name: 'Sì, chiudi' })).toBeNull()
+    fireEvent.click(bottone('Chiudi la votazione'))
+    fireEvent.click(await conferma())
+    await screen.findByText(/^La tua votazione è chiusa/)
+  })
+
+  it('anche a conferma aperta, un voto cambiato altrove la fa sparire', async () => {
+    const { api } = await apri(conVoto(PIENO))
+    fireEvent.click(bottone('Chiudi la votazione'))
+    await conferma()
+    api.stato.voti[ED] = ['c6', 'c2', 'c3', 'c4', 'c5']
+    act(() => api.avvisa())
+    await screen.findByText('Il tuo voto è cambiato da un altro telefono. Controllalo prima di chiudere.')
+    expect(screen.queryByRole('button', { name: 'Sì, chiudi' })).toBeNull()
+  })
+
+  it('se non riesce a rileggere il voto non fa chiudere, e mentre rilegge non si cambia nulla', async () => {
+    const { api } = await apri(conVoto(PIENO))
+    const letture = inSospeso('mioVoto', api)
+    fireEvent.click(bottone('Chiudi la votazione'))
+    expect([bottone('Un momento…').disabled, posto(1).disabled]).toEqual([true, true])
+    await letture[0]!.cade()
+    screen.getByText('Non riesco a controllare il tuo voto. Controlla la rete e riprova.')
+    expect([bottone('Chiudi la votazione').disabled, posto(1).disabled]).toEqual([false, false])
+  })
+
   it('cambiando una scelta la conferma sparisce', async () => {
     await apri(conVoto(PIENO))
-    fireEvent.click(bottone('Chiudi votazione'))
+    fireEvent.click(bottone('Chiudi la votazione'))
+    await conferma()
     scegli(1, 'c6')
     expect(screen.queryByRole('button', { name: 'Sì, chiudi' })).toBeNull()
     await waitFor(() => expect(accanto(1)).toBe('Salvato'))
@@ -329,8 +365,8 @@ describe('chiudi la votazione', () => {
     const attese = inSospeso('chiudiVoto', api)
     // Anche la rilettura non arriva: altrimenti la schermata scoprirebbe da sola che è chiusa.
     vi.spyOn(api, 'mieEdizioni').mockRejectedValue(new ErroreApi('rete'))
-    fireEvent.click(bottone('Chiudi votazione'))
-    fireEvent.click(bottone('Sì, chiudi'))
+    fireEvent.click(bottone('Chiudi la votazione'))
+    fireEvent.click(await conferma())
     await attese[0]!.cade(true)
     await screen.findByText('Non so se la chiusura è arrivata. Controlla la rete e riprova.')
     fireEvent.click(bottone('Sì, chiudi'))
@@ -342,8 +378,8 @@ describe('chiudi la votazione', () => {
   it('se si perde la risposta ma la rilettura arriva, risulta chiusa', async () => {
     const { api } = await apri(conVoto(PIENO))
     const attese = inSospeso('chiudiVoto', api)
-    fireEvent.click(bottone('Chiudi votazione'))
-    fireEvent.click(bottone('Sì, chiudi'))
+    fireEvent.click(bottone('Chiudi la votazione'))
+    fireEvent.click(await conferma())
     await attese[0]!.cade(true)
     await screen.findByText(/^La tua votazione è chiusa/)
   })
@@ -377,6 +413,49 @@ describe('quando la regia chiude', () => {
   })
 })
 
+describe('scelte rifiutate', () => {
+  it('una canzone tolta dalla regia si dice, e le altre scelte in attesa si salvano', async () => {
+    const { api } = await apri(conVoto(['c1', 'c2', null, null, null]))
+    const attese = inSospeso('votaTop5', api)
+    // Il 2° posto prende la canzone che il 1° sta lasciando per quella tolta.
+    scegli(5, 'c5')
+    scegli(1, 'c7')
+    scegli(2, 'c1')
+    api.stato.canzoni[ED] = CANZONI.filter((c) => c.id !== 'c7')
+    for (let i = 0; i < attese.length && i < 10; i++) await attese[i]!.va()
+    await screen.findByText("L'ultima scelta non è stata salvata: quella canzone non è più in elenco. Scegline un'altra.")
+    expect(api.stato.voti[ED]).toEqual([null, 'c1', null, null, 'c5'])
+    expect(scelte()).toEqual([null, 'c1', null, null, 'c5'])
+    expect([accanto(1), accanto(2), accanto(5)]).toEqual(['Salvato', 'Salvato', 'Salvato'])
+    await waitFor(() => expect(proposte(1)).not.toContain('Grecia – Artista 7'))
+  })
+
+  it("se intanto si è scelta un'altra canzone per quel posto, resta quella e non c'è nulla da dire", async () => {
+    const { api } = await apri()
+    const attese = inSospeso('votaTop5', api)
+    scegli(1, 'c7')
+    scegli(1, 'c2')
+    api.stato.canzoni[ED] = CANZONI.filter((c) => c.id !== 'c7')
+    await attese[0]!.va()
+    await waitFor(() => expect(attese).toHaveLength(2))
+    await attese[1]!.va()
+    expect([api.stato.voti[ED]![0], accanto(1)]).toEqual(['c2', 'Salvato'])
+    expect(screen.queryByText(/non è stata salvata/)).toBeNull()
+  })
+
+  it("l'avviso si può togliere, e non torna cambiando sezione", async () => {
+    const { api } = await apri()
+    api.stato.edizioni[0]!.top5_aperta = false
+    scegli(1, 'c1')
+    await screen.findByText(/^La regia ha chiuso la votazione/)
+    fireEvent.click(bottone('Ho capito'))
+    expect(screen.queryByText(/non è stata salvata/)).toBeNull()
+    act(() => void (location.hash = '#/canzoni'))
+    await screen.findByRole('heading', { name: 'Le canzoni' })
+    expect(screen.queryByText(/non è stata salvata/)).toBeNull()
+  })
+})
+
 describe('stati', () => {
   const SVELATA: VistaShow = { versione: 3, fase: 'top5', azioni: [], top5Finito: true, piattiFinito: false }
 
@@ -394,7 +473,7 @@ describe('stati', () => {
     screen.getByText(testo)
     expect(screen.queryAllByRole('listitem')).toHaveLength(righe)
     expect(screen.queryByRole('combobox')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Chiudi votazione' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chiudi la votazione' })).toBeNull()
   })
 
   it('durante lo show chi è alla festa guarda la TV, chi è a casa no', async () => {

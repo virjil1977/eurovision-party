@@ -10,13 +10,13 @@ const leggi = (api: Api, edizione: MiaEdizione) => api.canzoni(edizione.id)
 export function Canzoni(schermata: Schermata) {
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
-  const { edizione, resto: canzoni, salvato } = serata
+  const { edizione, resto: canzoni, salvato, archivio } = serata
 
   return (
     <main className="colonna">
       <h1>Le canzoni</h1>
       {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}
-      <AvvisoVoto voto={voto} />
+      <AvvisoVoto voto={voto} archivio={archivio} />
       <p>
         {!canzoni.length ? 'Le canzoni non ci sono ancora: arrivano pochi giorni prima della finale.'
           : edizione.stato === 'conclusa' ? `Le canzoni della finale ${edizione.anno}, in ordine di esibizione.`

@@ -20,8 +20,12 @@ export interface ArchivioVoto {
   stato(): StatoVoto
   ascolta(cambiato: () => void): () => void
   rileggi(): void
+  /** Rilegge il voto e dice se è ancora quello mostrato. Da usare quando non ci sono scelte in viaggio. */
+  ricontrolla(): Promise<'uguale' | 'cambiato' | 'non_letto'>
   /** `indice` da 0 a 4; null libera il posto. */
   scegli(indice: number, canzone: string | null): void
+  /** L'avviso del rifiuto è stato letto. */
+  capito(): void
 }
 
 /** I voti di chi è entrato, uno per edizione. Vivono fuori dalle schermate: una scelta non si perde cambiando sezione. */
@@ -31,8 +35,9 @@ export interface Voti {
   avvia(): () => void
 }
 
-// Ripetere la stessa scelta non servirebbe. Tutto il resto si ritenta.
-const DEFINITIVI = new Set(['votazione_chiusa', 'voto_gia_chiuso', 'non_autorizzato', 'dati_non_validi'])
+// Ripetere la stessa scelta non servirebbe: le prime valgono per tutto il voto, le seconde solo per quel posto.
+const VOTO_CHIUSO = new Set(['votazione_chiusa', 'voto_gia_chiuso'])
+const POSTO_RIFIUTATO = new Set(['non_autorizzato', 'dati_non_validi'])
 const ATTESE = [3000, 6000, 12_000, 15_000]
 
 export const VOTO_IGNOTO: StatoVoto = {
@@ -76,6 +81,7 @@ function creaArchivio(api: Api, edizione: string, attivo: () => boolean): Archiv
   let rifiuto: string | null = null
   let daLeggere = false
   let alLavoro = false
+  let giro = Promise.resolve()
   let falliti = 0
   let orologio: ReturnType<typeof setTimeout> | undefined
   let stato = VOTO_IGNOTO
@@ -125,10 +131,17 @@ function creaArchivio(api: Api, edizione: string, attivo: () => boolean): Archiv
     return mancano[0] ? [mancano[0][0], null] : null
   }
 
-  async function lavora() {
-    if (alLavoro || !attivo()) return
+  /** Finisce quando non c'è più nulla da leggere o salvare, o dopo un errore. */
+  function lavora(): Promise<void> {
+    if (attivo() && !alLavoro) {
+      alLavoro = true
+      giro = percorri()
+    }
+    return giro
+  }
+
+  async function percorri() {
     clearTimeout(orologio)
-    alLavoro = true
     while (attivo()) {
       const scelta = daLeggere || !salvato ? null : prossima()
       if (!scelta && !daLeggere && salvato) break
@@ -148,11 +161,14 @@ function creaArchivio(api: Api, edizione: string, attivo: () => boolean): Archiv
         if (!attivo()) break
         const codice = codiceDi(e)
         daLeggere = true
-        if (scelta && DEFINITIVI.has(codice)) {
-          volute.clear()
+        if (scelta && (VOTO_CHIUSO.has(codice) || POSTO_RIFIUTATO.has(codice))) {
+          const [i, canzone] = scelta
+          // Se per quel posto intanto se ne è scelta un'altra, resta quella e il rifiuto non riguarda più nessuno.
+          if (VOTO_CHIUSO.has(codice) || volute.get(i) === canzone) rifiuto = codice
+          if (VOTO_CHIUSO.has(codice)) volute.clear()
+          else if (volute.get(i) === canzone) volute.delete(i)
           errore = null
           falliti = 0
-          rifiuto = codice
         } else {
           errore = codice
           // Una lettura non riuscita, da sola, la rifà chi guarda: qui si insiste solo per salvare.
@@ -175,6 +191,17 @@ function creaArchivio(api: Api, edizione: string, attivo: () => boolean): Archiv
     rileggi() {
       daLeggere = true
       void lavora()
+    },
+    async ricontrolla() {
+      const prima = salvato
+      daLeggere = true
+      await lavora()
+      if (daLeggere || !prima || !salvato) return 'non_letto'
+      return salvato.every((canzone, i) => canzone === prima[i]) ? 'uguale' : 'cambiato'
+    },
+    capito() {
+      rifiuto = null
+      pubblica()
     },
     scegli(indice, canzone) {
       if (canzone) {

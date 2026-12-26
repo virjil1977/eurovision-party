@@ -1,26 +1,46 @@
 import { useState } from 'react'
+import type { Voto } from '../api/tipi'
 import { codiceDi, messaggio } from '../lib/errori'
+import type { ArchivioVoto } from './voto'
 
 interface Proprieta {
   /** Vero quando il voto è completo e tutto salvato. */
   pronto: boolean
+  scelte: Voto
   nota: string
   occupato: boolean
   occupa: (occupato: boolean) => void
+  ricontrolla: ArchivioVoto['ricontrolla']
   chiudi: () => Promise<void>
   /** La chiusura è confermata dal database. */
   chiusa: () => void
   rileggi: () => void
 }
 
-/** «Chiudi votazione» con la conferma: è definitiva. */
-export function ChiudiVoto({ pronto, nota, occupato, occupa, chiudi, chiusa, rileggi }: Proprieta) {
+const CAMBIATO = 'Il tuo voto è cambiato da un altro telefono. Controllalo prima di chiudere.'
+
+/** «Chiudi la votazione» con la conferma: è definitiva. */
+export function ChiudiVoto({ pronto, scelte, nota, occupato, occupa, ricontrolla, chiudi, chiusa, rileggi }: Proprieta) {
   const [passo, setPasso] = useState<'fermo' | 'conferma' | 'rinunciato'>('fermo')
   const [errore, setErrore] = useState<string | null>(null)
-  // Cambiando una scelta la conferma non vale più.
-  if (passo === 'conferma' && !pronto) {
+  /** Il voto per cui si chiede conferma: se cambia, qui o altrove, la conferma non vale più. */
+  const [davanti, setDavanti] = useState('')
+  if (passo === 'conferma' && (!pronto || scelte.join() !== davanti)) {
     setPasso('fermo')
+    setErrore(pronto ? CAMBIATO : null)
+  }
+
+  // La chiusura vale per il voto nel database: chi conferma deve averlo davanti.
+  async function chiedi() {
+    occupa(true)
     setErrore(null)
+    const esito = await ricontrolla()
+    occupa(false)
+    if (esito === 'uguale') {
+      setDavanti(scelte.join())
+      setPasso('conferma')
+    } else if (esito === 'cambiato') setErrore(CAMBIATO)
+    else setErrore('Non riesco a controllare il tuo voto. Controlla la rete e riprova.')
   }
 
   async function conferma() {
@@ -45,11 +65,12 @@ export function ChiudiVoto({ pronto, nota, occupato, occupa, chiudi, chiusa, ril
     return (
       <>
         <button
-          type="button" className="bottone largo" disabled={!pronto} autoFocus={passo === 'rinunciato'}
-          onClick={() => setPasso('conferma')}
+          type="button" className="bottone largo" disabled={!pronto || occupato} autoFocus={passo === 'rinunciato'}
+          onClick={() => void chiedi()}
         >
-          Chiudi votazione
+          {occupato ? 'Un momento…' : 'Chiudi la votazione'}
         </button>
+        {errore && <p className="errore" role="alert">{errore}</p>}
         <p className="nota centrata" aria-live="polite">{nota}</p>
       </>
     )

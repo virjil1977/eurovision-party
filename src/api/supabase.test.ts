@@ -131,6 +131,32 @@ describe('errori', () => {
     await cadute()
     expect(diagnosi).toHaveBeenCalledTimes(2)
   })
+  describe('accesso scaduto: la richiesta parte senza', () => {
+    const negato: Risposta = { data: null, error: { message: 'permission denied', code: '42501' }, status: 401 }
+    const vota = () => api().votaTop5('e', 1, 'c')
+
+    it('se non si riesce a rinnovarlo è la rete, non un rifiuto', async () => {
+      c.risposte.vota_top5 = [negato]
+      c.auth.getSession.mockResolvedValue({ data: { session: null }, error: new AuthRetryableFetchError('Failed to fetch', 0) })
+      await expect(vota()).rejects.toMatchObject({ codice: 'rete' })
+    })
+
+    it('se intanto si è rinnovato ripete la richiesta, una volta sola', async () => {
+      c.risposte.vota_top5 = [negato, ok(null)]
+      await vota()
+      expect(c.richieste).toEqual(['vota_top5', 'vota_top5'])
+      c.risposte.vota_top5 = [negato]
+      await expect(vota()).rejects.toMatchObject({ codice: 'non_autorizzato' })
+      expect(c.richieste).toHaveLength(4)
+    })
+
+    it('un rifiuto della funzione resta tale, senza ripetere', async () => {
+      c.risposte.vota_top5 = [sql('non_autorizzato')]
+      await expect(vota()).rejects.toMatchObject({ codice: 'non_autorizzato' })
+      expect(c.richieste).toEqual(['vota_top5'])
+    })
+  })
+
   it('traduce permessi negati, troppe richieste e tutto il resto', async () => {
     const con = (status: number, code = '') => codice({ data: null, error: { message: 'dettaglio tecnico', code }, status })
     expect(await con(403, '42501')).toBe('non_autorizzato')

@@ -452,6 +452,17 @@ li.posto strong + span {
   color: var(--chiaro);
 }
 
+.rifiuto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+
+.rifiuto .bottone {
+  margin-left: -12px;
+}
+
 .conferma {
   display: flex;
   flex-direction: column;

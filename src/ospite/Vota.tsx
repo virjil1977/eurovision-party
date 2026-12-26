@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Api, Canzone, MiaEdizione, Voto } from '../api/tipi'
 import { messaggio } from '../lib/errori'
 import { Attesa } from '../ui/Attesa'
-import { AvvisoVoto } from './AvvisoVoto'
+import { AvvisoVoto, SceltaRifiutata } from './AvvisoVoto'
 import { SceltaTop5 } from './SceltaTop5'
 import type { Schermata } from './sezioni'
 import { appenaChiusa, faseTop5, quanteScelte, statoTop5, vistaDi } from './statoTop5'
@@ -14,13 +14,13 @@ async function leggi(api: Api, edizione: MiaEdizione) {
 }
 
 export function Vota(schermata: Schermata) {
-  const { serata, voto, scegli, errore, rileggi } = useSerata(schermata, leggi)
+  const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
   // Il database ha confermato la chiusura: vale anche se la rilettura tarda.
   const [chiusaOra, setChiusaOra] = useState<string | null>(null)
   const [eraAperta, setEraAperta] = useState(false)
 
-  if (!serata || !scegli) return <Attesa errore={errore} riprova={() => void rileggi()} />
-  const { edizione, resto: { canzoni, vista }, salvato } = serata
+  if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
+  const { edizione, resto: { canzoni, vista }, salvato, archivio } = serata
   const letta = faseTop5(edizione, vista)
   const fase = letta === 'aperta' && chiusaOra === edizione.id ? 'chiusa_da_me' : letta
   if (fase === 'aperta' && !eraAperta) setEraAperta(true)
@@ -31,14 +31,14 @@ export function Vota(schermata: Schermata) {
       <h1>La tua top 5</h1>
       {fase === 'aperta' ? (
         <>
-          {voto.rifiuto && <AvvisoVoto voto={voto} />}
+          <SceltaRifiutata voto={voto} archivio={archivio} />
           <p>
             Chi arriverà nei primi 5 posti della finale? Prendi i punti solo se indovini il posto esatto. Puoi cambiare
             idea finché non chiudi la votazione.
           </p>
           {canzoni.length ? (
             <SceltaTop5
-              canzoni={canzoni} voto={voto} scegli={scegli} errore={errore ?? voto.errore}
+              canzoni={canzoni} voto={voto} archivio={archivio} errore={errore}
               chiudi={() => schermata.api.chiudiVoto(edizione.id, 'top5')}
               chiusa={() => {
                 setChiusaOra(edizione.id)
@@ -53,7 +53,7 @@ export function Vota(schermata: Schermata) {
       ) : (
         <>
           {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}
-          <AvvisoVoto voto={voto} />
+          <AvvisoVoto voto={voto} archivio={archivio} />
           {fase === 'rivelazione' ? (
             <section className="scheda" role={eraAperta ? 'alert' : undefined}>
               <h2>{edizione.partecipazione?.presente ? 'Guarda la TV!' : 'Lo show è iniziato!'}</h2>

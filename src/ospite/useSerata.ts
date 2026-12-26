@@ -45,11 +45,10 @@ export function useSerata<T>({ api, voti, fuori }: Schermata, altro: (api: Api, 
 
   return {
     /** null finché manca qualcosa da mostrare. */
-    serata: serata && voto.salvato && { ...serata, salvato: voto.salvato },
+    serata: serata && archivio && voto.salvato && { ...serata, archivio, salvato: voto.salvato },
     voto,
-    scegli: archivio?.scegli,
-    /** Di una scelta non salvata parla invece `voto`. */
-    errore: errore ?? (voto.salvato ? null : voto.errore),
+    /** Di una scelta non salvata parla invece AvvisoVoto: si ritenta da sola, e chi guarda non deve fare nulla. */
+    errore: voto.posti.includes('non_salvato') ? null : errore ?? voto.errore,
     rileggi: tutto,
   }
 }

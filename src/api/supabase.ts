@@ -34,13 +34,23 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     if (error) throw await traduci(error, status, diagnosi)
     return data as T
   }
-  const chiama = <T = void>(funzione: string, parametri?: object) => dati<T>(sb.rpc(funzione, parametri))
 
   /** Vero se il telefono ha un accesso. Senza rete l'accesso scaduto non si rinnova: è un errore, non un no. */
   async function haAccesso(): Promise<boolean> {
     const { data, error } = await sb.auth.getSession()
     if (error && isAuthRetryableFetchError(error)) throw await traduci(error, undefined, diagnosi)
     return data.session !== null
+  }
+
+  /**
+   * Se l'accesso è scaduto e non si rinnova, supabase-js manda la richiesta senza, e il database la nega prima
+   * di eseguirla: non è un vero rifiuto. O manca la rete, e lo dice haAccesso(), o ripeterla è sicuro.
+   */
+  async function chiama<T = void>(funzione: string, parametri?: object): Promise<T> {
+    let risposta: Risposta = await sb.rpc(funzione, parametri)
+    const negata = risposta.status === 401 || (risposta.error as { code?: string } | null)?.code === '42501'
+    if (negata && (await haAccesso())) risposta = await sb.rpc(funzione, parametri)
+    return dati<T>(Promise.resolve(risposta))
   }
 
   // La funzione prima, i file poi: al contrario resterebbe una foto rotta nell'elenco. Se un file non si

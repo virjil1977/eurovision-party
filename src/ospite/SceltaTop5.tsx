@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { Canzone } from '../api/tipi'
 import { messaggio } from '../lib/errori'
+import { SceltaInAttesa } from './AvvisoVoto'
 import { ChiudiVoto } from './ChiudiVoto'
 import { quanteScelte } from './statoTop5'
 import type { ArchivioVoto, StatoPosto, StatoVoto } from './voto'
@@ -15,7 +16,7 @@ const DETTO: Record<StatoPosto, string> = {
 interface Proprieta {
   canzoni: Canzone[]
   voto: StatoVoto
-  scegli: ArchivioVoto['scegli']
+  archivio: ArchivioVoto
   errore: string | null
   chiudi: () => Promise<void>
   chiusa: () => void
@@ -23,7 +24,7 @@ interface Proprieta {
 }
 
 /** I cinque posti da riempire e, sotto, la chiusura. */
-export function SceltaTop5({ canzoni, voto, scegli, errore, chiudi, chiusa, rileggi }: Proprieta) {
+export function SceltaTop5({ canzoni, voto, archivio, errore, chiudi, chiusa, rileggi }: Proprieta) {
   const [chiudendo, setChiudendo] = useState(false)
   const scelte = voto.scelte ?? []
   const perPaese = [...canzoni].sort((a, b) => a.paese.localeCompare(b.paese, 'it'))
@@ -37,21 +38,22 @@ export function SceltaTop5({ canzoni, voto, scegli, errore, chiudi, chiusa, rile
           <Posto
             key={i} numero={i + 1} scelta={scelta} stato={voto.posti[i] ?? null} disabled={chiudendo}
             canzoni={perPaese.filter((c) => c.id === scelta || !scelte.includes(c.id))}
-            scegli={(canzone) => scegli(i, canzone)}
+            scegli={(canzone) => archivio.scegli(i, canzone)}
           />
         ))}
       </div>
+      <SceltaInAttesa voto={voto} />
       {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}
       {manca === 0 && <p className="nota">Per scambiare due canzoni, libera prima uno dei due posti.</p>}
       <ChiudiVoto
-        pronto={manca === 0 && !inViaggio}
+        pronto={manca === 0 && !inViaggio} scelte={scelte}
         nota={
           manca > 1 ? `Mancano ancora ${manca} posti.`
           : manca === 1 ? 'Manca ancora 1 posto.'
           : inViaggio ? 'Aspetta che tutte le scelte siano salvate.'
           : 'Hai scelto tutti e 5 i posti.'
         }
-        occupato={chiudendo} occupa={setChiudendo} chiudi={chiudi} chiusa={chiusa} rileggi={rileggi}
+        occupato={chiudendo} occupa={setChiudendo} ricontrolla={archivio.ricontrolla} chiudi={chiudi} chiusa={chiusa} rileggi={rileggi}
       />
     </section>
   )
