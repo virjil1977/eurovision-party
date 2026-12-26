@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { riduci } from './foto'
+import { riduci, riduciPerGalleria } from './foto'
 
 // jsdom non disegna: qui si controllano i calcoli. Orientamento ed EXIF si provano in un browser vero.
 let larghezza = 0
@@ -65,4 +65,13 @@ it('di una foto illeggibile dà un errore chiaro e libera la memoria', async () 
 it('se il telefono non riesce a produrre il JPEG dà lo stesso errore', async () => {
   vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation((fatto) => fatto(null))
   await expect(riduci(foto(10, 10), 480, true)).rejects.toMatchObject({ codice: 'foto_illeggibile' })
+})
+
+it('per la galleria prepara la foto da 1600 e la miniatura da 400, aprendola una volta sola', async () => {
+  const { immagine, miniatura } = await riduciPerGalleria(foto(3000, 4000))
+  expect(tele).toEqual([
+    { w: 1200, h: 1600, tipo: 'image/jpeg', qualita: 0.82 }, { w: 300, h: 400, tipo: 'image/jpeg', qualita: 0.82 },
+  ])
+  expect([immagine.type, miniatura.type]).toEqual(['image/jpeg', 'image/jpeg'])
+  expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
 })

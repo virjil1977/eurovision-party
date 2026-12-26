@@ -156,20 +156,24 @@ label.bottone:focus-within {
   white-space: nowrap;
 }
 
+/* Una riga tutta sua; sui telefoni le voci vanno su due, così si vedono tutte e si toccano bene. */
 .testata nav {
   order: 1;
-  flex: 1 1 330px;
+  flex: 1 1 100%;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(0px, 1vw, 12px);
+  gap: 0 clamp(0px, 1vw, 12px);
 }
 
 .testata nav a {
-  min-height: 52px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 4px clamp(8px, 1vw, 14px) 0;
   border-bottom: 4px solid transparent;
   display: flex;
   align-items: center;
+  justify-content: center;
   font-size: 16px;
   font-weight: 500;
   text-decoration: none;
@@ -180,17 +184,36 @@ label.bottone:focus-within {
   font-weight: 700;
 }
 
-@media (max-width: 359px) {
-  .testata nav a {
-    padding-inline: 4px;
-  }
-}
-
 .testata .uscita {
   padding-bottom: 12px;
 }
 
-@media (min-width: 760px) {
+/* Marchio ed «Esci» restano sulla stessa riga. */
+@media (max-width: 359px) {
+  .testata {
+    column-gap: 8px;
+  }
+
+  .testata nav a {
+    padding-inline: 4px;
+  }
+
+  .marchio {
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .testata .uscita .bottone {
+    padding-inline: 14px;
+  }
+}
+
+/* Da qui le voci stanno fra il marchio ed «Esci». */
+@media (min-width: 960px) {
+  .testata nav {
+    flex: 1 1 auto;
+  }
+
   .testata .uscita {
     order: 2;
   }
@@ -614,6 +637,325 @@ li.posto strong + span {
 
 .conferma .scelta .bottone {
   flex: 1 1 160px;
+}
+
+/* Graduatorie: la classifica complessiva e quella di ogni anno */
+
+.graduatoria {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.colonna .scheda.graduatoria {
+  margin: 0;
+  padding-block: 10px;
+  gap: 0;
+}
+
+.graduatoria > li + li:not(.mia, .mia + li) {
+  border-top: 1px solid var(--riga);
+}
+
+.posizione {
+  padding: 10px 0;
+  display: grid;
+  grid-template-columns: 34px 40px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.posizione .numero {
+  font-weight: 700;
+  color: var(--tenue);
+}
+
+.posizione .nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.posizione .valore {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--chiaro);
+}
+
+.posizione .valore strong {
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.posizione .variazione {
+  font-size: 16px;
+}
+
+/* Sui telefoni più stretti il nome ha bisogno di tutta la riga. */
+@media (max-width: 359px) {
+  .posizione .valore {
+    grid-column: 3;
+    text-align: left;
+  }
+}
+
+.graduatoria .mia {
+  margin: 4px -10px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: rgba(38, 20, 255, 0.22);
+  box-shadow: inset 0 0 0 2px var(--magenta-vivo);
+}
+
+.tu {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 9px 2px;
+  border-radius: 10px;
+  background: var(--magenta);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Un pulsante largo quanto la riga, con la freccia che dice se è aperto. */
+.apri {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.apri .posizione {
+  flex: 1;
+}
+
+.apri::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin: -4px 4px 0 2px;
+  flex-shrink: 0;
+  border: solid #ffffff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.apri[aria-expanded='true']::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+
+.anni {
+  margin: 0;
+  padding: 2px 0 14px 44px;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.colonna .regola {
+  margin: 0;
+  gap: 14px;
+}
+
+.regola ul {
+  margin: 0;
+  padding: 0 0 0 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* Storico */
+
+.anno {
+  padding-top: 6px;
+  border-top: 1px solid var(--riga);
+}
+
+.anno .apri {
+  font-size: 34px;
+  line-height: 1.5;
+  font-weight: 800;
+}
+
+.anno h3,
+.regola h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.regola h3 {
+  font-size: 18px;
+}
+
+.dettaglio {
+  padding: 10px 0 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.dettaglio .scheda {
+  min-width: 0;
+  margin: 0;
+  gap: 14px;
+}
+
+.dettaglio .giusto {
+  font-weight: 700;
+  color: var(--verde);
+}
+
+.foto-anno {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+}
+
+/* Foto */
+
+.caricamento {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.caricamento [role='status']:empty {
+  display: none;
+}
+
+.caricamento progress {
+  width: min(420px, 100%);
+  height: 10px;
+  accent-color: var(--magenta-vivo);
+}
+
+.caricamento .scheda {
+  margin: 0;
+}
+
+.non-caricate li {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.non-caricate li > div:first-child {
+  flex: 1 1 200px;
+}
+
+.non-caricate .scelta {
+  flex: 0 0 auto;
+  flex-direction: row;
+}
+
+.galleria:focus-visible {
+  outline: 3px solid #7fa0ff;
+  outline-offset: 6px;
+}
+
+.galleria ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 30%), 1fr));
+  gap: 8px;
+}
+
+.galleria li button {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--scheda);
+  display: block;
+  font: inherit;
+  cursor: pointer;
+}
+
+.galleria li img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.galleria li .tu {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  margin: 0;
+}
+
+.foto-grande {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  background: var(--scheda);
+  color: #ffffff;
+}
+
+.foto-grande[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.foto-grande .cornice {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.foto-grande .cornice > .attesa {
+  position: absolute;
+  inset: 0;
+}
+
+.foto-grande img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.sotto-foto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+}
+
+.sotto-foto .conferma {
+  flex: 1 1 100%;
+  align-items: center;
+  text-align: center;
 }
 
 /* Regia */

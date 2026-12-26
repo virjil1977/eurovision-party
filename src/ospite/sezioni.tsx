@@ -2,9 +2,13 @@ import type { ComponentType } from 'react'
 import type { Api, MiaEdizione } from '../api/tipi'
 import type { Voce } from '../ui/Testata'
 import { Canzoni } from './Canzoni'
+import { Classifica } from './Classifica'
+import { Foto } from './Foto'
+import type { Invii } from './invii'
 import type { Note } from './note'
 import { Profilo } from './Profilo'
 import { Show } from './Show'
+import { Storico } from './Storico'
 import { Vota } from './Vota'
 import type { Voti } from './voto'
 
@@ -12,6 +16,7 @@ export interface Schermata {
   api: Api
   voti: Voti
   note: Note
+  invii: Invii
   /** Da chiamare se si scopre che questo telefono non è più collegato: riporta all'ingresso. */
   fuori: () => void
   /** Da chiamare a ogni lettura dell'edizione: da casa o alla festa le voci del menu cambiano. Va tenuta stabile. */
@@ -23,6 +28,9 @@ export const SEZIONI: [Sezione, ...Sezione[]] = [
   { id: 'profilo', nome: 'Profilo', Schermata: Profilo },
   { id: 'canzoni', nome: 'Canzoni', Schermata: Canzoni },
   { id: 'vota', nome: 'Vota', Schermata: Vota },
+  { id: 'foto', nome: 'Foto', Schermata: Foto },
+  { id: 'storico', nome: 'Storico', Schermata: Storico },
+  { id: 'classifica', nome: 'Classifica', Schermata: Classifica },
 ]
 
 /**

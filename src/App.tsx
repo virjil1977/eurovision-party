@@ -3,6 +3,7 @@ import type { Api, MiaEdizione } from './api/tipi'
 import { Ingresso } from './ospite/Ingresso'
 import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
+import { creaInvii } from './ospite/invii'
 import { creaNote, dimenticaNote } from './ospite/note'
 import { segueDaCasa, SEZIONI, SHOW } from './ospite/sezioni'
 import { useUscita } from './ospite/Uscita'
@@ -48,6 +49,8 @@ export function App({ api }: { api: Api }) {
   const persona = io?.id
   const note = useMemo(() => (persona ? creaNote(api, persona) : null), [api, persona])
   useEffect(() => note?.avvia(), [note])
+  const invii = useMemo(() => (persona ? creaInvii(api) : null), [api, persona])
+  useEffect(() => invii?.avvia(), [invii])
   const uscita = useUscita(note, () => {
     dimenticaInvito()
     dimenticaNote()
@@ -62,7 +65,7 @@ export function App({ api }: { api: Api }) {
 
   if (!accesso) return <Pagina><Attesa errore={errore} riprova={() => void rileggi()} /></Pagina>
 
-  if (!io || !note || (codice && !invitoInutile)) {
+  if (!io || !note || !invii || (codice && !invitoInutile)) {
     return (
       <Pagina>
         <Ingresso
@@ -86,7 +89,7 @@ export function App({ api }: { api: Api }) {
         esci={() => void uscita.chiedi()} occupato={uscita.occupato} bottone={uscita.bottone}
       />
       {uscita.domanda}
-      <Schermata key={giro} api={api} voti={voti} note={note} fuori={daCapo} letta={letta} />
+      <Schermata key={giro} api={api} voti={voti} note={note} invii={invii} fuori={daCapo} letta={letta} />
     </Pagina>
   )
 }

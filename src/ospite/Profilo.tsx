@@ -1,15 +1,15 @@
-import { useCallback, useRef } from 'react'
+import { useCallback } from 'react'
 import type { Api, MiaEdizione, Persona, RigaGenerale } from '../api/tipi'
 import { messaggio } from '../lib/errori'
 import { Attesa } from '../ui/Attesa'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
-import { Variazione } from '../ui/Variazione'
+import { Punteggio } from '../ui/Variazione'
 import { AvvisoVoto } from './AvvisoVoto'
 import { FotoProfilo } from './FotoProfilo'
 import type { Schermata } from './sezioni'
 import { faseTop5, invitoAlloShow, invitoAlVoto, quanteScelte, statoTop5, vistaDi } from './statoTop5'
-import { useSerata } from './useSerata'
+import { useSerata, useTenuto } from './useSerata'
 
 interface Pass {
   io: Persona
@@ -23,15 +23,11 @@ async function leggiPass(api: Api): Promise<Pass | null> {
 
 export function Profilo(schermata: Schermata) {
   const { api } = schermata
-  // Durante lo show ogni telefono rilegge ogni 3 secondi: nome, foto e punteggio non cambiano, e si tengono.
-  const tenuto = useRef<Pass | null>(null)
+  const { leggi: leggiTenendo, scorda } = useTenuto(leggiPass)
   const leggi = useCallback(async (daApi: Api, edizione: MiaEdizione) => {
-    if (!edizione.in_rivelazione) tenuto.current = null
-    const gia = tenuto.current
-    const [pass, vista] = await Promise.all([gia ?? leggiPass(daApi), vistaDi(daApi, edizione)])
-    if (!gia) tenuto.current = pass
+    const [pass, vista] = await Promise.all([leggiTenendo(daApi, edizione), vistaDi(daApi, edizione)])
     return pass && { ...pass, vista }
-  }, [])
+  }, [leggiTenendo])
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
   const { edizione, resto: { io, vista, punteggio }, salvato, archivio } = serata
@@ -62,11 +58,11 @@ export function Profilo(schermata: Schermata) {
         <section className="scheda pass" aria-label="Il tuo pass">
           <Ritratto api={api} persona={io} lato={208} />
           <Chi persona={io} edizione={edizione} />
-          <Punteggio riga={punteggio} />
+          <MioPunteggio riga={punteggio} />
           <FotoProfilo
             api={api} haFoto={io.foto !== null}
             cambiata={() => {
-              tenuto.current = null
+              scorda()
               return rileggi()
             }}
           />
@@ -94,18 +90,14 @@ function Chi({ persona, edizione }: { persona: Persona; edizione: MiaEdizione })
   )
 }
 
-function Punteggio({ riga }: { riga: RigaGenerale | null }) {
+function MioPunteggio({ riga }: { riga: RigaGenerale | null }) {
   if (!riga) return <p className="punteggio">Il tuo punteggio arriva dopo la prima serata</p>
   const { punteggio, variazione, anni } = riga
   return (
     <div className="punteggio">
       <span>Il tuo punteggio</span>
       <strong data-testid="punteggio">
-        <span aria-hidden="true">{punteggio}</span>
-        <Variazione di={variazione} />
-        <span className="solo-voce">
-          {punteggio}{variazione !== 0 && `, in ${variazione > 0 ? 'crescita' : 'calo'} di ${Math.abs(variazione)}`}
-        </span>
+        <Punteggio punteggio={punteggio} variazione={variazione} />
       </strong>
       {anni.length > 0 && <span>{anni.map((a) => `${a.anno}: ${a.posto_top5}° posto`).join(', ')}</span>}
     </div>

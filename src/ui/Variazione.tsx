@@ -4,3 +4,16 @@ export function Variazione({ di }: { di: number }) {
   const su = di > 0
   return <span aria-hidden="true" className={`variazione ${su ? 'su' : 'giu'}`}> {su ? '▲' : '▼'} {Math.abs(di)}</span>
 }
+
+/** Un punteggio con la sua variazione, scritta e detta a voce. */
+export function Punteggio({ punteggio, variazione }: { punteggio: number; variazione: number }) {
+  return (
+    <>
+      <span aria-hidden="true">{punteggio}</span>
+      <Variazione di={variazione} />
+      <span className="solo-voce">
+        {punteggio}{variazione !== 0 && `, in ${variazione > 0 ? 'crescita' : 'calo'} di ${Math.abs(variazione)}`}
+      </span>
+    </>
+  )
+}

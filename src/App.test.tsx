@@ -280,7 +280,7 @@ describe('accesso già valido', () => {
     await profilo()
     const voci = screen.getByRole('navigation', { name: 'Sezioni' }).querySelectorAll('a')
     expect([...voci].map((v) => [v.textContent, v.getAttribute('aria-current')])).toEqual([
-      ['Profilo', 'page'], ['Canzoni', null], ['Vota', null],
+      ['Profilo', 'page'], ['Canzoni', null], ['Vota', null], ['Foto', null], ['Storico', null], ['Classifica', null],
     ])
   })
 })
@@ -289,8 +289,11 @@ describe('voce «Show» per chi segue da casa', () => {
   const casa = { io: 'pina', persone: [{ ...PINA }], partecipazioni: [{ ...daCasa }] }
   const voci = () =>
     [...screen.getByRole('navigation', { name: 'Sezioni' }).querySelectorAll('a')].map((v) => [v.textContent, v.getAttribute('href')])
-  const TRE = [['Profilo', '#/profilo'], ['Canzoni', '#/canzoni'], ['Vota', '#/vota']]
-  const QUATTRO = [...TRE, ['Show', '#/show']]
+  const ALLA_FESTA = [
+    ['Profilo', '#/profilo'], ['Canzoni', '#/canzoni'], ['Vota', '#/vota'], ['Foto', '#/foto'], ['Storico', '#/storico'],
+    ['Classifica', '#/classifica'],
+  ]
+  const DA_CASA = [...ALLA_FESTA, ['Show', '#/show']]
   const entra = async () => {
     await screen.findByLabelText('PIN')
     scrivi('PIN', '1234')
@@ -304,7 +307,7 @@ describe('voce «Show» per chi segue da casa', () => {
   it('chi è a casa ce l’ha da subito, e segnata quando è lì', async () => {
     apri(casa)
     await profilo()
-    expect(voci()).toEqual(QUATTRO)
+    expect(voci()).toEqual(DA_CASA)
     vaiA('#/show')
     await screen.findByText('Lo show non è ancora iniziato. Quando comincia lo vedi qui.')
     expect(screen.getByRole('link', { name: 'Show' }).getAttribute('aria-current')).toBe('page')
@@ -316,17 +319,17 @@ describe('voce «Show» per chi segue da casa', () => {
       partecipazioni: [{ ...presente }, { ...daCasa, edizione: 'ed-2026' }],
     })
     await profilo()
-    expect(voci()).toEqual(TRE)
+    expect(voci()).toEqual(ALLA_FESTA)
   })
 
   it.each(['preparazione', 'conclusa'] as const)('con l’edizione in stato «%s» no; quando va in corso compare da sola', async (stato) => {
     const { api } = apri({ ...casa, edizioni: [edizioneFinta({ stato })] })
     await profilo()
-    expect(voci()).toEqual(TRE)
+    expect(voci()).toEqual(ALLA_FESTA)
     if (stato === 'conclusa') return
     api.stato.edizioni[0]!.stato = 'in_corso'
     await act(async () => api.avvisa())
-    await waitFor(() => expect(voci()).toEqual(QUATTRO))
+    await waitFor(() => expect(voci()).toEqual(DA_CASA))
   })
 
   it('inquadrato il QR dalla pagina dello show diventa presente e non ce l’ha più', async () => {
@@ -338,7 +341,7 @@ describe('voce «Show» per chi segue da casa', () => {
     premi('Entra')
     await entra()
     await profilo()
-    expect(voci()).toEqual(TRE)
+    expect(voci()).toEqual(ALLA_FESTA)
     expect(errori).not.toHaveBeenCalled()
   })
 
@@ -348,7 +351,7 @@ describe('voce «Show» per chi segue da casa', () => {
     await screen.findByText(/^Lo show non è ancora iniziato/)
     api.stato.partecipazioni[0]!.presente = true
     await act(async () => api.avvisa())
-    await waitFor(() => expect(voci()).toEqual(TRE))
+    await waitFor(() => expect(voci()).toEqual(ALLA_FESTA))
     screen.getByText(/^Lo show non è ancora iniziato/)
     expect(avvisi()).toEqual([])
     expect(errori).not.toHaveBeenCalled()
@@ -357,13 +360,13 @@ describe('voce «Show» per chi segue da casa', () => {
   it('chi entra dopo un altro sullo stesso telefono ha le sue voci', async () => {
     apri({ ...casa, persone: [{ ...PINA }, { ...PINA, id: 'gino', nome: 'Gino' }], partecipazioni: [{ ...daCasa }, { ...presente, persona: 'gino' }] })
     await profilo()
-    expect(voci()).toEqual(QUATTRO)
+    expect(voci()).toEqual(DA_CASA)
     premi('Esci')
     await ingresso()
     scrivi('Codice della festa', 'FESTA234')
     await presenta('Gino')
     await entra()
     await profilo('Gino')
-    expect(voci()).toEqual(TRE)
+    expect(voci()).toEqual(ALLA_FESTA)
   })
 })

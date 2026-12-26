@@ -1,9 +1,10 @@
 import { ErroreApi } from '../lib/errori'
+import { PUNTI } from '../lib/punti'
 import { apiFinta, edizioneFinta, type StatoFinto } from './finta'
 import { condividi } from './fintaCondivisa'
 import { regiaFinta } from './fintaRegia'
 import type { Ruolo } from './supabase'
-import type { Api, Foto } from './tipi'
+import type { Api, Foto, RigaGenerale, Risultato } from './tipi'
 
 // Solo per guardare le schermate in sviluppo: npm run dev, poi l'indirizzo con ?finta o ?finta=<scenario>.
 // Nomi, canzoni e punteggi sono inventati. Codici: FESTA234 (alla festa), CASA2345 (da casa). PIN: 1234.
@@ -14,6 +15,23 @@ const immagine = (colore: string, scritta: string, larga: number, alta: number, 
     `<svg xmlns="http://www.w3.org/2000/svg" width="${larga}" height="${alta}"><rect width="100%" height="100%" fill="${colore}"/>` +
       `<text x="50%" y="50%" fill="#fff" font-family="sans-serif" font-size="${corpo}" text-anchor="middle" dominant-baseline="central">${scritta}</text></svg>`,
   )}`
+
+const SERATA = '2027-05-15T20:10:00Z'
+
+/** `quante` foto di una serata, a turno di `autori`, con i file grandi e piccoli. */
+function conScatti(edizione: string, giorno: string, quante: number, autori: string[]) {
+  const forme = [[1600, 1200], [1200, 1600], [1600, 900], [1200, 1200]] as const
+  const scatti = Array.from({ length: quante }, (_, i): Foto => ({
+    id: `${edizione}-${i}`, autore: autori[i % autori.length]!, percorso: `${edizione}-${i}.jpg`, miniatura: `${edizione}-${i}_m.jpg`,
+    creata: new Date(Date.parse(`${giorno}T22:30:00Z`) - i * 7 * 60_000).toISOString(),
+  }))
+  const file = Object.fromEntries(scatti.flatMap((f, i) => {
+    const [larga, alta] = forme[i % forme.length]!
+    const una = (scala: number) => immagine(`hsl(${i * 47} 55% 38%)`, `${quante - i}`, larga * scala, alta * scala)
+    return [[f.percorso, una(1)], [f.miniatura, una(0.25)]]
+  }))
+  return { scatti, file }
+}
 
 /** Una foto profilo a una persona ogni `ogni`; le altre restano col simbolo. */
 function conRitratti<P extends { id: string; nome: string }>(persone: P[], ogni: number) {
@@ -90,7 +108,7 @@ const UFFICIALE = PIENO
 function conShow(quanti: number, { pari = false, aperta = false, conFoto = true } = {}): Partial<StatoFinto> {
   const { persone, file } = conRitratti(INVITATI.slice(0, quanti), conFoto ? 3 : Infinity)
   const scatti: Foto[] = conFoto
-    ? ['a', 'b', 'c'].map((n) => ({ id: n, autore: 'invitato-1', percorso: `${n}.jpg`, miniatura: `${n}_m.jpg`, creata: '' }))
+    ? ['a', 'b', 'c'].map((n) => ({ id: n, autore: 'invitato-1', percorso: `${n}.jpg`, miniatura: `${n}_m.jpg`, creata: SERATA }))
     : []
   // Il primo invitato è da casa ed è lui a usare le pagine degli ospiti.
   const voti = Object.fromEntries(persone.map((p, i) => [p.id, pari ? UFFICIALE : pronostico(i)]))
@@ -121,6 +139,53 @@ function pronostico(i: number): string[] {
   return UFFICIALE.map((canzone, posto) => (giusti >> posto) & 1 ? canzone : sbagliate[(posto + i) % sbagliate.length]!)
 }
 
+/** Tre serate concluse, con classifica, foto e punteggi; la quarta è in corso, seguita da casa. */
+function conAnni(quanti: number): Partial<StatoFinto> {
+  const { persone, file } = conRitratti([PINA, ...INVITATI.slice(0, quanti - 1)], 3)
+  const riga = (p: (typeof persone)[number], i: number, punti: number | null, posto: number | null): Risultato => ({
+    persona: p.id, nome: p.nome, cognome: p.cognome, foto: p.foto, presente: i % 5 !== 0, punti_top5: punti, posto_top5: posto,
+    punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
+  })
+  /** Il primo anno Pina, e ogni anno l'ultima persona, non avevano un voto completo. */
+  const voto = (chi: number, giro: number) =>
+    chi === persone.length - 1 || (chi === 0 && giro === 0) ? [PIENO[0]!, null, null, null, null] : pronostico(chi + giro * 4)
+  const anno = (giro: number) => {
+    const punti = persone.map((_, i) => {
+      const v = voto(i, giro)
+      return v.includes(null) ? null : v.reduce((somma, c, posto) => somma + (c === UFFICIALE[posto] ? PUNTI[posto]! : 0), 0)
+    })
+    return persone.map((p, i) =>
+      riga(p, i, punti[i]!, punti[i] === null ? null : 1 + punti.filter((x) => x !== null && x > punti[i]!).length))
+  }
+  const serate = [2024, 2025, 2026].map((a, i) => ({
+    id: `ed-${a}`, anno: a, ...conScatti(`ed-${a}`, `${a}-05-16`, [0, 5, 14][i]!, ['pina', 'invitato-1', 'invitato-2']),
+  }))
+  const risultati = Object.fromEntries(serate.map(({ id }, i) => [id, anno(i)]))
+  const punteggi = [82, 76, 76, 71, 64, 63, 58, 52, 52, 50, 47, 44, 41, 38, 36, 30, 22, 18]
+  return {
+    ...base, persone, io: 'pina',
+    edizioni: [edizioneFinta({ top5_aperta: true }), ...serate.map(({ id, anno }) => edizioneFinta({ id, anno, stato: 'conclusa' }))],
+    partecipazioni: ['ed-2027', ...serate.map((s) => s.id)].map((edizione) => ({ ...mia, edizione, presente: edizione !== 'ed-2027' })),
+    canzoni: Object.fromEntries(['ed-2027', ...serate.map((s) => s.id)].map((id) => [id, CANZONI])),
+    ufficiali: Object.fromEntries(serate.map(({ id }) => [id, UFFICIALE])),
+    voti: Object.fromEntries(serate.map(({ id }, i) => [id, voto(0, i)])),
+    risultati,
+    foto: Object.fromEntries(serate.map(({ id, scatti }) => [id, scatti])),
+    file: Object.assign({}, file, ...serate.map((s) => s.file)),
+    generale: persone.slice(0, -1).map((_, i): RigaGenerale => {
+      // Pina è quinta.
+      const p = persone[i === 4 ? 0 : i < 4 ? i + 1 : i]!
+      return {
+        persona: p.id, nome: p.nome, cognome: p.cognome, punteggio: punteggi[i]!, variazione: [12, -6, 0, 20, 14, -11][i % 6]!,
+        posto: 1 + punteggi.filter((x) => x > punteggi[i]!).length,
+        anni: [2025, 2026].map((a) => ({
+          anno: a, posto_top5: risultati[`ed-${a}`]!.find((r) => r.persona === p.id)!.posto_top5!, punteggio: punteggi[i]!,
+        })),
+      }
+    }),
+  }
+}
+
 const SHOW_CONDIVISI: Record<string, () => Partial<StatoFinto>> = {
   show12: () => conShow(12, { aperta: true }),
   show16: () => conShow(16),
@@ -142,6 +207,12 @@ const SCENARI: Record<string, Partial<StatoFinto>> = {
   piena: { ...dentro, voti: { 'ed-2027': PIENO } },
   chiusa: { ...dentro, voti: { 'ed-2027': PIENO }, partecipazioni: [{ ...mia, top5_chiuso: true }] },
   incompleta: { ...dentro, edizioni: [edizioneFinta()], voti: { 'ed-2027': [...PIENO.slice(0, 4), null] } },
+  // Foto, Storico e Classifica: molte persone e molte foto, foto chiuse, la prima volta.
+  anni: conAnni(18),
+  foto: {
+    ...dentro, ...(({ scatti, file }) => ({ foto: { 'ed-2027': scatti }, file }))(conScatti('ed-2027', '2027-05-15', 60, ['gino', 'pina', 'lia'])),
+  },
+  fotochiuse: { ...dentro, edizioni: [edizioneFinta({ foto_aperte: false })] },
   conclusa: { ...dentro, edizioni: [edizioneFinta({ stato: 'conclusa' })], voti: { 'ed-2027': PIENO } },
   vuota: { ...dentro, canzoni: {} },
   senzarete: { ...dentro, voti: { 'ed-2027': PIENO } },

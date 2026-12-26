@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { Api, MiaEdizione } from '../api/tipi'
 import { useLettura } from '../ui/useLettura'
 import type { Schermata } from './sezioni'
@@ -6,17 +6,24 @@ import { VOTO_IGNOTO } from './voto'
 
 const NIENTE = () => () => {}
 
+/** Le serate che restano: le prove non contano. */
+export const inStorico = ({ stato, prova }: MiaEdizione) => stato === 'conclusa' && !prova
+
 /**
  * La serata in corso o, se non c'è, l'ultima a cui si è partecipato, con il proprio voto e con ciò che serve in più
- * alla schermata. Si aggiorna da sola. `altro` va tenuta stabile; null vuol dire che non si è più collegati.
+ * alla schermata. Si aggiorna da sola; a serata conclusa solo se `ancheConclusa`. `altro` va tenuta stabile e riceve
+ * anche tutte le proprie edizioni; null vuol dire che non si è più collegati.
  */
-export function useSerata<T>({ api, voti, fuori, letta }: Schermata, altro: (api: Api, edizione: MiaEdizione) => Promise<T | null>) {
+export function useSerata<T>(
+  { api, voti, fuori, letta }: Schermata, altro: (api: Api, edizione: MiaEdizione, mie: MiaEdizione[]) => Promise<T | null>,
+  ancheConclusa = false,
+) {
   const { dati, errore, rileggi } = useLettura(
     useCallback(async () => {
       const dal = performance.now()
       const mie = await api.mieEdizioni()
       const edizione = mie.find((e) => e.stato === 'in_corso') ?? mie[0]
-      const resto = edizione ? await altro(api, edizione) : null
+      const resto = edizione ? await altro(api, edizione, mie) : null
       return { serata: edizione && resto !== null ? { edizione, resto, dal } : null }
     }, [api, altro]),
   )
@@ -27,7 +34,7 @@ export function useSerata<T>({ api, voti, fuori, letta }: Schermata, altro: (api
     if (edizione) letta(edizione)
   }, [edizione, letta])
   const id = edizione?.id ?? null
-  const conclusa = serata?.edizione.stato === 'conclusa'
+  const segue = ancheConclusa || serata?.edizione.stato !== 'conclusa'
 
   const archivio = useMemo(() => (id ? voti.di(id) : null), [voti, id])
   const voto = useSyncExternalStore(archivio?.ascolta ?? NIENTE, () => archivio?.stato() ?? VOTO_IGNOTO)
@@ -39,7 +46,7 @@ export function useSerata<T>({ api, voti, fuori, letta }: Schermata, altro: (api
   }, [archivio, votoFermo, rileggi])
 
   useEffect(() => archivio?.rileggi(), [archivio])
-  useEffect(() => (id && !conclusa ? api.segui(id, () => void tutto()) : undefined), [api, id, conclusa, tutto])
+  useEffect(() => (id && segue ? api.segui(id, () => void tutto()) : undefined), [api, id, segue, tutto])
   // Il database ha rifiutato una scelta: di solito perché la votazione è chiusa e qui non si sapeva ancora.
   useEffect(() => {
     if (voto.rifiuto) void rileggi()
@@ -57,5 +64,22 @@ export function useSerata<T>({ api, voti, fuori, letta }: Schermata, altro: (api
     /** Di una scelta non salvata parla invece AvvisoVoto: si ritenta da sola, e chi guarda non deve fare nulla. */
     errore: voto.posti.includes('non_salvato') ? null : errore ?? voto.errore,
     rileggi: tutto,
+  }
+}
+
+/**
+ * Durante lo show ogni telefono rilegge ogni 3 secondi: ciò che lo show non cambia si legge una volta e si tiene.
+ * `leggi` va tenuta stabile; `scorda` fa rileggere comunque la prossima volta.
+ */
+export function useTenuto<T>(leggi: (api: Api) => Promise<T | null>) {
+  const tenuto = useRef<T | null>(null)
+  return {
+    leggi: useCallback(async (api: Api, edizione: MiaEdizione) => {
+      if (!edizione.in_rivelazione) tenuto.current = null
+      return (tenuto.current ??= await leggi(api))
+    }, [leggi]),
+    scorda: () => {
+      tenuto.current = null
+    },
   }
 }

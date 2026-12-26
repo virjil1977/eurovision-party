@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Api, Persona } from '../api/tipi'
 import { Simbolo } from './Simbolo'
+import { useRitorno } from './useRitorno'
 
 interface Proprieta {
   api: Api
@@ -15,20 +16,8 @@ interface Proprieta {
  */
 export function Ritratto({ api, persona, lato }: Proprieta) {
   const { nome, cognome, foto } = persona
-  const [giro, setGiro] = useState(0)
+  const ritorno = useRitorno()
   const [pronta, setPronta] = useState<{ foto: string; indirizzo: string } | null>(null)
-
-  useEffect(() => {
-    const riprova = () => {
-      if (document.visibilityState !== 'hidden') setGiro((g) => g + 1)
-    }
-    window.addEventListener('online', riprova)
-    document.addEventListener('visibilitychange', riprova)
-    return () => {
-      window.removeEventListener('online', riprova)
-      document.removeEventListener('visibilitychange', riprova)
-    }
-  }, [])
 
   useEffect(() => {
     if (!foto) return
@@ -40,7 +29,7 @@ export function Ritratto({ api, persona, lato }: Proprieta) {
     return () => {
       attuale = false
     }
-  }, [api, persona, foto, giro])
+  }, [api, persona, foto, ritorno])
 
   if (!foto || pronta?.foto !== foto) return <Simbolo nome={`${nome} ${cognome}`} lato={lato} />
   return (
