@@ -1,4 +1,5 @@
 import type { Api, Voto } from '../api/tipi'
+import { PUNTI } from '../lib/punti'
 import { Attesa } from '../ui/Attesa'
 import { inOrdineDiPaese, Posto, restano } from '../ui/Posto'
 import { Conferma } from './Conferma'
@@ -50,7 +51,7 @@ export function Risultato(schermata: Schermata) {
           <div className="posti">
             {scelte.map((scelta, i) => (
               <Posto
-                key={i} numero={i + 1} scelta={scelta} disabled={azione.occupato}
+                key={i} numero={i + 1} nota={`${PUNTI[i]} punti a chi indovina`} scelta={scelta} disabled={azione.occupato}
                 canzoni={canzoni.filter((c) => c.id === scelta || !scelte.includes(c.id))}
                 scegli={(canzone) => setBozza(scelte.map((c, n) => (n === i ? canzone : c)))}
               />

@@ -1,4 +1,5 @@
 import { ErroreApi } from '../lib/errori'
+import { PUNTI } from '../lib/punti'
 import type { StatoFinto } from './finta'
 import type { AzioneShow, InClassifica, Mini, VistaShow, Voto } from './tipi'
 
@@ -10,7 +11,6 @@ export interface ShowFinto {
   passi: { azione: AzioneShow; persona?: string }[]
 }
 
-const PUNTI = [12, 10, 8, 7, 6]
 const no = (codice: string): never => {
   throw new ErroreApi(codice)
 }

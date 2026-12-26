@@ -20,6 +20,14 @@ const apriRisultato = async (stato: Partial<StatoFinto> = {}, edizione: Partial<
 }
 
 describe('risultato della finale', () => {
+  it('accanto a ogni posto dice quanti punti prende chi lo indovina', async () => {
+    await apriRisultato()
+    expect([1, 2, 3, 4, 5].map((n) => posto(n).labels[0]!.textContent)).toEqual([
+      '1° posto, 12 punti a chi indovina', '2° posto, 10 punti a chi indovina', '3° posto, 8 punti a chi indovina',
+      '4° posto, 7 punti a chi indovina', '5° posto, 6 punti a chi indovina',
+    ])
+  })
+
   it('salva i primi cinque solo quando ci sono tutti, senza doppioni', async () => {
     const { api } = await apriRisultato()
     screen.getByText(/Non è lo show/)

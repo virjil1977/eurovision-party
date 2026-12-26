@@ -8,6 +8,7 @@
   --chiaro: #d5dcff;
   --tenue: #b9c3f5;
   --riga: #3a4590;
+  --verde: #4fe39a;
   background: var(--notte);
 }
 
@@ -441,6 +442,22 @@ label.bottone:focus-within {
 
 .posto select:disabled {
   opacity: 0.65;
+}
+
+/* Verde: qui si è già scelto, anche se non è ancora salvato. I posti bianchi sono quelli che mancano. */
+.posto select.scelto {
+  border-color: var(--verde);
+  color: var(--verde);
+}
+
+.posto select.non_salvato {
+  border: 3px dashed var(--rosa);
+}
+
+/* Aperto, l'elenco resta bianco. */
+.posto option {
+  background: var(--scheda);
+  color: #ffffff;
 }
 
 li.posto {

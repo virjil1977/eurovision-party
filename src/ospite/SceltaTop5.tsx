@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { Canzone } from '../api/tipi'
 import { messaggio } from '../lib/errori'
+import { PUNTI } from '../lib/punti'
 import { inOrdineDiPaese, Posto, restano } from '../ui/Posto'
 import { SceltaInAttesa } from './AvvisoVoto'
 import { ChiudiVoto } from './ChiudiVoto'
 import { quanteScelte } from './statoTop5'
 import type { ArchivioVoto, StatoPosto, StatoVoto } from './voto'
 
-const PUNTI = [12, 10, 8, 7, 6]
 const DETTO: Record<StatoPosto, string> = {
   salvo: 'Salvo…',
   salvato: 'Salvato',
@@ -39,7 +39,7 @@ export function SceltaTop5({ canzoni, voto, archivio, errore, chiudi, chiusa, ri
       <div className="posti">
         {scelte.map((scelta, i) => (
           <Posto
-            key={i} numero={i + 1} vale={PUNTI[i]} scelta={scelta} disabled={chiudendo}
+            key={i} numero={i + 1} nota={`vale ${PUNTI[i]} punti`} scelta={scelta} disabled={chiudendo}
             canzoni={perPaese.filter((c) => c.id === scelta || !scelte.includes(c.id))}
             scegli={(canzone) => archivio.scegli(i, canzone)} {...dettoDi(voto.posti[i] ?? null)}
           />
