@@ -454,6 +454,98 @@
   }
 }
 
+/* Chi partecipa */
+
+.arrivati {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.arrivati li {
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: var(--scheda);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 18px;
+  line-height: 1.05;
+  transition: background-color 0.6s;
+}
+
+.arrivati li > div:last-child {
+  min-width: 0;
+}
+
+.arrivati .salutato {
+  background: var(--magenta);
+  animation: scatto 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.arrivati .salutato path[stroke='#ff3d7f'] {
+  stroke: var(--notte);
+}
+
+.arrivati .altri {
+  justify-content: center;
+  font-weight: 700;
+}
+
+.arrivati :is(.nome, .cognome) {
+  /* Un margine per le lettere che scendono sotto la riga, che altrimenti sarebbero tagliate. */
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.arrivati .nome {
+  font-weight: 800;
+}
+
+.arrivati .cognome {
+  font-size: 0.7em;
+}
+
+.arrivati .da-casa {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 0.7em;
+  font-weight: 600;
+  color: var(--rosa);
+}
+
+.arrivati .salutato .da-casa {
+  color: #ffffff;
+}
+
+.arrivati .da-casa .solo-voce {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
+.volto {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.volto .in-arrivo {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
 /* Lo schermo TV */
 
 .tv {
@@ -866,5 +958,144 @@
 
   .tv .senza-foto h1 {
     font-size: calc(9 * var(--u));
+  }
+
+  /* Dal primo che entra: il codice in alto, più piccolo, e tutto il resto agli ospiti e alle foto. */
+  .tv .con-ospiti {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) calc(30 * var(--u));
+  }
+
+  .tv .con-ospiti .invito-tv {
+    z-index: 1;
+    grid-column: 1;
+    padding: 0;
+    grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / calc(15 * var(--u)) minmax(0, 1fr);
+    gap: 0 calc(2 * var(--u));
+  }
+
+  .tv .con-ospiti .entra {
+    display: contents;
+  }
+
+  .tv .con-ospiti .qr {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    border-radius: calc(1 * var(--u));
+  }
+
+  .tv .con-ospiti h1 {
+    align-self: end;
+    font-size: calc(4.4 * var(--u));
+  }
+
+  .tv .con-ospiti .entra > div {
+    gap: calc(0.3 * var(--u));
+    margin-block: calc(0.6 * var(--u)) calc(0.3 * var(--u));
+  }
+
+  .tv .con-ospiti p {
+    font-size: calc(1.7 * var(--u));
+    line-height: 1.25;
+  }
+
+  .tv .con-ospiti .codice strong {
+    display: inline;
+    font-size: calc(2.8 * var(--u));
+  }
+
+  .tv .con-ospiti .foto-che-scorrono {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  .tv .con-ospiti.senza-foto .invito-tv,
+  .tv .con-ospiti.senza-foto .arrivati {
+    grid-column: 1 / -1;
+  }
+
+  .tv .con-ospiti .raggiera {
+    opacity: 0.4;
+  }
+
+  /* --testo: quanto è largo lo spazio del nome, così quelli lunghi si rimpiccioliscono. */
+  .tv .arrivati {
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: repeat(var(--colonne), minmax(0, 1fr));
+    grid-auto-rows: var(--riga);
+    align-content: start;
+    gap: calc(0.7 * var(--u));
+  }
+
+  .tv .arrivati.pochi {
+    --colonne: 2;
+    --riga: calc(11 * var(--u));
+    --lato: calc(8.4 * var(--u));
+    --corpo: calc(3.4 * var(--u));
+    --testo: calc(18.5 * var(--u));
+  }
+
+  .tv .arrivati.medi {
+    --colonne: 3;
+    --riga: calc(8 * var(--u));
+    --lato: calc(6 * var(--u));
+    --corpo: calc(2.5 * var(--u));
+    --testo: calc(11.6 * var(--u));
+  }
+
+  .tv .arrivati.tanti {
+    --colonne: 4;
+    --riga: calc(5.1 * var(--u));
+    --lato: calc(3.9 * var(--u));
+    --corpo: calc(1.8 * var(--u));
+    --testo: calc(9 * var(--u));
+  }
+
+  .tv .senza-foto .arrivati.pochi {
+    --colonne: 3;
+    --riga: calc(13 * var(--u));
+    --lato: calc(9.6 * var(--u));
+  }
+
+  .tv .senza-foto .arrivati.medi {
+    --colonne: 4;
+    --riga: calc(11 * var(--u));
+    --lato: calc(7.6 * var(--u));
+    --corpo: calc(2.8 * var(--u));
+    --testo: calc(12.4 * var(--u));
+  }
+
+  .tv .senza-foto .arrivati.tanti {
+    --colonne: 6;
+    --riga: calc(8 * var(--u));
+    --lato: calc(4.4 * var(--u));
+  }
+
+  .tv .arrivati li {
+    padding: 0 calc(0.6 * var(--u));
+    border-radius: calc(1.4 * var(--u));
+    gap: calc(0.7 * var(--u));
+    font-size: var(--corpo);
+  }
+
+  .tv .arrivati :is(.ritratto, .simbolo) {
+    width: var(--lato);
+    height: var(--lato);
+  }
+
+  .tv .arrivati .nome {
+    font-size: clamp(1.15 * var(--u), var(--testo) / (0.6 * var(--lettere)), 1em);
+  }
+
+  .tv .arrivati .cognome {
+    font-size: clamp(1.15 * var(--u), var(--testo) / (0.5 * var(--lettere)), 0.66em);
+  }
+
+  .tv .arrivati .da-casa {
+    font-size: max(1.15 * var(--u), 0.6em);
+  }
+
+  .tv .vigilia:not(.senza-foto) .arrivati.tanti .cognome {
+    -webkit-line-clamp: 1;
   }
 }

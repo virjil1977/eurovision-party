@@ -2,7 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { apiFinta, edizioneFinta } from '../api/finta'
 import { regiaFinta } from '../api/fintaRegia'
-import type { VistaShow } from '../api/tipi'
+import type { Edizione, VistaShow } from '../api/tipi'
 import { useSpettacolo } from './useSpettacolo'
 
 const vista = (versione: number, fase: VistaShow['fase'] = 'top5'): VistaShow => ({
@@ -19,11 +19,14 @@ afterEach(() => {
 })
 
 /** `diretta`: come avvisa; da sola tace, come una interrotta senza che nessuno se ne accorga. */
-async function apri(fase: VistaShow['fase'], diretta: (quando: () => void) => () => void = () => () => {}) {
-  const api = regiaFinta(apiFinta({ regiaDentro: true, edizioni: [edizioneFinta()] }))
+async function apri(
+  fase: VistaShow['fase'], diretta: (quando: () => void) => () => void = () => () => {},
+  stato: Edizione['stato'] = 'in_corso', primaDelloShow?: number,
+) {
+  const api = regiaFinta(apiFinta({ regiaDentro: true, edizioni: [edizioneFinta({ stato })] }))
   api.segui = (_edizione, quando) => diretta(quando)
   const leggi = vi.spyOn(api, 'showVista').mockResolvedValue(vista(1, fase))
-  const { result } = renderHook(() => useSpettacolo(api, nulla))
+  const { result } = renderHook(() => useSpettacolo(api, nulla, primaDelloShow))
   await passano(0)
   leggi.mockClear()
   return { api, leggi, versione: () => result.current.spettacolo?.vista.versione }
@@ -45,6 +48,17 @@ it('fuori dallo show bastano 15 secondi', async () => {
   await passano(1)
   expect(leggi).toHaveBeenCalledOnce()
 })
+
+it.each<[Edizione['stato'], number]>([['in_corso', 5], ['preparazione', 15]])(
+  'chi prima dello show vuole rileggere ogni 5 secondi, a serata %s ne aspetta %i',
+  async (stato, secondi) => {
+    const { leggi } = await apri('fermo', undefined, stato, 5000)
+    await passano(secondi - 1)
+    expect(leggi).not.toHaveBeenCalled()
+    await passano(1)
+    expect(leggi).toHaveBeenCalledOnce()
+  },
+)
 
 it('se la diretta fa già rileggere ogni 3 secondi, le letture non raddoppiano', async () => {
   const { leggi } = await apri('top5', (quando) => {

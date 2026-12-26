@@ -1,29 +1,42 @@
+import { useRef } from 'react'
 import type { Api, Foto, MiaEdizione, VistaShow } from '../api/tipi'
 import { indirizzoInvito } from '../lib/indirizzi'
 import { QR } from '../ui/QR'
 import { Raggiera } from '../ui/Raggiera'
+import { Arrivati, type Arrivato } from './Arrivati'
 import { Cartello } from './Cartello'
 import { FotoCheScorrono } from './FotoCheScorrono'
+import { useScivola } from './useScivola'
 
 export interface PrimaDelloShow {
   /** Quello di chi è alla festa. */
   codice: string
   foto: Foto[]
+  ospiti: Arrivato[]
 }
 
 /** Solo a serata in corso: prima il codice non farebbe entrare, a show partito non serve più. */
 export async function leggiVigilia(api: Api, edizione: MiaEdizione, vista: VistaShow): Promise<PrimaDelloShow | null> {
   if (edizione.stato !== 'in_corso' || vista.fase !== 'fermo') return null
-  const [{ codice }, foto] = await Promise.all([api.segreti(edizione.id), api.foto(edizione.id)])
-  return { codice, foto }
+  const [{ codice }, foto, stato] = await Promise.all([
+    api.segreti(edizione.id), api.foto(edizione.id), api.statoSerata(edizione.id),
+  ])
+  const ospiti = stato.map(({ persona, nome, cognome, foto, presente }) => ({ persona, nome, cognome, foto, presente }))
+  return { codice, foto, ospiti }
 }
 
-/** Prima dello show: come si entra e le foto che arrivano dai telefoni. */
+/**
+ * Prima dello show: come si entra, chi c'è e le foto che arrivano dai telefoni. Finché non c'è nessuno il protagonista
+ * è il QR; dal primo che entra lo sono gli ospiti, e il QR si fa più piccolo.
+ */
 export function Vigilia({ api, edizione, dati }: { api: Api; edizione: MiaEdizione; dati: PrimaDelloShow | null }) {
+  const riquadro = useRef<HTMLDivElement>(null)
+  const grafica = ['scena vigilia', !dati?.foto.length && 'senza-foto', dati?.ospiti.length && 'con-ospiti'].filter(Boolean).join(' ')
+  useScivola(riquadro, grafica, 'h1, .qr, .entra > div, .avviso-voto')
   if (!dati) return <Cartello titolo="Eurovision Party">Fra poco si comincia.</Cartello>
-  const { codice, foto } = dati
+  const { codice, foto, ospiti } = dati
   return (
-    <div className={foto.length ? 'scena vigilia' : 'scena vigilia senza-foto'}>
+    <div ref={riquadro} className={grafica}>
       <div className="invito-tv">
         <h1>Eurovision Party</h1>
         <div className="entra">
@@ -36,6 +49,7 @@ export function Vigilia({ api, edizione, dati }: { api: Api; edizione: MiaEdizio
         {edizione.top5_aperta && <p className="avviso-voto">La votazione è aperta: indovina i primi 5!</p>}
       </div>
       {foto.length ? <FotoCheScorrono api={api} foto={foto} /> : <Raggiera />}
+      <Arrivati api={api} ospiti={ospiti} />
     </div>
   )
 }

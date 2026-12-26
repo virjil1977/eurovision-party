@@ -6,6 +6,7 @@ import type { Edizione, Foto, InClassifica, VistaShow } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
 import { CANZONI, ED, parte, persona } from '../regia/banco'
 import { Sito } from '../Sito'
+import { leggiVigilia } from './Vigilia'
 
 /** In jsdom le immagini non si caricano mai: qui arrivano subito, tranne quelle «rotte». */
 class ImmagineFinta {
@@ -28,6 +29,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'fullscreenEnabled')
   Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
   Reflect.deleteProperty(navigator, 'wakeLock')
+  Reflect.deleteProperty(Element.prototype, 'animate')
 })
 
 const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5']
@@ -168,6 +170,105 @@ describe('prima dello show', () => {
     api.stato.edizioni.push(edizioneFinta())
     await act(() => vi.advanceTimersByTimeAsync(15_000))
     await screen.findByText('FESTA234')
+  })
+})
+
+describe('chi è arrivato', () => {
+  const arrivati = () => within(screen.getByRole('list', { name: 'Chi partecipa' })).getAllByRole('listitem').map((r) => r.textContent)
+  const entra = (api: Finta, id: string, nome: string, presente = true) => {
+    api.stato.persone.push(persona(id, nome))
+    api.stato.partecipazioni.push(parte(id, { presente }))
+  }
+
+  it('aprendo la TV ci sono già tutti, senza saluti; chi entra compare da solo ed è salutato', async () => {
+    const { api, monta, unmount } = apri()
+    await screen.findByText('FESTA234')
+    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta'])
+    entra(api, 'ada', 'Ada')
+    entra(api, 'ugo', 'Ugo', false)
+    await act(async () => api.avvisa())
+    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta', 'Ciao, Ada!', 'Ciao, Ugo!da casa'])
+    unmount()
+    monta()
+    await screen.findByText('FESTA234')
+    expect(testo()).not.toContain('Ciao')
+  })
+
+  it.each([['con animazione', false], ['con movimento ridotto', true]])(
+    'dal primo ospite la grafica cambia, senza ospiti torna quella di prima, e il QR resta sempre in scena (%s)',
+    async (_caso, ridotto) => {
+      const anima = vi.fn()
+      Object.defineProperty(Element.prototype, 'animate', { value: anima, configurable: true })
+      vi.stubGlobal('matchMedia', () => ({ matches: ridotto }))
+      const { api } = apri({ partecipazioni: [] })
+      await screen.findByText('FESTA234')
+      const conOspiti = () => document.querySelector('.vigilia')!.classList.contains('con-ospiti')
+      const qr = screen.getByRole('img', { name: /QR/ })
+      expect(conOspiti()).toBe(false)
+      expect(screen.queryByRole('list')).toBeNull()
+      expect(anima).not.toHaveBeenCalled()
+
+      entra(api, 'ada', 'Ada')
+      await act(async () => api.avvisa())
+      expect(conOspiti()).toBe(true)
+      expect(arrivati()).toEqual(['Ciao, Ada!'])
+      expect(screen.getByRole('img', { name: /QR/ })).toBe(qr)
+      screen.getByText('FESTA234')
+      expect(anima.mock.contexts.includes(qr)).toBe(!ridotto)
+
+      anima.mockClear()
+      await act(async () => void (await api.rimuoviPartecipante(ED, 'ada')))
+      expect(conOspiti()).toBe(false)
+      expect(screen.queryByRole('list')).toBeNull()
+      expect(screen.getByRole('img', { name: /QR/ })).toBe(qr)
+      expect(anima.mock.contexts.includes(qr)).toBe(!ridotto)
+    },
+  )
+
+  it('un’altra edizione riparte da capo: nessuno è salutato', async () => {
+    const { api } = apri()
+    await screen.findByText('FESTA234')
+    api.stato.persone.push(persona('ada', 'Ada'))
+    api.stato.partecipazioni = [{ ...parte('ada'), edizione: 'altra' }]
+    api.stato.edizioni[0]!.stato = 'conclusa'
+    api.stato.edizioni.push(edizioneFinta({ id: 'altra', anno: 2028 }))
+    api.stato.codici.push({ edizione: 'altra', codice: 'ALTRA234', codice_casa: 'ALTRA567' })
+    await act(async () => api.avvisa())
+    await screen.findByText('ALTRA234')
+    expect(arrivati()).toEqual(['AdaFinta'])
+  })
+
+  it('una foto profilo cambiata, che la diretta non segnala, arriva entro 5 secondi', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = apri({ file: { 'lia.jpg': 'https://foto/lia' } })
+    await screen.findByText('FESTA234')
+    api.stato.persone.find((p) => p.id === 'lia')!.foto = 'lia.jpg'
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(document.querySelector('.volto img')?.getAttribute('src')).toBe('https://foto/lia')
+  })
+
+  it('del voto non mostra e non riceve nulla', async () => {
+    const { api } = apri({ partecipazioni: [parte('pina', { top5_chiuso: true })] }, { top5_aperta: true })
+    await screen.findByText('FESTA234')
+    expect(arrivati()).toEqual(['PinaFinta'])
+    const edizione = (await api.mieEdizioni())[0]!
+    const dati = await leggiVigilia(api, edizione, await api.showVista(ED))
+    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, presente: true }])
+  })
+
+  it('se la lettura non riesce resta l’ultima schermata buona, poi si aggiorna', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = apri()
+    await screen.findByText('FESTA234')
+    const spia = vi.spyOn(api, 'statoSerata').mockRejectedValue(new ErroreApi('rete'))
+    entra(api, 'ada', 'Ada')
+    await act(async () => api.avvisa())
+    expect(spia).toHaveBeenCalled()
+    screen.getByText('FESTA234')
+    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta'])
+    spia.mockRestore()
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta', 'Ciao, Ada!'])
   })
 })
 

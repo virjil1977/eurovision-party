@@ -8,6 +8,8 @@ import { useSpettacolo } from './useSpettacolo'
 import { leggiVigilia, Vigilia } from './Vigilia'
 
 const MOUSE_FERMO = 5000
+/** Le foto profilo cambiate non passano dalla diretta. */
+const PRIMA_DELLO_SHOW = 5000
 
 /** Lo schermo TV (#/tv), con l'accesso della regia. Si guarda soltanto: ciò che mostra lo decide il telecomando. */
 export function Tv({ api }: { api: Api }) {
@@ -15,7 +17,7 @@ export function Tv({ api }: { api: Api }) {
 }
 
 function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<void> }) {
-  const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia)
+  const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia, PRIMA_DELLO_SHOW)
   useSchermoAcceso()
   useEffect(() => {
     if (errore === 'non_autorizzato') void ricontrolla()
@@ -26,7 +28,7 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
   if (spettacolo) {
     const { edizione, vista, altro } = spettacolo
     scena = vista.fase === 'fermo'
-      ? <Vigilia api={api} edizione={edizione} dati={altro} />
+      ? <Vigilia key={edizione.id} api={api} edizione={edizione} dati={altro} />
       : <Scena key={edizione.id} api={api} vista={vista} />
   }
   return (
