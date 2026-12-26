@@ -33,7 +33,7 @@ a {
   color: #ffffff;
 }
 
-:is(input, textarea, button, select, a):focus-visible,
+:is(input, textarea, button, select, a, summary, .tue-note ul):focus-visible,
 label.bottone:focus-within {
   outline: 3px solid #7fa0ff;
   outline-offset: 3px;
@@ -327,6 +327,7 @@ label.bottone:focus-within {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  align-items: start;
   gap: 12px;
 }
 
@@ -335,12 +336,14 @@ label.bottone:focus-within {
   border-radius: 20px;
   background: var(--scheda);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  align-content: flex-start;
+  gap: 6px 14px;
 }
 
-.canzoni div {
+.canzoni .brano {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -363,7 +366,7 @@ label.bottone:focus-within {
   color: #ff9dbb;
 }
 
-.canzoni a {
+.canzoni .ascolta {
   width: 48px;
   height: 48px;
   flex-shrink: 0;
@@ -381,6 +384,70 @@ label.bottone:focus-within {
   stroke: var(--notte);
   stroke-width: 1.6;
   stroke-linejoin: round;
+}
+
+.nota-canzone {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.colonna p.testo-nota {
+  font-size: 17px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nota-canzone .testo-nota {
+  padding-top: 10px;
+  border-top: 1px solid var(--riga);
+}
+
+.nota-canzone .campo {
+  padding: 8px 0 4px;
+}
+
+.sotto-nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  font-size: 16px;
+  color: var(--chiaro);
+}
+
+.sotto-nota .bottone {
+  margin-left: -12px;
+}
+
+.sotto-nota :is(.non_salvata, .troppo_lunga, .rifiutata) {
+  color: var(--rosa);
+}
+
+/* Scorre da solo: i posti da scegliere restano vicini. */
+.tue-note ul {
+  max-height: 34vh;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  color: var(--chiaro);
+}
+
+.tue-note summary {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.tue-note li {
+  padding: 10px 0;
+  border-top: 1px solid var(--riga);
+}
+
+.tue-note :is(strong, p) {
+  color: #ffffff;
 }
 
 /* I cinque posti, da scegliere o già scelti */

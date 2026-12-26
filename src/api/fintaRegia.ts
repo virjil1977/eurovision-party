@@ -39,6 +39,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
   const togliVoti = (ed: string, chi: string) => {
     if (chi === stato.io) delete stato.voti[ed]
     delete stato.votiAltrui[ed]?.[chi]
+    stato.canzoni[ed]?.forEach((c) => delete stato.note[chi]?.[c.id])
     stato.foto[ed] = (stato.foto[ed] ?? []).filter((f) => f.autore !== chi)
   }
 
@@ -55,6 +56,8 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     },
 
     mioProfilo: async () => null,
+    mieNote: async () => ({}),
+    annotaCanzone: async () => no('non_autorizzato'),
     async mieEdizioni() {
       esigi()
       return stato.edizioni.map((e) => ({ ...e, partecipazione: null })).sort((a, b) => b.anno - a.anno)

@@ -60,6 +60,18 @@ describe('come il database', () => {
     await rifiuta(regia.impostaCanzoni(ED, canzoni.filter((c) => c.id !== 'e' && c.id !== 'f')), 'canzone_nel_risultato')
   })
 
+  it('le note non impediscono di togliere una canzone, la regia non le legge, e se ne vanno con l’ospite', async () => {
+    const { ospite, regia } = crea({ io: 'pina' })
+    await ospite.annotaCanzone('e', 'Allegra')
+    await ospite.annotaCanzone('f', 'Lenta')
+    expect(await regia.mieNote(ED)).toEqual({})
+    await rifiuta(regia.annotaCanzone('e', 'x'), 'non_autorizzato')
+    await regia.impostaCanzoni(ED, canzoni.slice(0, 5))
+    expect(await ospite.mieNote(ED)).toEqual({ e: 'Allegra' })
+    await regia.rimuoviPartecipante(ED, 'pina')
+    expect(Object.values(ospite.stato.note.pina ?? {})).not.toContain('Allegra')
+  })
+
   it('lo stato della serata dà i conteggi, senza le scelte', async () => {
     const { regia } = crea()
     const stato = await regia.statoSerata(ED)

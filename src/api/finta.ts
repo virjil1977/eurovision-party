@@ -1,4 +1,5 @@
 import { ErroreApi } from '../lib/errori'
+import { NOTA_MASSIMA, quantiCaratteri } from '../lib/nota'
 import { vistaOspiteFinta, type ShowFinto } from './fintaShow'
 import type { Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
 
@@ -18,6 +19,8 @@ export interface StatoFinto {
   voti: Record<string, Voto>
   /** I voti degli altri: per edizione, poi per persona. Ne escono solo i conteggi per la regia. */
   votiAltrui: Record<string, Record<string, Voto>>
+  /** Le note sulle canzoni: per persona, poi per canzone. */
+  note: Record<string, Record<string, string>>
   foto: Record<string, Foto[]>
   risultati: Record<string, Risultato[]>
   /** Il risultato della finale inserito dalla regia. */
@@ -72,6 +75,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     canzoni: {},
     voti: {},
     votiAltrui: {},
+    note: {},
     foto: {},
     risultati: {},
     ufficiali: {},
@@ -172,6 +176,10 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     edizioneInCorso: async () => mie().find((e) => e.stato === 'in_corso') ?? null,
     canzoni: async (ed) => stato.canzoni[ed] ?? [],
     mioVoto: async (ed) => [...(stato.voti[ed] ?? [null, null, null, null, null])],
+    async mieNote(ed) {
+      const mie = (stato.io && stato.note[stato.io]) || {}
+      return Object.fromEntries((stato.canzoni[ed] ?? []).flatMap(({ id }) => (mie[id] ? [[id, mie[id]]] : [])))
+    },
     foto: async (ed) => stato.foto[ed] ?? [],
     risultati: async (ed) => stato.risultati[ed] ?? [],
     async risultatoUfficiale(ed) {
@@ -209,6 +217,14 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       if (gioco === 'top5') mia.top5_chiuso = true
       else mia.piatti_chiuso = true
       avvisa()
+    },
+    async annotaCanzone(canzone, testo) {
+      if (!mie().some((e) => stato.canzoni[e.id]?.some((c) => c.id === canzone))) throw new ErroreApi('non_autorizzato')
+      const pulito = testo.trim()
+      if (quantiCaratteri(pulito) > NOTA_MASSIMA) throw new ErroreApi('dati_non_validi')
+      const note = (stato.note[stato.io!] ??= {})
+      if (pulito) note[canzone] = pulito
+      else delete note[canzone]
     },
     async caricaFoto(ed, file, immagine, miniatura) {
       const percorso = `${ed}/${io().id}/${file}`

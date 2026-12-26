@@ -156,6 +156,12 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       )
       return [1, 2, 3, 4, 5].map((posto) => scelte.find((s) => s.posto === posto)?.canzone ?? null)
     },
+    async mieNote(edizione) {
+      const note = await dati<{ canzone: string; testo: string }[]>(
+        sb.from('note_canzoni').select('canzone, testo').eq('edizione', edizione),
+      )
+      return Object.fromEntries(note.map(({ canzone, testo }) => [canzone, testo]))
+    },
     foto: (edizione) =>
       dati(
         sb.from('foto').select('id, autore, percorso, miniatura, creata').eq('edizione', edizione)
@@ -188,6 +194,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     votaTop5: (edizione, posto, canzone) =>
       chiama('vota_top5', { p_edizione: edizione, p_posto: posto, p_canzone: canzone }),
     chiudiVoto: (edizione, gioco) => chiama('chiudi_voto', { p_edizione: edizione, p_gioco: gioco }),
+    annotaCanzone: (canzone, testo) => chiama('annota_canzone', { p_canzone: canzone, p_testo: testo }),
     async caricaFoto(edizione, file, immagine, miniatura) {
       const percorso = `${edizione}/${await mioId()}/${file}`
       await caricaInGalleria(edizione, `${percorso}.jpg`, immagine)

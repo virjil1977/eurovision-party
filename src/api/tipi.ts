@@ -194,6 +194,8 @@ export interface Api {
   edizioneInCorso(): Promise<MiaEdizione | null>
   canzoni(edizione: string): Promise<Canzone[]>
   mioVoto(edizione: string): Promise<Voto>
+  /** Per canzone, solo dove c'è. Le legge solo chi le ha scritte: per la regia nessuna. */
+  mieNote(edizione: string): Promise<Record<string, string>>
   /** Dalla più recente. */
   foto(edizione: string): Promise<Foto[]>
   risultati(edizione: string): Promise<Risultato[]>
@@ -211,6 +213,8 @@ export interface Api {
   // Ospite
   votaTop5(edizione: string, posto: number, canzone: string | null): Promise<void>
   chiudiVoto(edizione: string, gioco: Gioco): Promise<void>
+  /** Anche a voto chiuso e a serata conclusa. Al massimo 300 caratteri, spazi ai bordi esclusi; vuoto toglie la nota. */
+  annotaCanzone(canzone: string, testo: string): Promise<void>
   /**
    * Carica foto e miniatura, già ridotte, e le registra; restituisce l'id della foto. `file` è un UUID scelto
    * da chi chiama: per ritentare si usa lo stesso, così la foto non si raddoppia.

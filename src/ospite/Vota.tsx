@@ -3,6 +3,7 @@ import type { Api, Canzone, MiaEdizione, Voto } from '../api/tipi'
 import { messaggio } from '../lib/errori'
 import { Attesa } from '../ui/Attesa'
 import { AvvisoVoto, SceltaRifiutata } from './AvvisoVoto'
+import { useNote } from './note'
 import { SceltaTop5 } from './SceltaTop5'
 import type { Schermata } from './sezioni'
 import { appenaChiusa, faseTop5, invitoAlloShow, quanteScelte, statoTop5, vistaDi } from './statoTop5'
@@ -15,6 +16,7 @@ async function leggi(api: Api, edizione: MiaEdizione) {
 
 export function Vota(schermata: Schermata) {
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
+  const note = useNote(schermata.note, serata?.edizione)
   // Quando il database ha confermato la chiusura: vale più di una lettura partita prima, ma non di una partita dopo,
   // perché la regia può riaprire il voto.
   const [chiusaAlle, setChiusaAlle] = useState(-Infinity)
@@ -39,7 +41,7 @@ export function Vota(schermata: Schermata) {
           </p>
           {canzoni.length ? (
             <SceltaTop5
-              canzoni={canzoni} voto={voto} archivio={archivio} errore={errore}
+              canzoni={canzoni} note={note} voto={voto} archivio={archivio} errore={errore}
               chiudi={() => schermata.api.chiudiVoto(edizione.id, 'top5')}
               chiusa={() => {
                 setChiusaAlle(performance.now())

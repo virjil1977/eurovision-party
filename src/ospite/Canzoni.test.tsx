@@ -24,7 +24,7 @@ const apri = async (stato: Partial<StatoFinto> = {}) => {
 
 it('sono in ordine di esibizione, con artista e titolo', async () => {
   await apri()
-  expect(screen.getAllByRole('listitem').map((v) => v.textContent)).toEqual([
+  expect(screen.getAllByRole('listitem').map((v) => v.firstElementChild!.textContent)).toEqual([
     'MaltaArtista & 1, Titolo 1', 'IslandaArtista & 2, Titolo 2', 'AlbaniaArtista & 3, Titolo 3',
   ])
 })
@@ -40,7 +40,7 @@ it('ognuna si cerca su YouTube in una scheda nuova, senza dire da dove si arriva
 
 it('segna quelle nel proprio voto, con il posto', async () => {
   const api = await apri({ voti: { [ED]: ['c3', null, null, 'c1', null] } })
-  const segni = () => screen.getAllByRole('listitem').map((v) => /Nel tuo voto.*/.exec(v.textContent!)?.[0])
+  const segni = () => screen.getAllByRole('listitem').map((v) => /Nel tuo voto: \d° posto/.exec(v.textContent!)?.[0])
   expect(segni()).toEqual(['Nel tuo voto: 4° posto', undefined, 'Nel tuo voto: 1° posto'])
   api.stato.voti[ED] = [null, 'c2', null, null, null]
   act(() => api.avvisa())

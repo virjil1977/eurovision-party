@@ -5,6 +5,8 @@ import { PUNTI } from '../lib/punti'
 import { inOrdineDiPaese, Posto, restano } from '../ui/Posto'
 import { SceltaInAttesa } from './AvvisoVoto'
 import { ChiudiVoto } from './ChiudiVoto'
+import { TueNote } from './Nota'
+import type { StatoNote } from './note'
 import { quanteScelte } from './statoTop5'
 import type { ArchivioVoto, StatoPosto, StatoVoto } from './voto'
 
@@ -18,6 +20,7 @@ const dettoDi = (stato: StatoPosto | null) => (stato ? { stato, detto: DETTO[sta
 
 interface Proprieta {
   canzoni: Canzone[]
+  note: StatoNote
   voto: StatoVoto
   archivio: ArchivioVoto
   errore: string | null
@@ -27,7 +30,7 @@ interface Proprieta {
 }
 
 /** I cinque posti da riempire e, sotto, la chiusura. */
-export function SceltaTop5({ canzoni, voto, archivio, errore, chiudi, chiusa, rileggi }: Proprieta) {
+export function SceltaTop5({ canzoni, note, voto, archivio, errore, chiudi, chiusa, rileggi }: Proprieta) {
   const [chiudendo, setChiudendo] = useState(false)
   const scelte = voto.scelte ?? []
   const perPaese = inOrdineDiPaese(canzoni)
@@ -36,6 +39,7 @@ export function SceltaTop5({ canzoni, voto, archivio, errore, chiudi, chiusa, ri
 
   return (
     <section className="scheda" aria-label="Il tuo voto">
+      <TueNote note={note} canzoni={canzoni} />
       <div className="posti">
         {scelte.map((scelta, i) => (
           <Posto

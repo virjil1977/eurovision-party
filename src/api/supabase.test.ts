@@ -236,11 +236,12 @@ describe('letture', () => {
       await a.mieEdizioni()
       await a.canzoni('e')
       await a.mioVoto('e')
+      await a.mieNote('e')
       await a.foto('e')
       await a.risultati('e')
     }
     await api().mioProfilo()
-    expect(c.letture.length).toBeGreaterThanOrEqual(11)
+    expect(c.letture.length).toBeGreaterThanOrEqual(13)
     for (const { tabella, colonne } of c.letture) {
       expect(colonne, tabella).not.toBe('')
       expect(colonne, tabella).not.toContain('*')
@@ -250,6 +251,12 @@ describe('letture', () => {
   it('mette nel voto cinque posti, vuoti dove manca la scelta', async () => {
     c.risposte.voti_top5 = [ok([{ posto: 4, canzone: 'd' }, { posto: 1, canzone: 'a' }])]
     expect(await api().mioVoto('e')).toEqual(['a', null, null, 'd', null])
+  })
+
+  it('dà le note per canzone, solo quelle dell’edizione', async () => {
+    c.risposte.note_canzoni = [ok([{ canzone: 'a', testo: 'Bella' }, { canzone: 'd', testo: 'Mah\nno' }])]
+    expect(await api().mieNote('e')).toEqual({ a: 'Bella', d: 'Mah\nno' })
+    expect(c.letture.at(-1)).toMatchObject({ tabella: 'note_canzoni', filtri: [['eq', 'edizione', 'e']] })
   })
 
   it("all'ospite dà le sue edizioni con presenza e chiusure, dalla più recente", async () => {

@@ -13,6 +13,26 @@ it('a foto chiuse rifiuta prima di conservare i file, come lo spazio vero', asyn
   expect(api.stato.file).toEqual({})
 })
 
+it('note, come annota_canzone', async () => {
+  const canzone = (id: string) => ({ id, ordine: 1, paese: id, artista: id, titolo: id })
+  const api = apiFinta({
+    io: 'pina',
+    persone: [{ id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, pin: '1234' }],
+    edizioni: [edizioneFinta({ stato: 'conclusa' }), edizioneFinta({ id: 'altra' })],
+    partecipazioni: [{ edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: true, piatti_chiuso: false }],
+    canzoni: { 'ed-2027': [canzone('a'), canzone('b')], altra: [canzone('z')] },
+  })
+  await api.annotaCanzone('a', '  Bella\ndavvero ')
+  await api.annotaCanzone('b', '🎤'.repeat(300))
+  await expect(api.annotaCanzone('a', 'x'.repeat(301))).rejects.toMatchObject({ codice: 'dati_non_validi' })
+  await expect(api.annotaCanzone('z', 'x')).rejects.toMatchObject({ codice: 'non_autorizzato' })
+  expect(await api.mieNote('ed-2027')).toEqual({ a: 'Bella\ndavvero', b: '🎤'.repeat(300) })
+  await api.annotaCanzone('b', ' ')
+  expect(await api.mieNote('ed-2027')).toEqual({ a: 'Bella\ndavvero' })
+  api.stato.io = null
+  expect(await api.mieNote('ed-2027')).toEqual({})
+})
+
 describe('voto, come vota_top5 e chiudi_voto', () => {
   const ED = 'ed-2027'
   const conCanzoni = (campi: Partial<Edizione> = {}, top5_chiuso = false) => apiFinta({

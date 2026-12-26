@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { Api, MiaEdizione } from '../api/tipi'
 import type { Voce } from '../ui/Testata'
 import { Canzoni } from './Canzoni'
+import type { Note } from './note'
 import { Profilo } from './Profilo'
 import { Show } from './Show'
 import { Vota } from './Vota'
@@ -10,6 +11,7 @@ import type { Voti } from './voto'
 export interface Schermata {
   api: Api
   voti: Voti
+  note: Note
   /** Da chiamare se si scopre che questo telefono non è più collegato: riporta all'ingresso. */
   fuori: () => void
   /** Da chiamare a ogni lettura dell'edizione: da casa o alla festa le voci del menu cambiano. Va tenuta stabile. */

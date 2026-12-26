@@ -1,4 +1,5 @@
 import type { MiaEdizione } from '../api/tipi'
+import { conMemoria } from '../lib/memoria'
 
 // Il codice già usato su questo telefono: chi riapre lo stesso link non deve riscrivere il PIN.
 const CHIAVE = 'ep-invito'
@@ -14,15 +15,6 @@ export function ricordaInvito(codice: string, edizione: string): void {
 
 export function dimenticaInvito(): void {
   conMemoria(() => localStorage.removeItem(CHIAVE))
-}
-
-/** Memoria negata dal telefono o rovinata: vale come nessun invito ricordato. */
-function conMemoria<T>(azione: () => T): T | null {
-  try {
-    return azione()
-  } catch {
-    return null
-  }
 }
 
 /** Vero se questo codice non cambierebbe nulla per chi è già entrato. */
