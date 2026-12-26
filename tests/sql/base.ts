@@ -57,7 +57,7 @@ const SUPABASE = `
   create publication supabase_realtime;
 
   grant usage on schema auth, storage, extensions to anon, authenticated, service_role;
-  grant all on storage.buckets, storage.objects to authenticated, service_role;
+  grant all on storage.buckets, storage.objects to anon, authenticated, service_role;
 
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
@@ -85,13 +85,20 @@ export async function apriDb(migrazioni = MIGRAZIONI): Promise<Db> {
     (await pg.query<T>(sql, params)).rows
 
   let inProva = false
+  let inCome = false
 
   return {
     admin: query,
 
     async come(uid, fn) {
+      // Un secondo come() chiuderebbe la transazione del primo, che proseguirebbe da proprietario.
+      if (inCome) throw new Error('come() non si annida (né in parallelo)')
+      inCome = true
       // Dentro prova() serve un savepoint: un errore SQL annullerebbe tutta la transazione.
-      await pg.exec(inProva ? 'savepoint come' : 'begin')
+      await pg.exec(inProva ? 'savepoint come' : 'begin').catch((errore) => {
+        inCome = false
+        throw errore
+      })
       const annulla = inProva ? 'rollback to savepoint come; release savepoint come' : 'rollback'
       try {
         await pg.exec(`set local role ${uid === null ? 'anon' : 'authenticated'}`)
@@ -104,6 +111,8 @@ export async function apriDb(migrazioni = MIGRAZIONI): Promise<Db> {
       } catch (errore) {
         await pg.exec(annulla)
         throw errore
+      } finally {
+        inCome = false
       }
     },
 

@@ -66,6 +66,27 @@ describe('come', () => {
       expect(await db.admin('select 1 as uno')).toEqual([{ uno: 1 }])
     })
   })
+
+  it('rifiuta di annidarsi, anche in parallelo, e poi torna a funzionare', async () => {
+    const leggi = () => db.come(A, (q) => q('select testo from note'))
+
+    await expect(db.come(A, () => db.come(B, (q) => q('select 1')))).rejects.toThrow(
+      'come() non si annida',
+    )
+    expect(await leggi()).toEqual([{ testo: 'di A' }])
+
+    await db.prova(async () => {
+      await expect(db.come(A, () => db.come(B, (q) => q('select 1')))).rejects.toThrow(
+        'come() non si annida',
+      )
+      expect(await leggi()).toEqual([{ testo: 'di A' }])
+    })
+
+    const [primo, secondo] = await Promise.allSettled([leggi(), leggi()])
+    expect(primo).toEqual({ status: 'fulfilled', value: [{ testo: 'di A' }] })
+    expect(secondo.status).toBe('rejected')
+    expect(await leggi()).toEqual([{ testo: 'di A' }])
+  })
 })
 
 describe('prova', () => {
@@ -121,6 +142,15 @@ describe('somiglianza con Supabase', () => {
       expect(await db.admin('select pubname from pg_publication')).toEqual([
         { pubname: 'supabase_realtime' },
       ])
+    })
+  })
+
+  it('ad anon nega le foto con la RLS, non con i permessi', async () => {
+    await db.prova(async () => {
+      await db.admin("insert into storage.buckets (id, name) values ('foto', 'foto')")
+      await db.admin("insert into storage.objects (bucket_id, name) values ('foto', 'e/p/x.jpg')")
+      expect(await db.come(null, (q) => q('select * from storage.objects'))).toEqual([])
+      expect(await db.come(null, (q) => q('select * from storage.buckets'))).toEqual([])
     })
   })
 })
