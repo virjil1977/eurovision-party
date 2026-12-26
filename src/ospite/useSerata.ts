@@ -10,7 +10,7 @@ const NIENTE = () => () => {}
  * La serata in corso o, se non c'è, l'ultima a cui si è partecipato, con il proprio voto e con ciò che serve in più
  * alla schermata. Si aggiorna da sola. `altro` va tenuta stabile; null vuol dire che non si è più collegati.
  */
-export function useSerata<T>({ api, voti, fuori }: Schermata, altro: (api: Api, edizione: MiaEdizione) => Promise<T | null>) {
+export function useSerata<T>({ api, voti, fuori, letta }: Schermata, altro: (api: Api, edizione: MiaEdizione) => Promise<T | null>) {
   const { dati, errore, rileggi } = useLettura(
     useCallback(async () => {
       const dal = performance.now()
@@ -22,7 +22,11 @@ export function useSerata<T>({ api, voti, fuori }: Schermata, altro: (api: Api, 
   )
 
   const serata = dati?.serata ?? null
-  const id = serata?.edizione.id ?? null
+  const edizione = serata?.edizione
+  useEffect(() => {
+    if (edizione) letta(edizione)
+  }, [edizione, letta])
+  const id = edizione?.id ?? null
   const conclusa = serata?.edizione.stato === 'conclusa'
 
   const archivio = useMemo(() => (id ? voti.di(id) : null), [voti, id])

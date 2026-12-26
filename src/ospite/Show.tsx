@@ -11,17 +11,21 @@ import type { Schermata } from './sezioni'
 const nientAltro = async (_api: Api, _edizione: MiaEdizione, _vista: VistaShow) => null
 
 /** Lo show sul telefono di chi è a casa: la stessa scena della TV. */
-export function Show({ api, fuori }: Schermata) {
+export function Show({ api, fuori, letta }: Schermata) {
   const { pronto, spettacolo, errore } = useSpettacolo(api, nientAltro)
   useSchermoAcceso()
   const tolto = pronto && !spettacolo
   useEffect(() => {
     if (tolto) fuori()
   }, [tolto, fuori])
+  const edizione = spettacolo?.edizione
+  useEffect(() => {
+    if (edizione) letta(edizione)
+  }, [edizione, letta])
 
   // Si riprova da solo: il pulsante serve a chi ha fretta.
-  if (!spettacolo) return <Attesa errore={errore} riprova={fuori} />
-  const { edizione, vista } = spettacolo
+  if (!spettacolo || !edizione) return <Attesa errore={errore} riprova={fuori} />
+  const { vista } = spettacolo
   return (
     <main className="colonna">
       {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}

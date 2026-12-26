@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Api } from './api/tipi'
+import type { Api, MiaEdizione } from './api/tipi'
 import { Ingresso } from './ospite/Ingresso'
 import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
-import { SEZIONI, SHOW } from './ospite/sezioni'
+import { segueDaCasa, SEZIONI, SHOW } from './ospite/sezioni'
 import { creaVoti } from './ospite/voto'
 import { sostituisci, usePercorso } from './percorso'
 import { Attesa } from './ui/Attesa'
@@ -24,7 +24,13 @@ export function App({ api }: { api: Api }) {
   )
   // Dopo «Esci» si torna subito all'ingresso, senza aspettare nessuna risposta.
   const [uscito, setUscito] = useState(false)
-  const daCapo = useCallback(() => setGiro((g) => g + 1), [])
+  /** Come dice l'ultima lettura delle schermate, che seguono la serata; null finché non ne arriva una. */
+  const [daCasa, setDaCasa] = useState<boolean | null>(null)
+  const letta = useCallback((edizione: MiaEdizione) => setDaCasa(segueDaCasa(edizione)), [])
+  const daCapo = useCallback(() => {
+    setDaCasa(null)
+    setGiro((g) => g + 1)
+  }, [])
 
   // Di chi è entrato ora: chi entra dopo di lui non deve ereditarne le scelte in sospeso.
   const voti = useMemo(() => creaVoti(api), [api, giro])
@@ -64,7 +70,7 @@ export function App({ api }: { api: Api }) {
   return (
     <Pagina>
       <Testata
-        voci={SEZIONI} attuale={id}
+        voci={daCasa ?? accesso.mie.some(segueDaCasa) ? [...SEZIONI, SHOW] : SEZIONI} attuale={id}
         esci={() => {
           dimenticaInvito()
           setUscito(true)
@@ -72,7 +78,7 @@ export function App({ api }: { api: Api }) {
           api.esci().catch(codiceDi)
         }}
       />
-      <Schermata key={giro} api={api} voti={voti} fuori={daCapo} />
+      <Schermata key={giro} api={api} voti={voti} fuori={daCapo} letta={letta} />
     </Pagina>
   )
 }

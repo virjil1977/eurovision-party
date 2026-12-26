@@ -284,3 +284,86 @@ describe('accesso già valido', () => {
     ])
   })
 })
+
+describe('voce «Show» per chi segue da casa', () => {
+  const casa = { io: 'pina', persone: [{ ...PINA }], partecipazioni: [{ ...daCasa }] }
+  const voci = () =>
+    [...screen.getByRole('navigation', { name: 'Sezioni' }).querySelectorAll('a')].map((v) => [v.textContent, v.getAttribute('href')])
+  const TRE = [['Profilo', '#/profilo'], ['Canzoni', '#/canzoni'], ['Vota', '#/vota']]
+  const QUATTRO = [...TRE, ['Show', '#/show']]
+  const entra = async () => {
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
+    premi('Entra')
+  }
+  const vaiA = (indirizzo: string) => act(() => {
+    history.replaceState(null, '', indirizzo)
+    window.dispatchEvent(new Event('hashchange'))
+  })
+
+  it('chi è a casa ce l’ha da subito, e segnata quando è lì', async () => {
+    apri(casa)
+    await profilo()
+    expect(voci()).toEqual(QUATTRO)
+    vaiA('#/show')
+    await screen.findByText('Lo show non è ancora iniziato. Quando comincia lo vedi qui.')
+    expect(screen.getByRole('link', { name: 'Show' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('chi è alla festa no, nemmeno se aveva seguito da casa un altro anno', async () => {
+    apri({
+      ...casa, edizioni: [edizioneFinta(), edizioneFinta({ id: 'ed-2026', anno: 2026, stato: 'conclusa' })],
+      partecipazioni: [{ ...presente }, { ...daCasa, edizione: 'ed-2026' }],
+    })
+    await profilo()
+    expect(voci()).toEqual(TRE)
+  })
+
+  it.each(['preparazione', 'conclusa'] as const)('con l’edizione in stato «%s» no; quando va in corso compare da sola', async (stato) => {
+    const { api } = apri({ ...casa, edizioni: [edizioneFinta({ stato })] })
+    await profilo()
+    expect(voci()).toEqual(TRE)
+    if (stato === 'conclusa') return
+    api.stato.edizioni[0]!.stato = 'in_corso'
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(voci()).toEqual(QUATTRO))
+  })
+
+  it('inquadrato il QR dalla pagina dello show diventa presente e non ce l’ha più', async () => {
+    const errori = vi.spyOn(console, 'error')
+    apri(casa, '#/show')
+    await screen.findByText(/^Lo show non è ancora iniziato/)
+    vaiA('#/entra/FESTA234')
+    await ingresso()
+    premi('Entra')
+    await entra()
+    await profilo()
+    expect(voci()).toEqual(TRE)
+    expect(errori).not.toHaveBeenCalled()
+  })
+
+  it('se diventa presente da un’altra scheda, quella rimasta sullo show perde la voce e continua a funzionare', async () => {
+    const errori = vi.spyOn(console, 'error')
+    const { api } = apri(casa, '#/show')
+    await screen.findByText(/^Lo show non è ancora iniziato/)
+    api.stato.partecipazioni[0]!.presente = true
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(voci()).toEqual(TRE))
+    screen.getByText(/^Lo show non è ancora iniziato/)
+    expect(avvisi()).toEqual([])
+    expect(errori).not.toHaveBeenCalled()
+  })
+
+  it('chi entra dopo un altro sullo stesso telefono ha le sue voci', async () => {
+    apri({ ...casa, persone: [{ ...PINA }, { ...PINA, id: 'gino', nome: 'Gino' }], partecipazioni: [{ ...daCasa }, { ...presente, persona: 'gino' }] })
+    await profilo()
+    expect(voci()).toEqual(QUATTRO)
+    premi('Esci')
+    await ingresso()
+    scrivi('Codice della festa', 'FESTA234')
+    await presenta('Gino')
+    await entra()
+    await profilo('Gino')
+    expect(voci()).toEqual(TRE)
+  })
+})
