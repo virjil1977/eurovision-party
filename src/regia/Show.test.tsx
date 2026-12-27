@@ -339,7 +339,10 @@ describe('telecomando', () => {
 
 describe('in automatico', () => {
   afterEach(() => void vi.useRealTimers())
-  const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
+  // A mezzi secondi: dentro un solo `act` lo schermo si aggiorna alla fine, e un'attesa nata a metà non partirebbe.
+  const passano = async (secondi: number) => {
+    for (let passati = 0; passati < secondi; passati += 0.5) await act(() => vi.advanceTimersByTimeAsync(500))
+  }
   const pronto = async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api } = await apriShow()
