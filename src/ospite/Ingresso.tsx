@@ -81,7 +81,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
 
   function controlla(): Errori {
     const e: Errori = {}
-    if (!valori.codice.trim()) e.codice = 'Scrivi il codice della festa.'
+    if (!valori.codice.trim()) e.codice = 'Scrivi il codice o inquadra il QR.'
     if (!valori.nome.trim()) e.nome = 'Scrivi il tuo nome per entrare.'
     if (!valori.cognome.trim()) e.cognome = 'Scrivi il tuo cognome per entrare.'
     const nickname = erroreNickname(valori.nickname)
@@ -142,8 +142,9 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
           <h2>Entra alla festa</h2>
           {chiedeCodice && (
             <div className="codice-o-qr">
+              <p className="nota">Alla festa inquadra il QR. Da casa scrivi il codice che ti ha dato la regia.</p>
               <Campo
-                {...campo('codice')} etichetta="Codice della festa" autoComplete="off" autoCapitalize="characters"
+                {...campo('codice')} etichetta="Codice" autoComplete="off" autoCapitalize="characters"
                 autoCorrect="off" spellCheck={false} maxLength={20}
               />
               {scansiona && (

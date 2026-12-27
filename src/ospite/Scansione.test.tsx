@@ -48,7 +48,7 @@ const scrivi = (nome: string, valore: string) => fireEvent.change(campo(nome), {
 const bottone = () => screen.queryByRole('button', { name: 'Scansiona il QR' })
 const premi = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }))
 const video = () => document.querySelector('video')
-const codice = () => campo('Codice della festa').value
+const codice = () => campo('Codice').value
 
 function apri(altro: Partial<Parameters<typeof Ingresso>[0]> = {}) {
   const api = apiFinta()
@@ -80,7 +80,7 @@ describe('il pulsante', () => {
     Reflect.deleteProperty(navigator, 'mediaDevices')
     apri()
     expect(bottone()).toBeNull()
-    campo('Codice della festa')
+    campo('Codice')
   })
 
   it('la fotocamera e il lettore si chiedono solo dopo averlo premuto', async () => {
@@ -124,11 +124,11 @@ describe('un QR della festa', () => {
   it("prende il posto di un codice sbagliato e ne toglie l'errore", async () => {
     apri()
     premi('Entra')
-    screen.getByText('Scrivi il codice della festa.')
-    scrivi('Codice della festa', 'SBAGLIATO')
+    screen.getByText('Scrivi il codice o inquadra il QR.')
+    scrivi('Codice', 'SBAGLIATO')
     await inquadra('FESTA234')
     expect(codice()).toBe('FESTA234')
-    expect(screen.queryByText('Scrivi il codice della festa.')).toBeNull()
+    expect(screen.queryByText('Scrivi il codice o inquadra il QR.')).toBeNull()
   })
 })
 
@@ -162,8 +162,8 @@ describe('senza fotocamera', () => {
     expect(avviso).toMatch(testo)
     expect(avviso).toMatch(/codice a mano/)
     expect(video()).toBeNull()
-    expect(document.activeElement).toBe(campo('Codice della festa'))
-    scrivi('Codice della festa', 'FESTA234')
+    expect(document.activeElement).toBe(campo('Codice'))
+    scrivi('Codice', 'FESTA234')
     expect(codice()).toBe('FESTA234')
     // Si può riprovare, e l'avviso di prima se ne va.
     chiediFotocamera.mockImplementation(async () => flusso())
@@ -320,7 +320,7 @@ describe('la fotocamera si spegne', () => {
 it('mentre si entra non si apre la fotocamera', async () => {
   const { api } = apri()
   vi.mocked(api.entra).mockReturnValue(new Promise(() => {}))
-  for (const nome of ['Codice della festa', 'Nome', 'Cognome']) scrivi(nome, 'Pina')
+  for (const nome of ['Codice', 'Nome', 'Cognome']) scrivi(nome, 'Pina')
   premi('Entra')
   premi('Scansiona il QR')
   await passa()

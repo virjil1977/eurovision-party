@@ -22,23 +22,22 @@ export function Inviti({ api, edizione, segreti, rileggi }: Proprieta) {
       {import.meta.env.DEV && (
         <p className="nota">Sito di sviluppo: questo QR e questo link portano a questo computer. Non stamparli.</p>
       )}
-      <p>Alla festa si entra inquadrando questo codice. Chi entra così risulta presente.</p>
+      <p>Alla festa si entra inquadrando questo QR. Chi entra così risulta presente.</p>
       <div className="foglio">
         <strong>Eurovision Party</strong>
         <span>{nomeEdizione(edizione)}</span>
         <QR indirizzo={indirizzoInvito(segreti.codice)} />
-        <span>Inquadra il codice con il telefono</span>
-        <span>Codice della festa: <b>{segreti.codice}</b></span>
+        <span>Inquadra il QR con il telefono</span>
       </div>
       <button type="button" className="bottone" onClick={() => window.print()}>Stampa il QR</button>
-      <LinkDaCasa key={segreti.codice_casa} anno={edizione.anno} indirizzo={indirizzoInvito(segreti.codice_casa)} />
+      <LinkDaCasa key={segreti.codice_casa} anno={edizione.anno} codice={segreti.codice_casa} />
       {inDubbio !== null && inDubbio !== segreti.codice && (
         <p className="nota" role="status">Fatto: i codici sono cambiati.</p>
       )}
       <Conferma
         key={segreti.codice} testo="Cambia i codici" si="Sì, cambia"
         chiede={
-          'Vuoi cambiare tutti e due i codici? Il QR stampato e il link già inviato smettono di funzionare: andranno ' +
+          'Vuoi cambiare il QR, il link e il codice? Quelli stampati o già inviati smettono di funzionare: andranno ' +
           'rifatti. Chi è già entrato resta dentro.'
         }
         azione={() => api.rigeneraCodice(edizione.id)} rileggi={rileggi}
@@ -48,7 +47,8 @@ export function Inviti({ api, edizione, segreti, rileggi }: Proprieta) {
   )
 }
 
-function LinkDaCasa({ anno, indirizzo }: { anno: number; indirizzo: string }) {
+function LinkDaCasa({ anno, codice }: { anno: number; codice: string }) {
+  const indirizzo = indirizzoInvito(codice)
   const id = useId()
   const [esito, setEsito] = useState<string | null>(null)
 
@@ -79,7 +79,11 @@ function LinkDaCasa({ anno, indirizzo }: { anno: number; indirizzo: string }) {
         <label htmlFor={id}>Link per chi è da casa</label>
         <input id={id} type="text" readOnly value={indirizzo} onFocus={(e) => e.target.select()} />
       </div>
-      <p className="nota">Mandalo solo a chi segue da casa sua: vota la top 5, ma non risulta alla festa.</p>
+      <p className="codice-casa">Oppure il codice da scrivere: <b>{codice}</b></p>
+      <p className="nota">
+        Link e codice sono solo per chi segue da casa sua: vota la top 5, ma non risulta alla festa. Il codice si legge
+        anche in TV.
+      </p>
       <div className="scelta">
         <button type="button" className="bottone bianco" onClick={() => void copia()}>Copia il link</button>
         {typeof navigator.share === 'function' && (

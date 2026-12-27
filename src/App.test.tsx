@@ -49,7 +49,7 @@ describe('ingresso', () => {
   it("prende il codice dall'indirizzo, senza chiederlo, e poi lo toglie", async () => {
     const { api } = apri({}, '#/entra/FESTA234')
     await presenta()
-    expect(screen.queryByLabelText('Codice della festa')).toBeNull()
+    expect(screen.queryByLabelText('Codice')).toBeNull()
     await screen.findByLabelText('Scegli un PIN')
     expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', undefined, undefined)
     scrivi('Scegli un PIN', '4321')
@@ -63,7 +63,7 @@ describe('ingresso', () => {
   it("senza codice nell'indirizzo lo chiede", async () => {
     const { api } = apri()
     await ingresso()
-    scrivi('Codice della festa', ' festa234 ')
+    scrivi('Codice', ' festa234 ')
     await presenta()
     await screen.findByLabelText('Scegli un PIN')
     expect(api.entra).toHaveBeenLastCalledWith('festa234', 'Pina', 'Finta', undefined, undefined)
@@ -73,7 +73,7 @@ describe('ingresso', () => {
     apri({}, '#/entra/VECCHIO')
     await presenta()
     await waitFor(() => expect(avvisi()).toEqual(['Questo codice non va bene. Controllalo o chiedilo alla regia']))
-    expect(campo('Codice della festa').value).toBe('VECCHIO')
+    expect(campo('Codice').value).toBe('VECCHIO')
   })
 
   it('con i campi vuoti dice che cosa manca e non manda nulla', async () => {
@@ -81,9 +81,9 @@ describe('ingresso', () => {
     await ingresso()
     premi('Entra')
     expect(avvisi()).toEqual([
-      'Scrivi il codice della festa.', 'Scrivi il tuo nome per entrare.', 'Scrivi il tuo cognome per entrare.',
+      'Scrivi il codice o inquadra il QR.', 'Scrivi il tuo nome per entrare.', 'Scrivi il tuo cognome per entrare.',
     ])
-    expect(document.activeElement).toBe(campo('Codice della festa'))
+    expect(document.activeElement).toBe(campo('Codice'))
     expect(api.entra).not.toHaveBeenCalled()
   })
 
@@ -205,7 +205,7 @@ describe('accesso già valido', () => {
     expect(screen.queryByText('Entra alla festa')).toBeNull()
     premi('Esci')
     await ingresso()
-    expect(campo('Codice della festa').value).toBe('')
+    expect(campo('Codice').value).toBe('')
     expect(localStorage).toHaveLength(0)
     unmount()
     render(<App api={api} />)
@@ -225,7 +225,7 @@ describe('accesso già valido', () => {
     screen.getByRole('heading', { name: 'Entra alla festa' })
     expect(localStorage).toHaveLength(0)
     // E si può rientrare.
-    scrivi('Codice della festa', 'FESTA234')
+    scrivi('Codice', 'FESTA234')
     await presenta()
     await screen.findByLabelText('PIN')
     scrivi('PIN', '1234')
@@ -401,7 +401,7 @@ describe('voce «Show» per chi segue da casa', () => {
     expect(voci()).toEqual(DA_CASA)
     premi('Esci')
     await ingresso()
-    scrivi('Codice della festa', 'FESTA234')
+    scrivi('Codice', 'FESTA234')
     await presenta('Gino')
     await entra()
     await profilo('Gino')

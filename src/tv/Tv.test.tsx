@@ -79,7 +79,7 @@ describe('accesso', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'regia@esempio.test' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'parola-finta' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entra' }))
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
@@ -91,12 +91,12 @@ describe('accesso', () => {
     render(<Sito api={() => api} />)
     await screen.findByRole('alert')
     await act(() => vi.advanceTimersByTimeAsync(3000))
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
   })
 
   it("se l'accesso non vale più torna al login", async () => {
     const { api } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     api.stato.regiaDentro = false
     act(() => api.avvisa())
     await screen.findByRole('heading', { name: 'Schermo TV' })
@@ -111,14 +111,15 @@ describe('prima dello show', () => {
 
   it('mostra il codice di chi è alla festa, mai quello di chi è da casa', async () => {
     apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(screen.getByRole('img', { name: /QR/ }).getAttribute('aria-label')).toContain('#/entra/FESTA234')
-    expect(document.body.innerHTML).not.toContain('CASA2345')
+    // Il codice del QR non si scrive: chi lo digitasse da casa risulterebbe alla festa.
+    expect(testo()).not.toContain('FESTA234')
   })
 
   it('senza foto non lascia un buco e non chiede nulla di impossibile', async () => {
     apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(document.querySelector('.foto-in-scena')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -153,7 +154,7 @@ describe('prima dello show', () => {
   it('una foto che non si apre non ferma le altre', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     apri({ foto: { [ED]: foto('rotta', 'persa', 'b') }, file: file('rotta', 'b') })
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(inVista()).toBe('https://foto/b')
   })
@@ -161,7 +162,7 @@ describe('prima dello show', () => {
   it('a serata non ancora in corso non mostra un codice che non farebbe entrare', async () => {
     apri({}, { stato: 'preparazione' })
     await screen.findByRole('heading', { name: 'Eurovision Party' })
-    expect(testo()).not.toContain('FESTA234')
+    expect(testo()).not.toContain('CASA2345')
   })
 
   it('aspetta la prima edizione e poi la apre da sola', async () => {
@@ -170,7 +171,7 @@ describe('prima dello show', () => {
     await screen.findByRole('heading', { name: 'Eurovision Party' })
     api.stato.edizioni.push(edizioneFinta())
     await act(() => vi.advanceTimersByTimeAsync(15_000))
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
   })
 })
 
@@ -223,7 +224,7 @@ describe('conto alla rovescia', () => {
   it('a serata in corso resta, con e senza ospiti, e allo zero lascia il posto agli altri riquadri', async () => {
     alle('2027-05-15T20:59:30+02:00')
     const { api } = apri({ partecipazioni: [] })
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     const primo = conto()
     expect(primo).not.toBeNull()
     expect(conConto()).toBe(true)
@@ -236,7 +237,7 @@ describe('conto alla rovescia', () => {
     expect(conto()).toBeNull()
     expect(conConto()).toBe(false)
     expect(anima.mock.contexts).toContain(screen.getByRole('img', { name: /QR/ }))
-    screen.getByText('FESTA234')
+    screen.getByText('CASA2345')
     expect(testo()).not.toContain('Fra poco si comincia.')
   })
 
@@ -286,7 +287,7 @@ describe('chi è arrivato', () => {
 
   it('aprendo la TV ci sono già tutti, senza saluti; chi entra compare da solo ed è salutato', async () => {
     const { api, monta, unmount } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta'])
     entra(api, 'ada', 'Ada')
     entra(api, 'ugo', 'Ugo', false)
@@ -294,7 +295,7 @@ describe('chi è arrivato', () => {
     expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta', 'Ciao, Ada!', 'Ciao, Ugo!da casa'])
     unmount()
     monta()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(testo()).not.toContain('Ciao')
   })
 
@@ -305,7 +306,7 @@ describe('chi è arrivato', () => {
       Object.defineProperty(Element.prototype, 'animate', { value: anima, configurable: true })
       vi.stubGlobal('matchMedia', () => ({ matches: ridotto }))
       const { api } = apri({ partecipazioni: [] })
-      await screen.findByText('FESTA234')
+      await screen.findByText('CASA2345')
       const conOspiti = () => document.querySelector('.vigilia')!.classList.contains('con-ospiti')
       const qr = screen.getByRole('img', { name: /QR/ })
       expect(conOspiti()).toBe(false)
@@ -317,7 +318,7 @@ describe('chi è arrivato', () => {
       expect(conOspiti()).toBe(true)
       expect(arrivati()).toEqual(['Ciao, Ada!'])
       expect(screen.getByRole('img', { name: /QR/ })).toBe(qr)
-      screen.getByText('FESTA234')
+      screen.getByText('CASA2345')
       expect(anima.mock.contexts.includes(qr)).toBe(!ridotto)
 
       anima.mockClear()
@@ -331,7 +332,7 @@ describe('chi è arrivato', () => {
 
   it('il nickname arriva dal database accanto al nome', async () => {
     const { api } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     api.stato.persone.find((p) => p.id === 'lia')!.nickname = 'Lilli'
     await act(async () => api.avvisa())
     expect(arrivati()).toEqual(['GinoFintada casa', 'Lia (Lilli)Finta', 'PinaFinta'])
@@ -339,21 +340,21 @@ describe('chi è arrivato', () => {
 
   it('un’altra edizione riparte da capo: nessuno è salutato', async () => {
     const { api } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     api.stato.persone.push(persona('ada', 'Ada'))
     api.stato.partecipazioni = [{ ...parte('ada'), edizione: 'altra' }]
     api.stato.edizioni[0]!.stato = 'conclusa'
     api.stato.edizioni.push(edizioneFinta({ id: 'altra', anno: 2028 }))
     api.stato.codici.push({ edizione: 'altra', codice: 'ALTRA234', codice_casa: 'ALTRA567' })
     await act(async () => api.avvisa())
-    await screen.findByText('ALTRA234')
+    await screen.findByText('ALTRA567')
     expect(arrivati()).toEqual(['AdaFinta'])
   })
 
   it('foto profilo e nickname cambiati, che la diretta non segnala, arrivano entro 5 secondi', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { ospite } = apri({ io: 'lia', file: { 'lia.jpg': 'https://foto/lia' } })
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     const foto = () => document.querySelector('.volto img')?.getAttribute('src')
     await act(async () => {
       await ospite.impostaFotoProfilo('lia.jpg')
@@ -368,7 +369,7 @@ describe('chi è arrivato', () => {
 
   it('del voto non mostra e non riceve nulla', async () => {
     const { api } = apri({ partecipazioni: [parte('pina', { top5_chiuso: true })] }, { top5_aperta: true })
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(arrivati()).toEqual(['PinaFinta'])
     const edizione = (await api.mieEdizioni())[0]!
     const dati = await leggiVigilia(api, edizione, await api.showVista(ED))
@@ -378,12 +379,12 @@ describe('chi è arrivato', () => {
   it('se la lettura non riesce resta l’ultima schermata buona, poi si aggiorna', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     const spia = vi.spyOn(api, 'statoSerata').mockRejectedValue(new ErroreApi('rete'))
     entra(api, 'ada', 'Ada')
     await act(async () => api.avvisa())
     expect(spia).toHaveBeenCalled()
-    screen.getByText('FESTA234')
+    screen.getByText('CASA2345')
     expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta'])
     spia.mockRestore()
     await act(() => vi.advanceTimersByTimeAsync(3000))
@@ -394,7 +395,7 @@ describe('chi è arrivato', () => {
 describe('top 5', () => {
   it('segue lo show passo per passo e non dice mai chi manca', async () => {
     const { api } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     await passo(api, 'avvia_top5')
     await screen.findByRole('heading', { name: 'Chi apre la classifica?' })
     expect(testo()).not.toMatch(/Pina|Gino|Lia/)
@@ -450,7 +451,7 @@ describe('top 5', () => {
         { ...persona('pina', 'Pina'), nickname: 'Pinuccia' }, { ...persona('gino', 'Gino'), nickname: 'Gigi' }, persona('lia', 'Lia'),
       ],
     })
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     await passo(api, 'avvia_top5')
     await svela(api, 'gino')
     screen.getByRole('heading', { name: /^Gino Finta \(Gigi\)/ })
@@ -507,7 +508,7 @@ describe('top 5', () => {
 
   it('rimontata a metà riparte dallo stesso punto', async () => {
     const { api, monta, unmount } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     await passo(api, 'avvia_top5')
     await svela(api, 'gino')
     await svela(api, 'pina')
@@ -542,7 +543,7 @@ describe('podio', () => {
   it("dopo l'ultimo concorrente mostra prima i suoi punti, poi il podio da solo", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     await passo(api, 'avvia_top5')
     await svela(api, 'gino')
     await svela(api, 'lia')
@@ -597,7 +598,7 @@ describe('schermo', () => {
     const intero = vi.fn(async () => {})
     Object.defineProperty(document.documentElement, 'requestFullscreen', { value: intero, configurable: true })
     apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Schermo intero'])
     fireEvent.click(screen.getByRole('button'))
     await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
@@ -608,7 +609,7 @@ describe('schermo', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
     apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     const fermo = () => document.querySelector('.tv')!.classList.contains('ferma')
     expect(fermo()).toBe(false)
     await act(() => vi.advanceTimersByTimeAsync(6000))
@@ -619,7 +620,7 @@ describe('schermo', () => {
 
   it('dove non si può andare a schermo intero non ha pulsanti', async () => {
     apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -629,7 +630,7 @@ describe('schermo', () => {
     const chiedi = vi.fn(async () => blocco)
     Object.defineProperty(navigator, 'wakeLock', { value: { request: chiedi }, configurable: true })
     const { unmount } = apri()
-    await screen.findByText('FESTA234')
+    await screen.findByText('CASA2345')
     expect(chiedi).toHaveBeenCalledOnce()
     blocco.released = true
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')))

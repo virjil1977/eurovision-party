@@ -330,7 +330,7 @@ describe('telefono condiviso', () => {
     await screen.findByRole('heading', { name: 'Entra alla festa' })
     expect(localStorage).toHaveLength(0)
     conRete(api)
-    fireEvent.change(screen.getByLabelText('Codice della festa'), { target: { value: 'FESTA234' } })
+    fireEvent.change(screen.getByLabelText('Codice'), { target: { value: 'FESTA234' } })
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Gino' } })
     fireEvent.change(screen.getByLabelText('Cognome'), { target: { value: 'Finta' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entra' }))

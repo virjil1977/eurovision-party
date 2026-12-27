@@ -1395,7 +1395,7 @@ li.posto strong + span {
   font-weight: 800;
 }
 
-.foglio b {
+.codice-casa b {
   white-space: nowrap;
   letter-spacing: 0.06em;
 }

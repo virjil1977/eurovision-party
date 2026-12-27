@@ -138,7 +138,8 @@ describe('inviti', () => {
     await pronta()
     const base = `${location.origin}${import.meta.env.BASE_URL}`
     screen.getByRole('img', { name: `Codice QR di ${base}#/entra/FESTA234` })
-    screen.getByText('FESTA234')
+    expect(screen.queryByText('FESTA234')).toBeNull()
+    screen.getByText('CASA2345')
     expect(campo('Link per chi è da casa').value).toBe(`${base}#/entra/CASA2345`)
   })
 
@@ -180,7 +181,7 @@ describe('inviti', () => {
     expect(avvisi()[0]).toContain('smettono di funzionare')
     expect(api.stato.codici[0]!.codice).toBe('FESTA234')
     premi('Sì, cambia')
-    await waitFor(() => expect(screen.queryByText('FESTA234')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('CASA2345')).toBeNull())
     expect(campo('Link per chi è da casa').value).toContain(api.stato.codici[0]!.codice_casa)
   })
 })

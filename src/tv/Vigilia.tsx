@@ -9,8 +9,10 @@ import { FotoCheScorrono } from './FotoCheScorrono'
 import { useScivola } from './useScivola'
 
 export interface PrimaDelloShow {
-  /** Quello di chi è alla festa. */
+  /** Sta nel QR e basta: chi lo inquadra risulta alla festa. */
   codice: string
+  /** L'unico scritto: la regia lo legge da qui a chi è da casa. */
+  codiceCasa: string
   foto: Foto[]
   ospiti: Arrivato[]
 }
@@ -18,11 +20,11 @@ export interface PrimaDelloShow {
 /** Solo a serata in corso: prima il codice non farebbe entrare, a show partito non serve più. */
 export async function leggiVigilia(api: Api, edizione: MiaEdizione, vista: VistaShow): Promise<PrimaDelloShow | null> {
   if (edizione.stato !== 'in_corso' || vista.fase !== 'fermo') return null
-  const [{ codice }, foto, stato] = await Promise.all([
+  const [{ codice, codice_casa: codiceCasa }, foto, stato] = await Promise.all([
     api.segreti(edizione.id), api.foto(edizione.id), api.statoSerata(edizione.id),
   ])
   const ospiti = stato.map(({ persona, nome, cognome, nickname, foto, presente }) => ({ persona, nome, cognome, nickname, foto, presente }))
-  return { codice, foto, ospiti }
+  return { codice, codiceCasa, foto, ospiti }
 }
 
 /**
@@ -42,7 +44,7 @@ export function Vigilia({ api, edizione, dati, conto }: {
       <Cartello titolo="Eurovision Party" conto={edizione.stato === 'preparazione' && conto}>Fra poco si comincia.</Cartello>
     )
   }
-  const { codice, foto, ospiti } = dati
+  const { codice, codiceCasa, foto, ospiti } = dati
   return (
     <div ref={riquadro} className={grafica}>
       <div className="invito-tv">
@@ -50,8 +52,8 @@ export function Vigilia({ api, edizione, dati, conto }: {
         <div className="entra">
           <QR indirizzo={indirizzoInvito(codice)} />
           <div>
-            <p>Inquadra il codice con il telefono ed entra alla festa.</p>
-            <p className="codice">Codice <strong>{codice}</strong></p>
+            <p>Sei alla festa? Inquadra il QR con il telefono.</p>
+            <p className="codice">Da casa: codice <strong>{codiceCasa}</strong></p>
           </div>
         </div>
         {edizione.top5_aperta && <p className="avviso-voto">La votazione è aperta: indovina i primi 5!</p>}
