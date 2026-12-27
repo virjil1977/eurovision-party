@@ -10,11 +10,13 @@ const RIPROVA = 3000
 
 interface Proprieta {
   api: Api
+  /** Il login dice che si sta aprendo lo schermo TV, non il pannello. */
+  perTv?: boolean
   children: (accesso: { ricontrolla: () => Promise<void>; esci: () => void }) => ReactNode
 }
 
 /** Mostra il contenuto solo a chi è entrato come regia su questo dispositivo; se no il login. */
-export function SoloRegia({ api, children }: Proprieta) {
+export function SoloRegia({ api, perTv, children }: Proprieta) {
   /** null finché non si sa. */
   const [dentro, setDentro] = useState<boolean | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
@@ -38,7 +40,7 @@ export function SoloRegia({ api, children }: Proprieta) {
   if (dentro === null) {
     return <Pagina><Attesa errore={errore} testo={spiega} riprova={() => void ricontrolla()} /></Pagina>
   }
-  if (!dentro) return <Pagina><Accesso api={api} entrato={() => setDentro(true)} /></Pagina>
+  if (!dentro) return <Pagina><Accesso api={api} perTv={perTv} entrato={() => setDentro(true)} /></Pagina>
   return children({
     ricontrolla,
     esci() {

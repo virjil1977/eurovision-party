@@ -7,7 +7,7 @@ import { spiega } from './testi'
 
 type Errori = Partial<Record<'email' | 'password' | 'generale', string>>
 
-export function Accesso({ api, entrato }: { api: Api; entrato: () => void }) {
+export function Accesso({ api, entrato, perTv = false }: { api: Api; entrato: () => void; perTv?: boolean }) {
   const [errori, setErrori] = useState<Errori>({})
   const [attesa, setAttesa] = useState(false)
   const [visibile, setVisibile] = useState(false)
@@ -46,8 +46,8 @@ export function Accesso({ api, entrato }: { api: Api; entrato: () => void }) {
       <div className="palco">
         <Raggiera />
         <form className="scheda" noValidate onSubmit={invia}>
-          <h1>Regia</h1>
-          <p className="nota">Solo per chi conduce la serata.</p>
+          <h1>{perTv ? 'Schermo TV' : 'Regia'}</h1>
+          <p className="nota">{perTv ? "Entra con l'account della regia." : 'Solo per chi conduce la serata.'}</p>
           <Campo
             etichetta="Email" id="email" name="email" type="email" autoComplete="username" autoCapitalize="none"
             spellCheck={false} errore={errori.email}

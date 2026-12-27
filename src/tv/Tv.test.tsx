@@ -75,7 +75,7 @@ const finisceIlPodio = () => act(() => vi.advanceTimersByTimeAsync(15_000))
 describe('accesso', () => {
   it("senza la regia chiede l'accesso, poi apre la TV", async () => {
     apri({ regiaDentro: false })
-    await screen.findByRole('heading', { name: 'Regia' })
+    await screen.findByRole('heading', { name: 'Schermo TV' })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'regia@esempio.test' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'parola-finta' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entra' }))
@@ -99,7 +99,7 @@ describe('accesso', () => {
     await screen.findByText('FESTA234')
     api.stato.regiaDentro = false
     act(() => api.avvisa())
-    await screen.findByRole('heading', { name: 'Regia' })
+    await screen.findByRole('heading', { name: 'Schermo TV' })
   })
 })
 

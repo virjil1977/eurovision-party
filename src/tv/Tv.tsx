@@ -17,7 +17,7 @@ const PRIMA_DELLO_SHOW = 5000
 
 /** Lo schermo TV (#/tv), con l'accesso della regia. Si guarda soltanto: ciò che mostra lo decide il telecomando. */
 export function Tv({ api }: { api: Api }) {
-  return <SoloRegia api={api}>{({ ricontrolla }) => <Schermo api={api} ricontrolla={ricontrolla} />}</SoloRegia>
+  return <SoloRegia api={api} perTv>{({ ricontrolla }) => <Schermo api={api} ricontrolla={ricontrolla} />}</SoloRegia>
 }
 
 function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<void> }) {
