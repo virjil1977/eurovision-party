@@ -11,6 +11,7 @@ type Generale = {
   persona: string
   nome: string
   cognome: string
+  nickname: string | null
   punteggio: number
   variazione: number
   posto: number
@@ -290,15 +291,15 @@ describe('punteggio personale', () => {
       const generale = await chiama<Generale[]>(D, 'classifica_generale')
       expect(generale).toEqual([
         {
-          persona: p1, nome: 'P01', cognome: 'Prova', punteggio: 76, variazione: 16, posto: 1,
+          persona: p1, nome: 'P01', cognome: 'Prova', nickname: null, punteggio: 76, variazione: 16, posto: 1,
           anni: [{ anno: 2028, posto_top5: 1, punteggio: 76 }],
         },
-        { persona: p2, nome: 'P02', cognome: 'Prova', punteggio: 60, variazione: 10, posto: 2, anni: [] },
+        { persona: p2, nome: 'P02', cognome: 'Prova', nickname: null, punteggio: 60, variazione: 10, posto: 2, anni: [] },
         {
-          persona: dario, nome: 'Dario', cognome: 'Prova', punteggio: 30, variazione: -20, posto: 3,
+          persona: dario, nome: 'Dario', cognome: 'Prova', nickname: null, punteggio: 30, variazione: -20, posto: 3,
           anni: [{ anno: 2028, posto_top5: 2, punteggio: 30 }],
         },
-        { persona: p3, nome: 'P03', cognome: 'Prova', punteggio: 30, variazione: -20, posto: 3, anni: [] },
+        { persona: p3, nome: 'P03', cognome: 'Prova', nickname: null, punteggio: 30, variazione: -20, posto: 3, anni: [] },
       ])
       // La regia vede tutti gli anni.
       expect((await chiama<Generale[]>(REGIA, 'classifica_generale'))[0].anni).toEqual([
@@ -699,9 +700,9 @@ describe('copia della serata', () => {
         foto: [{ id: foto, autore: f.a, percorso: file[0], miniatura: file[1], creata: expect.any(String) }],
       })
       expect(copia.persone).toEqual([
-        { persona: f.a, nome: 'Anna', cognome: 'Prova', presente: true, punti_top5: 12, posto_top5: 2, ...soloTop5 },
-        { persona: f.b, nome: 'Bruno', cognome: 'Prova', presente: false, punti_top5: 43, posto_top5: 1, ...soloTop5 },
-        { persona: f.carla, nome: 'Carla', cognome: 'Prova', presente: true, punti_top5: null, posto_top5: null, ...soloTop5 },
+        { persona: f.a, nome: 'Anna', cognome: 'Prova', nickname: null, presente: true, punti_top5: 12, posto_top5: 2, ...soloTop5 },
+        { persona: f.b, nome: 'Bruno', cognome: 'Prova', nickname: null, presente: false, punti_top5: 43, posto_top5: 1, ...soloTop5 },
+        { persona: f.carla, nome: 'Carla', cognome: 'Prova', nickname: null, presente: true, punti_top5: null, posto_top5: null, ...soloTop5 },
       ])
       expect(copia.voti_top5).toHaveLength(10)
       expect(copia.voti_top5[1]).toEqual({

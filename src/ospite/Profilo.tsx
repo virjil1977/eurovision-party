@@ -1,12 +1,14 @@
 import { useCallback } from 'react'
 import type { Api, MiaEdizione, Persona, RigaGenerale } from '../api/tipi'
 import { messaggio } from '../lib/errori'
+import { nomeMostrato } from '../lib/nomi'
 import { Attesa } from '../ui/Attesa'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
 import { Punteggio } from '../ui/Variazione'
 import { AvvisoVoto } from './AvvisoVoto'
 import { FotoProfilo } from './FotoProfilo'
+import { Nickname } from './Nickname'
 import type { Schermata } from './sezioni'
 import { faseTop5, invitoAlloShow, invitoAlVoto, quanteScelte, statoTop5, vistaDi } from './statoTop5'
 import { useSerata, useTenuto } from './useSerata'
@@ -36,6 +38,10 @@ export function Profilo(schermata: Schermata) {
   const invito = invitoAlVoto(fase, scelti)
   const show = invitoAlloShow(fase, edizione)
   const avvisi = avvisiDelMomento(edizione)
+  const cambiato = () => {
+    scorda()
+    return rileggi()
+  }
 
   return (
     <main className="affiancati">
@@ -59,13 +65,8 @@ export function Profilo(schermata: Schermata) {
           <Ritratto api={api} persona={io} lato={208} />
           <Chi persona={io} edizione={edizione} />
           <MioPunteggio riga={punteggio} />
-          <FotoProfilo
-            api={api} haFoto={io.foto !== null}
-            cambiata={() => {
-              scorda()
-              return rileggi()
-            }}
-          />
+          <FotoProfilo api={api} haFoto={io.foto !== null} cambiata={cambiato} />
+          <Nickname api={api} nickname={io.nickname} cambiato={cambiato} />
         </section>
       </div>
     </main>
@@ -85,7 +86,7 @@ function Chi({ persona, edizione }: { persona: Persona; edizione: MiaEdizione })
   return (
     <div className="chi">
       <span>Concorrente {edizione.anno}, {edizione.partecipazione?.presente ? 'alla festa' : 'da casa'}</span>
-      <strong>{persona.nome} {persona.cognome}</strong>
+      <strong>{nomeMostrato(persona)}</strong>
     </div>
   )
 }

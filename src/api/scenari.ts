@@ -42,8 +42,8 @@ function conRitratti<P extends { id: string; nome: string }>(persone: P[], ogni:
   }
 }
 
-const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, pin: '1234' }
-const LUNGA = { id: 'lunga', nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', foto: null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: 'Pinuccia', foto: null, pin: '1234' }
+const LUNGA = { id: 'lunga', nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!', foto: null, pin: '1234' }
 const mia = { edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }
 
 const CANZONI = [
@@ -70,7 +70,7 @@ const base: Partial<StatoFinto> = {
   canzoni: { 'ed-2027': CANZONI },
   generale: [
     {
-      persona: 'pina', nome: 'Pina', cognome: 'Finta', punteggio: 64, variazione: -6, posto: 1,
+      persona: 'pina', nome: 'Pina', cognome: 'Finta', nickname: 'Pinuccia', punteggio: 64, variazione: -6, posto: 1,
       anni: [{ anno: 2025, posto_top5: 1, punteggio: 70 }, { anno: 2026, posto_top5: 4, punteggio: 64 }],
     },
   ],
@@ -78,8 +78,8 @@ const base: Partial<StatoFinto> = {
 const dentro = { ...base, io: 'pina', partecipazioni: [mia] }
 
 const ALTRI = [
-  ['gino', 'Gino', 'Immaginario'], ['lia', 'Lia', 'Inesistente'], ['ugo', 'Ugo', 'Perfinta'], ['ada', 'Ada', 'Mairovata'],
-].map(([id, nome, cognome]) => ({ id: id!, nome: nome!, cognome: cognome!, foto: null, pin: '1234' }))
+  ['gino', 'Gino', 'Immaginario', 'Gigi'], ['lia', 'Lia', 'Inesistente'], ['ugo', 'Ugo', 'Perfinta'], ['ada', 'Ada', 'Mairovata'],
+].map(([id, nome, cognome, nickname]) => ({ id: id!, nome: nome!, cognome: cognome!, nickname: nickname ?? null, foto: null, pin: '1234' }))
 const serata = {
   ...base,
   ...conRitratti([PINA, LUNGA, ...ALTRI], 2),
@@ -97,11 +97,13 @@ const serata = {
 
 // Lo show da provare con più schede aperte insieme (telecomando, TV, telefono di chi è a casa): vedi SHOW_CONDIVISI.
 const INVITATI = [
-  ['Gino', 'Immaginario'], ['Lia', 'Inesistente'], ['Ugo', 'Perfinta'], ['Ada', 'Mairovata'], ['Bruno', 'Chissachì'],
-  ['Clara', 'Nonesiste'], ['Dino', 'Fantasma'], ['Elsa', 'Supposta'], ['Fabio', 'Ipotetico'], ['Greta', 'Presunta'],
-  ['Massimiliana', 'Inventatissimi della Prova'], ['Ivo', 'Esempio'], ['Livia', 'Segnaposto'], ['Nico', 'Campione'],
-  ['Olga', 'Modello'], ['Pia', 'Bozza'], ['Rino', 'Simulato'],
-].map(([nome, cognome], i) => ({ id: `invitato-${i + 1}`, nome: nome!, cognome: cognome!, foto: null, pin: '1234' }))
+  ['Gino', 'Immaginario', 'Gigi'], ['Lia', 'Inesistente'], ['Ugo', 'Perfinta'], ['Ada', 'Mairovata'], ['Bruno', 'Chissachì'],
+  ['Clara', 'Nonesiste', '🎤 Clarabella'], ['Dino', 'Fantasma'], ['Elsa', 'Supposta'], ['Fabio', 'Ipotetico'], ['Greta', 'Presunta'],
+  ['Massimiliana', 'Inventatissimi della Prova', 'Regina dei Lustrini!'], ['Ivo', 'Esempio'], ['Livia', 'Segnaposto'], ['Nico', 'Campione'],
+  ['Olga', 'Modello', 'Olly'], ['Pia', 'Bozza'], ['Rino', 'Simulato'],
+].map(([nome, cognome, nickname], i) => ({
+  id: `invitato-${i + 1}`, nome: nome!, cognome: cognome!, nickname: nickname ?? null, foto: null, pin: '1234',
+}))
 const UFFICIALE = PIENO
 
 /** `quanti` voti completi, più uno incompleto. Con `pari` tutti votano uguale. */
@@ -143,7 +145,7 @@ function pronostico(i: number): string[] {
 function conAnni(quanti: number): Partial<StatoFinto> {
   const { persone, file } = conRitratti([PINA, ...INVITATI.slice(0, quanti - 1)], 3)
   const riga = (p: (typeof persone)[number], i: number, punti: number | null, posto: number | null): Risultato => ({
-    persona: p.id, nome: p.nome, cognome: p.cognome, foto: p.foto, presente: i % 5 !== 0, punti_top5: punti, posto_top5: posto,
+    persona: p.id, nome: p.nome, cognome: p.cognome, nickname: p.nickname, foto: p.foto, presente: i % 5 !== 0, punti_top5: punti, posto_top5: posto,
     punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
   })
   /** Il primo anno Pina, e ogni anno l'ultima persona, non avevano un voto completo. */
@@ -177,7 +179,8 @@ function conAnni(quanti: number): Partial<StatoFinto> {
       // Pina è quinta.
       const p = persone[i === 4 ? 0 : i < 4 ? i + 1 : i]!
       return {
-        persona: p.id, nome: p.nome, cognome: p.cognome, punteggio: punteggi[i]!, variazione: [12, -6, 0, 20, 14, -11][i % 6]!,
+        persona: p.id, nome: p.nome, cognome: p.cognome, nickname: p.nickname, punteggio: punteggi[i]!,
+        variazione: [12, -6, 0, 20, 14, -11][i % 6]!,
         posto: 1 + punteggi.filter((x) => x > punteggi[i]!).length,
         anni: [2025, 2026].map((a) => ({
           anno: a, posto_top5: risultati[`ed-${a}`]!.find((r) => r.persona === p.id)!.posto_top5!, punteggio: punteggi[i]!,
@@ -201,7 +204,7 @@ const SHOW_CONDIVISI: Record<string, () => Partial<StatoFinto>> = {
 const SCENARI: Record<string, Partial<StatoFinto>> = {
   '': base,
   profilo: { ...dentro, voti: { 'ed-2027': ['canzone-1', 'canzone-3', null, null, null] } },
-  nuova: { ...dentro, generale: [] },
+  nuova: { ...dentro, persone: [{ ...PINA, nickname: null }], generale: [] },
   casa: { ...dentro, voti: { 'ed-2027': PIENO }, partecipazioni: [{ ...mia, presente: false, top5_chiuso: true }] },
   show: { ...dentro, edizioni: [edizioneFinta({ in_rivelazione: 'top5', prova: true })] },
   sospesa: { ...dentro, edizioni: [edizioneFinta()] },

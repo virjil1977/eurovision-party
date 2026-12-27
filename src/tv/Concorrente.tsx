@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
 import type { Api, VistaShow } from '../api/tipi'
+import { nomeMostrato } from '../lib/nomi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
-import { commento, nomeIntero } from './commento'
+import { commento } from './commento'
 import { larghezza } from './larghezza'
 
 type Top5 = NonNullable<VistaShow['top5']>
@@ -10,7 +11,8 @@ type Top5 = NonNullable<VistaShow['top5']>
 /** Chi è in scena: i suoi 5 pronostici e, quando la regia li svela, i punti. */
 export function Concorrente({ api, corrente, classifica }: { api: Api; corrente: NonNullable<Top5['corrente']>; classifica: Top5['classifica'] }) {
   const { totale, pronostici } = corrente
-  const nome = nomeIntero(corrente)
+  const nome = nomeMostrato(corrente)
+  const frase = commento(classifica, corrente.id)
   return (
     <section className={totale === null ? 'concorrente' : 'concorrente svelato'} aria-label="Concorrente in gara">
       <div className="chi">
@@ -30,7 +32,7 @@ export function Concorrente({ api, corrente, classifica }: { api: Api; corrente:
         {totale !== null && (
           <>
             <strong>{totale} punti</strong>
-            <span>{commento(classifica, corrente.id)}</span>
+            <span style={larghezza(frase)}>{frase}</span>
           </>
         )}
       </div>

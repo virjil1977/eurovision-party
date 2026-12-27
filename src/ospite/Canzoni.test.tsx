@@ -13,7 +13,7 @@ afterEach(cleanup)
 
 const apri = async (stato: Partial<StatoFinto> = {}) => {
   const api = apiFinta({
-    io: 'pina', persone: [{ id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, pin: '1234' }],
+    io: 'pina', persone: [{ id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null, pin: '1234' }],
     partecipazioni: [{ edizione: ED, persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }],
     canzoni: { [ED]: CANZONI }, ...stato,
   })

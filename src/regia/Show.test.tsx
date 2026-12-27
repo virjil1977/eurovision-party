@@ -311,6 +311,29 @@ describe('telecomando', () => {
     await waitFor(() => expect(bottone('Indietro').disabled).toBe(false))
   })
 
+  it('il nickname sta fra parentesi ovunque si nomina qualcuno', async () => {
+    const { api } = await apriShow({
+      persone: [
+        { ...persona('pina', 'Pina'), nickname: 'Pinuccia' }, { ...persona('gino', 'Gino'), nickname: 'Gigi' },
+        { ...persona('lia', 'Lia'), nickname: 'Lilli' },
+      ],
+    })
+    premi('Avvia lo show')
+    expect(avvisi()[0]).toContain('Lia Finta (Lilli) non ha un voto completo')
+    await fai(api, 'avvia_top5')
+    await screen.findByText('Chi apre la classifica?')
+    expect(comandi().slice(0, 2)).toEqual(['Gino Finta (Gigi) da casa', 'Pina Finta (Pinuccia)'])
+    await fai(api, 'scegli', 'gino')
+    await screen.findByText('Indietro annulla la scelta di Gino Finta (Gigi).')
+    expect(inTv()).toContain('Gino Finta (Gigi) da casa')
+    await fai(api, 'mostra')
+    await screen.findByText('Indietro toglie dalla TV i punti di Gino Finta (Gigi).')
+    await fai(api, 'scegli', 'pina')
+    await fai(api, 'mostra')
+    await screen.findByText(/Scalza Gino \(Gigi\) e va in testa!/)
+    await screen.findByText(/Vince Pina Finta \(Pinuccia\)!/)
+  })
+
   it('i nomi da scegliere sono in ordine alfabetico di nome', async () => {
     const nomi = ['Zoe', 'Ada', 'Mia', 'Bea']
     const { api } = await apriShow({

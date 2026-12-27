@@ -1,6 +1,7 @@
 import { strToU8, Zip, ZipPassThrough } from 'fflate'
 import type { CopiaSerata } from '../api/tipi'
 import { ErroreApi } from './errori'
+import { nomeIntero } from './nomi'
 
 export interface Avanzamento {
   /** Le foto già provate, comprese le mancanti. */
@@ -96,11 +97,11 @@ function classifica({ edizione, persone }: CopiaSerata): Cella[][] {
   const inOrdine = [...persone].sort((a, b) => (posto(a) === posto(b) ? 0 : posto(a) - posto(b)))
   return [
     [
-      ...(top5 ? ['Posto Eurovision'] : []), 'Nome', 'Cognome', 'Presenza', ...(top5 ? ['Punti top 5'] : []),
+      ...(top5 ? ['Posto Eurovision'] : []), 'Nome', 'Cognome', 'Nickname', 'Presenza', ...(top5 ? ['Punti top 5'] : []),
       ...(gioco2 ? [`Punti ${nomeGioco2}`, 'Totale della serata', 'Posto della serata'] : []),
     ],
     ...inOrdine.map((p) => [
-      ...(top5 ? [p.posto_top5] : []), p.nome, p.cognome, p.presente ? 'alla festa' : 'da casa', ...(top5 ? [p.punti_top5] : []),
+      ...(top5 ? [p.posto_top5] : []), p.nome, p.cognome, p.nickname, p.presente ? 'alla festa' : 'da casa', ...(top5 ? [p.punti_top5] : []),
       ...(gioco2 ? [p.punti_gioco2, p.totale, p.posto] : []),
     ]),
   ]
@@ -108,10 +109,13 @@ function classifica({ edizione, persone }: CopiaSerata): Cella[][] {
 
 function voti({ persone, voti_top5, voti_piatti }: CopiaSerata): Cella[][] {
   const chi = new Map(persone.map((p) => [p.persona, p]))
-  const nome = (id: string) => [chi.get(id)?.nome ?? '', chi.get(id)?.cognome ?? '']
+  const nome = (id: string) => {
+    const p = chi.get(id)
+    return [p?.nome ?? '', p?.cognome ?? '', p?.nickname ?? '']
+  }
   const giusta = (si: boolean) => (si ? 'sì' : 'no')
   return [
-    ['Nome', 'Cognome', 'Gioco', 'Posto o piatto', 'Scelta', 'Artista', 'Titolo', 'Giusta', 'Punti'],
+    ['Nome', 'Cognome', 'Nickname', 'Gioco', 'Posto o piatto', 'Scelta', 'Artista', 'Titolo', 'Giusta', 'Punti'],
     ...voti_top5.map((v) => {
       // Un voto incompleto, o in un gioco escluso, non dà punti.
       const vale = chi.get(v.persona)?.posto_top5 != null
@@ -144,12 +148,12 @@ const RISERVATO = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])\s*(\.|$)/i
 function nomiPerFile(persone: CopiaSerata['persone']): (persona: string) => string {
   const presi = new Set<string>()
   const nomi = new Map<string, string>()
-  for (const { persona, nome, cognome } of persone) {
-    const pulito = perFile(`${nome} ${cognome}`)
+  for (const p of persone) {
+    const pulito = perFile(nomeIntero(p))
     let unico = pulito
     for (let i = 2; presi.has(unico.toLowerCase()); i++) unico = `${pulito} (${i})`
     presi.add(unico.toLowerCase())
-    nomi.set(persona, unico)
+    nomi.set(p.persona, unico)
   }
   return (persona) => nomi.get(persona) ?? 'Ospite'
 }

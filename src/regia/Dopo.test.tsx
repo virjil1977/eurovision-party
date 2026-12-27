@@ -12,7 +12,7 @@ const FOTO = [1, 2, 3].map((n) => ({
 const SALVATA: Partial<StatoFinto> = {
   persone: [persona('pina', 'Pina')], partecipazioni: [parte('pina')],
   risultati: { [ED]: [{
-    persona: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, presente: true, punti_top5: null, posto_top5: null,
+    persona: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null, presente: true, punti_top5: null, posto_top5: null,
     punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
   }] },
   foto: { [ED]: FOTO },

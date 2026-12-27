@@ -66,7 +66,7 @@ describe('modulo', () => {
 // Con supabase-js vero e la sola rete finta: ogni apertura è una pagina nuova con la stessa memoria del browser.
 describe('riaprendo il sito', () => {
   const ORA = 60 * 60 * 1000
-  const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null }
+  const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null }
   let connesso = true
   let revocato = false
   const accessi: string[] = []

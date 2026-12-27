@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
 import type { Api, InClassifica } from '../api/tipi'
+import { nomeMostrato } from '../lib/nomi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
 import { larghezza } from './larghezza'
-import { nomeIntero } from './commento'
 
 /** Oltre, in TV una colonna sola non si leggerebbe più dal divano. */
 export const IN_COLONNA = 16
@@ -24,10 +24,12 @@ interface Proprieta {
 export function Classifica({ api, righe, evidenza }: Proprieta) {
   const doppia = righe.length > IN_COLONNA
   const perColonna = Math.max(RIGHE_MINIME, doppia ? Math.ceil(righe.length / 2) : righe.length)
+  // Quante righe di testo può avere un nome in TV senza uscire dalla sua.
+  const linee = doppia && perColonna <= 10 ? 3 : 2
   return (
     <ol
       className={doppia ? 'classifica doppia' : 'classifica'} aria-label="Classifica"
-      style={{ '--righe': righe.length, '--per-colonna': perColonna } as CSSProperties}
+      style={{ '--righe': righe.length, '--per-colonna': perColonna, '--linee': linee } as CSSProperties}
     >
       {righe.map((r, i) => (
         <li
@@ -36,7 +38,7 @@ export function Classifica({ api, righe, evidenza }: Proprieta) {
         >
           <span className="posizione">{r.posto}</span>
           <Ritratto api={api} persona={r} lato={36} />
-          <span className="nome" style={larghezza(nomeIntero(r))}>{nomeIntero(r)}</span>
+          <span className="nome" style={larghezza(nomeMostrato(r))}>{nomeMostrato(r)}</span>
           {!r.presente && <DaCasa />}
           <strong>{r.punti}<span className="solo-voce"> punti</span></strong>
         </li>

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Api } from '../api/tipi'
 import { codiceDi, messaggio } from '../lib/errori'
+import { erroreNickname } from '../lib/nomi'
 import { Campo, CampoPin } from '../ui/Campo'
 import { Raggiera } from '../ui/Raggiera'
 import { Logo } from '../ui/Simbolo'
 
-type Nome = 'codice' | 'nome' | 'cognome' | 'pin' | 'ripetuto'
+type Nome = 'codice' | 'nome' | 'cognome' | 'nickname' | 'pin' | 'ripetuto'
 type Errori = Partial<Record<Nome | 'generale', string>>
 
 interface Proprieta {
@@ -21,7 +22,8 @@ interface Proprieta {
 
 export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) {
   const [valori, setValori] = useState<Record<Nome, string>>({
-    codice: codice ?? '', nome: persona?.nome ?? '', cognome: persona?.cognome ?? '', pin: '', ripetuto: '',
+    // Il nickname si lascia vuoto, che non cambia quello che c'è: `persona` può averne uno vecchio.
+    codice: codice ?? '', nome: persona?.nome ?? '', cognome: persona?.cognome ?? '', nickname: '', pin: '', ripetuto: '',
   })
   const [chiedeCodice, setChiedeCodice] = useState(!codice)
   // Il database dice se il nome è nuovo (sceglie un PIN) o esiste già (scrive il suo).
@@ -55,7 +57,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
 
   function mostraErrori(nuovi: Errori) {
     setErrori(nuovi)
-    const primo = (['codice', 'nome', 'cognome', 'pin', 'ripetuto'] as const).find((nome) => nuovi[nome])
+    const primo = (['codice', 'nome', 'cognome', 'nickname', 'pin', 'ripetuto'] as const).find((nome) => nuovi[nome])
     if (primo) setFuoco({ su: primo })
   }
 
@@ -64,6 +66,8 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
     if (!valori.codice.trim()) e.codice = 'Scrivi il codice della festa.'
     if (!valori.nome.trim()) e.nome = 'Scrivi il tuo nome per entrare.'
     if (!valori.cognome.trim()) e.cognome = 'Scrivi il tuo cognome per entrare.'
+    const nickname = erroreNickname(valori.nickname)
+    if (nickname) e.nickname = nickname
     if (pin && valori.pin.length !== 4) e.pin = 'Il PIN è di 4 cifre.'
     else if (pin === 'nuovo' && valori.pin !== valori.ripetuto) e.ripetuto = 'I due PIN non coincidono'
     return e
@@ -82,6 +86,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
       const scritto = valori.codice.trim()
       const { esito, edizione } = await api.entra(
         scritto, valori.nome.trim(), valori.cognome.trim(), pin ? valori.pin : undefined,
+        valori.nickname.trim() || undefined,
       )
       if (esito === 'ok') entrato(scritto, edizione!)
       else if (esito === 'pin_da_creare' || esito === 'pin_richiesto') {
@@ -125,6 +130,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
           <Campo
             {...campo('cognome')} etichetta="Cognome" autoComplete="family-name" autoCapitalize="words" maxLength={40}
           />
+          <Campo {...campo('nickname')} etichetta="Nickname (facoltativo)" autoComplete="nickname" />
           {pin && (
             <>
               <p className="nota" role="status">
@@ -138,8 +144,8 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
           <button type="submit" className="bottone" aria-disabled={attesa}>{attesa ? 'Un momento…' : 'Entra'}</button>
           {persona && <button type="button" className="bottone testo" onClick={rimanda}>Non ora</button>}
           <p className="nota">
-            Foto e classifica le vede solo chi partecipa alla serata; nella classifica generale compaiono nome e
-            punteggio.
+            Foto e classifica le vede solo chi partecipa alla serata; nella classifica generale compaiono nome,
+            nickname e punteggio.
           </p>
         </form>
       </div>

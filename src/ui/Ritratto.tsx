@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Api, Persona } from '../api/tipi'
+import { nomeIntero } from '../lib/nomi'
 import { Simbolo } from './Simbolo'
 import { useRitorno } from './useRitorno'
 
@@ -15,7 +16,7 @@ interface Proprieta {
  * in primo piano: così si riprova dopo un errore e si rinnova prima che scada. Finché vale, l'Api ridà lo stesso.
  */
 export function Ritratto({ api, persona, lato }: Proprieta) {
-  const { nome, cognome, foto } = persona
+  const { foto } = persona
   const ritorno = useRitorno()
   const [pronta, setPronta] = useState<{ foto: string; indirizzo: string } | null>(null)
 
@@ -31,7 +32,7 @@ export function Ritratto({ api, persona, lato }: Proprieta) {
     }
   }, [api, persona, foto, ritorno])
 
-  if (!foto || pronta?.foto !== foto) return <Simbolo nome={`${nome} ${cognome}`} lato={lato} />
+  if (!foto || pronta?.foto !== foto) return <Simbolo nome={nomeIntero(persona)} lato={lato} />
   return (
     <img className="ritratto" src={pronta.indirizzo} alt="" width={lato} height={lato} onError={() => setPronta(null)} />
   )

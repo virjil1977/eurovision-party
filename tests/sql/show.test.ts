@@ -6,7 +6,7 @@ const [A, B, C, D, E] = TELEFONI
 
 const { db, chiama, leggi, concludi, creaConPiatti, codici, entra, opzioni, canzoni, votaTop5 } = await apriFesta(TELEFONI)
 
-type Mini = { id: string; nome: string; cognome: string; foto: string | null; presente: boolean }
+type Mini = { id: string; nome: string; cognome: string; nickname: string | null; foto: string | null; presente: boolean }
 type Riga = Mini & { posto: number; punti: number }
 type VistaShow = {
   versione: number
@@ -262,7 +262,7 @@ describe('gioco 1', () => {
       expect(v).toMatchObject({ versione: 1, fase: 'top5', azioni: ['scegli', 'indietro', 'ricomincia'] })
       expect(v.top5).toEqual({ corrente: null, classifica: [], restanti: [expect.anything(), expect.anything()] })
       expect(nomi(v.top5!.restanti)).toEqual(['Anna', 'Bruno'])
-      expect(v.top5!.restanti[0]).toEqual({ id: f.a, nome: 'Anna', cognome: 'Prova', foto: null, presente: true })
+      expect(v.top5!.restanti[0]).toEqual({ id: f.a, nome: 'Anna', cognome: 'Prova', nickname: null, foto: null, presente: true })
       expect(await edizione(f.id)).toEqual({
         in_rivelazione: 'top5',
         piatti_svelati: false,
@@ -277,6 +277,7 @@ describe('gioco 1', () => {
         id: f.b,
         nome: 'Bruno',
         cognome: 'Prova',
+        nickname: null,
         foto: null,
         presente: true,
         pronostici,
@@ -831,8 +832,8 @@ describe('presenti e da casa', () => {
       const v = await tuttaTop5(f.id)
       expect(v).toMatchObject({ fase: 'top5', top5Finito: true, piattiFinito: false, azioni: ['indietro'] })
       expect(v.top5!.classifica).toEqual([
-        { id: f.b, nome: 'Bruno', cognome: 'Prova', foto: null, presente: false, posto: 1, punti: 43 },
-        { id: f.a, nome: 'Anna', cognome: 'Prova', foto: null, presente: true, posto: 2, punti: 12 },
+        { id: f.b, nome: 'Bruno', cognome: 'Prova', nickname: null, foto: null, presente: false, posto: 1, punti: 43 },
+        { id: f.a, nome: 'Anna', cognome: 'Prova', nickname: null, foto: null, presente: true, posto: 2, punti: 12 },
       ])
       expect((await edizione(f.id)).in_rivelazione).toBeNull()
       await expect(chiama(REGIA, 'show_azione', f.id, v.versione, 'avvia_finale')).rejects.toThrow(

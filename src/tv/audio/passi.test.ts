@@ -5,14 +5,14 @@ import { suoniDelPasso, TEMPI } from './passi'
 import { GRADINI } from './suoni'
 
 type Riga = [id: string, posto: number]
-const riga = ([id, posto]: Riga): InClassifica => ({ id, nome: id, cognome: 'Finta', foto: null, presente: true, posto, punti: 0 })
+const riga = ([id, posto]: Riga): InClassifica => ({ id, nome: id, cognome: 'Finta', nickname: null, foto: null, presente: true, posto, punti: 0 })
 /** `chi` è in scena; `punti` sono quelli dei suoi cinque posti, null se non ancora svelati. */
 function vista(chi: string | null, punti: number[] | null, classifica: Riga[] = []): VistaShow {
   return {
     versione: 1, fase: 'top5', azioni: [], top5Finito: false, piattiFinito: false,
     top5: {
       corrente: chi === null ? null : {
-        id: chi, nome: chi, cognome: 'Finta', foto: null, presente: true, totale: punti && 0,
+        id: chi, nome: chi, cognome: 'Finta', nickname: null, foto: null, presente: true, totale: punti && 0,
         pronostici: [1, 2, 3, 4, 5].map((posto) => ({ posto, paese: 'Malta', punti: punti?.[posto - 1] ?? null })),
       },
       classifica: classifica.map(riga), restanti: [],

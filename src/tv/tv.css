@@ -120,6 +120,7 @@
 }
 
 .totale {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -206,7 +207,7 @@
   flex: 0 1 auto;
   min-width: 0;
   /* Un nome lungo prima si stringe, poi va a capo una volta. */
-  font-size: clamp(0.8em, 26em / var(--lettere), 1em);
+  font-size: clamp(0.8em, 20em / var(--lettere), 1em);
   line-height: 1.1;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -214,6 +215,17 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+}
+
+/* Sui telefoni più stretti i nomi lunghi hanno bisogno di una riga in più. */
+@media (max-width: 359px) {
+  .classifica {
+    --passo: 72px;
+  }
+
+  .classifica .nome {
+    -webkit-line-clamp: 4;
+  }
 }
 
 .classifica .evidenza path[stroke='#ffffff'] {
@@ -753,11 +765,19 @@
   }
 
   .tv .concorrente h2 {
-    font-size: clamp(2 * var(--u), 76 * var(--u) / var(--lettere), 3.8 * var(--u));
+    font-size: clamp(
+      1.4 * var(--u),
+      max(76 * var(--u) / var(--lettere), min(150 * var(--u) / var(--lettere), 2 * var(--u))),
+      3.8 * var(--u)
+    );
   }
 
   .tv .larga .concorrente h2 {
-    font-size: clamp(1.7 * var(--u), 52 * var(--u) / var(--lettere), 3.2 * var(--u));
+    font-size: clamp(
+      1.4 * var(--u),
+      max(52 * var(--u) / var(--lettere), min(110 * var(--u) / var(--lettere), 1.7 * var(--u))),
+      3.2 * var(--u)
+    );
   }
 
   .tv .pronostici {
@@ -788,6 +808,21 @@
     font-size: calc(5.4 * var(--u));
   }
 
+  /* --posto: quanto è lunga una frase che sta su due righe alla misura intera. Più lunga si rimpicciolisce. */
+  .tv .totale span {
+    --posto: 165;
+    font-size: clamp(1.15 * var(--u), var(--posto) * var(--u) / var(--lettere), 1em);
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .tv .larga .totale span {
+    --posto: 108;
+  }
+
   /* Classifica */
 
   .tv .classifica {
@@ -808,9 +843,19 @@
     max-height: calc(4 * var(--u));
   }
 
+  /* Un nome lungo resta su una riga (--una) finché così è più grande che su due (--due), che devono stare nell'altezza. */
   .tv .classifica .nome {
-    -webkit-line-clamp: 2;
-    font-size: clamp(1.15 * var(--u), 48 * var(--u) / var(--lettere), 1em);
+    --una: 40;
+    --due: 66;
+    -webkit-line-clamp: var(--linee);
+    font-size: clamp(
+      1.15 * var(--u),
+      max(
+        var(--una) * var(--u) / var(--lettere),
+        min(var(--due) * var(--u) / var(--lettere), (var(--passo) - var(--stacco)) / 2.3)
+      ),
+      1em
+    );
   }
 
   .tv .doppia li {
@@ -827,8 +872,8 @@
   }
 
   .tv .doppia .nome {
-    -webkit-line-clamp: 3;
-    font-size: clamp(1.15 * var(--u), 26 * var(--u) / var(--lettere), 1em);
+    --una: 22;
+    --due: 38;
   }
 
   /* Podio */
@@ -838,9 +883,23 @@
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   }
 
+  /* Due colonne di nomi non si leggono nello spazio di una. */
+  .tv .finale:has(> .doppia) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+
+  /* Su una, due o tre righe, quante ne stanno sopra il podio. */
   .tv .finale > h1 {
     grid-column: 1 / -1;
-    font-size: clamp(2.6 * var(--u), 150 * var(--u) / var(--lettere), 5 * var(--u));
+    font-size: clamp(
+      1.4 * var(--u),
+      max(
+        150 * var(--u) / var(--lettere),
+        min(300 * var(--u) / var(--lettere), 2.7 * var(--u)),
+        min(430 * var(--u) / var(--lettere), 1.85 * var(--u))
+      ),
+      5 * var(--u)
+    );
     text-align: center;
   }
 
@@ -860,7 +919,13 @@
   }
 
   .tv .finale .classifica .nome {
-    font-size: clamp(1.15 * var(--u), 38 * var(--u) / var(--lettere), 1em);
+    --una: 28;
+    --due: 36;
+  }
+
+  .tv .finale .doppia .nome {
+    --una: 20;
+    --due: 26;
   }
 
   .tv .finale .raggiera {
@@ -1265,6 +1330,15 @@
 
   .tv .arrivati .da-casa {
     font-size: max(1.15 * var(--u), 0.6em);
+  }
+
+  /* Senza «da casa» c'è posto per una riga in più, e nel saluto, che non ha il cognome, per due. */
+  .tv .arrivati li:not(:has(.da-casa)) .nome {
+    -webkit-line-clamp: 3;
+  }
+
+  .tv .arrivati .salutato:not(:has(.da-casa)) .nome {
+    -webkit-line-clamp: 4;
   }
 
   /* Le caselle più basse: il cognome sta su una riga e il saluto lascia un po' di margine. */

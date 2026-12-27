@@ -4,7 +4,7 @@ import { App } from './App'
 import { apiFinta, edizioneFinta, type StatoFinto } from './api/finta'
 import { ErroreApi } from './lib/errori'
 
-const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null as string | null, foto: null, pin: '1234' }
 const daCasa = { edizione: 'ed-2027', persona: 'pina', presente: false, top5_chiuso: false, piatti_chiuso: false }
 const presente = { ...daCasa, presente: true }
 
@@ -51,12 +51,12 @@ describe('ingresso', () => {
     await presenta()
     expect(screen.queryByLabelText('Codice della festa')).toBeNull()
     await screen.findByLabelText('Scegli un PIN')
-    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', undefined)
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', undefined, undefined)
     scrivi('Scegli un PIN', '4321')
     scrivi('Ripeti il PIN', '4321')
     premi('Entra')
     await profilo()
-    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', '4321')
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', '4321', undefined)
     expect(location.href).not.toContain('FESTA234')
   })
 
@@ -66,7 +66,7 @@ describe('ingresso', () => {
     scrivi('Codice della festa', ' festa234 ')
     await presenta()
     await screen.findByLabelText('Scegli un PIN')
-    expect(api.entra).toHaveBeenLastCalledWith('festa234', 'Pina', 'Finta', undefined)
+    expect(api.entra).toHaveBeenLastCalledWith('festa234', 'Pina', 'Finta', undefined, undefined)
   })
 
   it('se il codice del link è sbagliato lo dice e lo lascia correggere', async () => {
@@ -127,7 +127,33 @@ describe('ingresso', () => {
     expect(screen.queryByLabelText('PIN')).toBeNull()
     premi('Entra')
     expect((await screen.findByLabelText('Scegli un PIN') as HTMLInputElement).value).toBe('')
-    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta Bis', undefined)
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta Bis', undefined, undefined)
+  })
+
+  it('il nickname è facoltativo, e cambiarlo non fa richiedere il PIN', async () => {
+    const { api } = apri({ persone: [{ ...PINA }] }, '#/entra/FESTA234')
+    await presenta()
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
+    scrivi('Nickname (facoltativo)', ' Pinuccia ')
+    expect(campo('PIN').value).toBe('1234')
+    premi('Entra')
+    await profilo()
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', 'Finta', '1234', 'Pinuccia')
+    screen.getByText('Pina Finta (Pinuccia)')
+  })
+
+  it('un nickname troppo lungo lo dice prima di mandarlo; un’emoji conta uno', async () => {
+    const { api } = apri({}, '#/entra/FESTA234')
+    await ingresso()
+    scrivi('Nickname (facoltativo)', '🎤'.repeat(21))
+    await presenta()
+    expect(avvisi()).toEqual(['Il nickname può avere al massimo 20 caratteri.'])
+    expect(document.activeElement).toBe(campo('Nickname (facoltativo)'))
+    expect(api.entra).not.toHaveBeenCalled()
+    scrivi('Nickname (facoltativo)', '🎤'.repeat(20))
+    premi('Entra')
+    await screen.findByLabelText('Scegli un PIN')
   })
 
   it.each([
@@ -164,7 +190,7 @@ describe('ingresso', () => {
     apri()
     await ingresso()
     screen.getByText(
-      'Foto e classifica le vede solo chi partecipa alla serata; nella classifica generale compaiono nome e punteggio.',
+      'Foto e classifica le vede solo chi partecipa alla serata; nella classifica generale compaiono nome, nickname e punteggio.',
     )
   })
 })
@@ -217,6 +243,18 @@ describe('accesso già valido', () => {
     premi('Entra')
     await profilo()
     screen.getByText(/alla festa/)
+  })
+
+  it('rientrando il nickname che ha non si vede nel campo, e lasciandolo vuoto resta', async () => {
+    const { api } = apri({ ...dentro, persone: [{ ...PINA, nickname: 'Pinuccia' }], partecipazioni: [{ ...daCasa }] }, '#/entra/FESTA234')
+    await ingresso()
+    expect(campo('Nickname (facoltativo)').value).toBe('')
+    premi('Entra')
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
+    premi('Entra')
+    await profilo()
+    expect(api.stato.persone[0]!.nickname).toBe('Pinuccia')
   })
 
   it('può rimandare e restare com’è', async () => {

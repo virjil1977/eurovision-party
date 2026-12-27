@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 const ospite = (nome: string, altro: Partial<Arrivato> = {}): Arrivato =>
-  ({ persona: nome, nome, cognome: 'Finta', foto: null, presente: true, ...altro })
+  ({ persona: nome, nome, cognome: 'Finta', nickname: null, foto: null, presente: true, ...altro })
 const tanti = (n: number) => Array.from({ length: n }, (_, i) => ospite(`P${i + 1}`))
 const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
 const inScena = () => screen.queryAllByRole('listitem').map((r) => r.textContent)
@@ -31,6 +31,13 @@ function apri(...ospiti: Arrivato[]) {
 it('chi c’era già compare subito e senza saluto, con «da casa» accanto a chi lo è', () => {
   apri(ospite('Ada'), ospite('Gino', { presente: false }))
   expect(inScena()).toEqual(['AdaFinta', 'GinoFintada casa'])
+})
+
+it('il nickname sta accanto al nome, anche nel saluto', async () => {
+  const { rilegge } = apri(ospite('Ada', { nickname: 'Dada' }), ospite('Gino'))
+  expect(inScena()).toEqual(['Ada (Dada)Finta', 'GinoFinta'])
+  await rilegge(ospite('Ada', { nickname: 'Dada' }), ospite('Gino'), ospite('Lia', { nickname: 'Lilli' }))
+  expect(inScena()).toEqual(['Ada (Dada)Finta', 'GinoFinta', 'Ciao, Lia (Lilli)!'])
 })
 
 it('senza nessuno non lascia un riquadro vuoto, e il primo che entra è salutato', async () => {

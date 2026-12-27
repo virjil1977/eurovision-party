@@ -1,5 +1,6 @@
 import { dallaPiuRecente } from '../lib/edizioni'
 import { ErroreApi } from '../lib/errori'
+import { erroreNickname, pulisciNickname } from '../lib/nomi'
 import { NOTA_MASSIMA, quantiCaratteri } from '../lib/nota'
 import { vistaOspiteFinta, type ShowFinto } from './fintaShow'
 import type { Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
@@ -70,6 +71,12 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
 
 export const chiave = (nome: string, cognome: string) => `${nome} ${cognome}`.trim().replace(/\s+/g, ' ').toLowerCase()
 
+/** Ripulito come nel database, o null se è vuoto. */
+export function nicknameFinto(scritto: string): string | null {
+  if (erroreNickname(scritto)) throw new ErroreApi('dati_non_validi')
+  return pulisciNickname(scritto) || null
+}
+
 export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
   const stato: StatoFinto = {
     io: null,
@@ -132,6 +139,11 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       stato.file[percorso] = `finta:${percorso}`
     }
   }
+  /** Come si chiama adesso chi compare in una riga, anche se la riga è di prima. */
+  const conNomi = <R extends { persona: string }>(righe: R[] = []): R[] => righe.map((riga) => {
+    const p = stato.persone.find(({ id }) => id === riga.persona)
+    return p ? { ...riga, nome: p.nome, cognome: p.cognome, nickname: p.nickname } : riga
+  })
   const nonSimulato = (nome: string) => async (): Promise<never> => {
     throw new Error(`apiFinta non simula ancora ${nome}`)
   }
@@ -141,12 +153,13 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     avvisa,
     seguaci: () => seguaci.size,
 
-    async entra(codice, nome, cognome, pin) {
+    async entra(codice, nome, cognome, pin, nickname = '') {
       const no = (esito: Exclude<Awaited<ReturnType<Api['entra']>>['esito'], 'ok'>) =>
         ({ esito, persona: null, edizione: null }) as const
       const scritto = codice.trim().toUpperCase()
       const invito = stato.codici.find((c) => c.codice === scritto || c.codice_casa === scritto)
       if (!invito) return no('codice_errato')
+      if (erroreNickname(nickname)) return no('dati_non_validi')
       const { stato: fase } = edizione(invito.edizione)
       let persona = stato.persone.find((p) => chiave(p.nome, p.cognome) === chiave(nome, cognome))
       const partecipa = stato.partecipazioni.find((p) => p.edizione === invito.edizione && p.persona === persona?.id)
@@ -155,10 +168,11 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       if (!pin) return no(persona?.pin ? 'pin_richiesto' : 'pin_da_creare')
       if (persona?.pin && persona.pin !== pin) return no('pin_errato')
       if (!persona) {
-        persona = { id: nuovoId('persona'), nome, cognome, foto: null, pin }
+        persona = { id: nuovoId('persona'), nome, cognome, nickname: null, foto: null, pin }
         stato.persone.push(persona)
       }
       persona.pin = pin
+      persona.nickname = nicknameFinto(nickname) ?? persona.nickname
       const presente = invito.codice === scritto
       if (!partecipa) {
         stato.partecipazioni.push({
@@ -175,8 +189,8 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     async mioProfilo() {
       const persona = stato.persone.find((p) => p.id === stato.io)
       if (!persona || !mie().length) return null
-      const { id, nome, cognome, foto } = persona
-      return { id, nome, cognome, foto }
+      const { id, nome, cognome, nickname, foto } = persona
+      return { id, nome, cognome, nickname, foto }
     },
     mieEdizioni: async () => mie(),
     edizioneInCorso: async () => mie().find((e) => e.stato === 'in_corso') ?? null,
@@ -187,12 +201,12 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       return Object.fromEntries((stato.canzoni[ed] ?? []).flatMap(({ id }) => (mie[id] ? [[id, mie[id]]] : [])))
     },
     foto: async (ed) => stato.foto[ed] ?? [],
-    risultati: async (ed) => stato.risultati[ed] ?? [],
+    risultati: async (ed) => conNomi(stato.risultati[ed]),
     async risultatoUfficiale(ed) {
       if (edizione(ed).stato !== 'conclusa') throw new ErroreApi('non_autorizzato')
       return stato.ufficiali[ed] ?? null
     },
-    classificaGenerale: async () => stato.generale,
+    classificaGenerale: async () => conNomi(stato.generale),
     async showVista(ed) {
       if (!stato.partecipazioni.some((p) => p.edizione === ed && p.persona === stato.io)) throw new ErroreApi('non_autorizzato')
       return stato.viste[ed] ?? vistaOspiteFinta(stato, ed)
@@ -256,6 +270,10 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     },
     async impostaFotoProfilo(percorso) {
       io().foto = percorso
+      avvisa()
+    },
+    async impostaNickname(nickname) {
+      io().nickname = nicknameFinto(nickname)
       avvisa()
     },
     async eliminaFoto(id) {

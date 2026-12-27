@@ -24,12 +24,15 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
       await votaTop5(TELEFONI[i]!, id, scelte[i]!.map((n) => c[n - 1]!))
     }
 
+    // Bruno ha un nickname, gli altri no.
+    await chiama(TELEFONI[1]!, 'imposta_nickname', 'Bru')
+
     const ospite = apiFinta({
       regiaDentro: true,
       io: persone[0]!,
       edizioni: [edizioneFinta({ id, top5_aperta: true })],
       persone: ['Anna', 'Bruno', 'Carla', 'Dario', 'Elsa'].map((nome, i) =>
-        ({ id: persone[i]!, nome, cognome: 'Prova', foto: null, pin: '1234' })),
+        ({ id: persone[i]!, nome, cognome: 'Prova', nickname: i === 1 ? 'Bru' : null, foto: null, pin: '1234' })),
       partecipazioni: persone.map((persona, i) =>
         ({ edizione: id, persona, presente: i !== 1, top5_chiuso: false, piatti_chiuso: false })),
       canzoni: { [id]: righe(8).map((r, i) => ({ ...r, id: c[i]!, video: null })) },
@@ -40,6 +43,7 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
       },
     })
     const regia = regiaFinta(ospite)
+    expect(await regia.statoSerata(id)).toEqual(await chiama(REGIA, 'stato_serata', id))
 
     const uguali = async () => {
       const vera = await chiama<VistaShow>(REGIA, 'show_vista', id)

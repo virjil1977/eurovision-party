@@ -15,7 +15,7 @@ beforeEach(() => {
 describe('ingresso', () => {
   it("crea l'accesso anonimo solo entrando, e una volta sola", async () => {
     c.senzaSessione()
-    c.risposte.entra = [ok({ esito: 'pin_da_creare', persona: null, edizione: null }), ok({ esito: 'ok', persona: 'p', edizione: 'e' })]
+    c.risposte.entra = [ok({ esito: 'pin_da_creare', persona: null, edizione: null }), ok({ esito: 'ok', persona: 'p', edizione: 'e' }), ok(null)]
     const a = api()
     expect(await a.mioProfilo()).toBeNull()
     expect(c.richieste).toEqual([])
@@ -23,7 +23,9 @@ describe('ingresso', () => {
     expect((await a.entra('ABC', 'Pina', 'Finta')).esito).toBe('pin_da_creare')
     expect(await a.entra('ABC', 'Pina', 'Finta', '1234')).toEqual({ esito: 'ok', persona: 'p', edizione: 'e' })
     expect(c.richieste).toEqual(['accesso anonimo', 'entra', 'entra'])
-    expect(c.rpc).toHaveBeenLastCalledWith('entra', { p_codice: 'ABC', p_nome: 'Pina', p_cognome: 'Finta', p_pin: '1234' })
+    expect(c.rpc).toHaveBeenLastCalledWith('entra', { p_codice: 'ABC', p_nome: 'Pina', p_cognome: 'Finta', p_pin: '1234', p_nickname: null })
+    await a.entra('ABC', 'Pina', 'Finta', '1234', 'Pinuccia')
+    expect(c.rpc.mock.lastCall![1]).toMatchObject({ p_nickname: 'Pinuccia' })
   })
 
   it('se la risposta si perde dà «rete»; ripetuta, usa lo stesso accesso', async () => {
@@ -256,6 +258,18 @@ describe('letture', () => {
     }
   })
 
+  it('il nickname si legge dove si leggono nome e cognome, e si cambia', async () => {
+    await api().mioProfilo()
+    await api().risultati('e')
+    expect(c.letture.map((l) => l.colonne)).toEqual([
+      'persone(id, nome, cognome, nickname, foto)', expect.stringContaining('persone(nome, cognome, nickname, foto)'),
+    ])
+    await api().impostaNickname('Pinuccia')
+    expect(c.rpc).toHaveBeenLastCalledWith('imposta_nickname', { p_nickname: 'Pinuccia' })
+    await api('regia').rinominaPersona('p', 'Pina', 'Finta', '')
+    expect(c.rpc).toHaveBeenLastCalledWith('rinomina_persona', { p_persona: 'p', p_nome: 'Pina', p_cognome: 'Finta', p_nickname: '' })
+  })
+
   it('mette nel voto cinque posti, vuoti dove manca la scelta', async () => {
     c.risposte.voti_top5 = [ok([{ posto: 4, canzone: 'd' }, { posto: 1, canzone: 'a' }])]
     expect(await api().mioVoto('e')).toEqual(['a', null, null, 'd', null])
@@ -298,7 +312,7 @@ describe('letture', () => {
 
 describe('foto', () => {
   const vuoti = { foto: [], profili: [], piatti: [] }
-  const io = () => (c.risposte.partecipazioni = [ok({ persone: { id: 'io', nome: 'Pina', cognome: 'Finta', foto: null } })])
+  const io = () => (c.risposte.partecipazioni = [ok({ persone: { id: 'io', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null } })])
 
   it.each([
     ['elimina_foto', (a: ReturnType<typeof api>) => a.eliminaFoto('f')],

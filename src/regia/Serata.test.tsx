@@ -5,7 +5,7 @@ import { scenario } from '../api/scenari'
 import type { AzioneShow, Edizione } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
 import { Sito } from '../Sito'
-import { apri, avvisi, bottone, ED, parte, persona, premi, premiPronto, rispostaPersa, scrivi, senzaEdizioni, titolo } from './banco'
+import { apri, avvisi, bottone, campo, ED, parte, persona, premi, premiPronto, rispostaPersa, scrivi, senzaEdizioni, titolo } from './banco'
 
 afterEach(() => {
   cleanup()
@@ -104,6 +104,34 @@ describe('ospiti', () => {
     scrivi('Nome', 'Rosalia')
     premi('Salva il nome')
     await screen.findByRole('heading', { name: 'Rosalia Finta' })
+  })
+
+  it('nel modulo di «Rinomina» mette, cambia e toglie il nickname, che poi si vede accanto al nome', async () => {
+    const { api } = await apriSerata()
+    gestisci('Lia')
+    premi('Rinomina')
+    expect(campo('Nickname (facoltativo)').value).toBe('')
+    scrivi('Nickname (facoltativo)', 'a'.repeat(21))
+    expect(avvisi()).toEqual(['Il nickname può avere al massimo 20 caratteri.'])
+    expect(bottone('Salva il nome').disabled).toBe(true)
+    scrivi('Nickname (facoltativo)', ' Lilli ')
+    premi('Salva il nome')
+    await screen.findByRole('heading', { name: 'Lia Finta (Lilli)' })
+    bottone('Nascondi Lia Finta (Lilli)')
+    premi('Azzera il PIN')
+    expect(avvisi()[0]).toContain('Vuoi azzerare il PIN di Lia (Lilli)?')
+    premi('Annulla')
+
+    premi('Rinomina')
+    expect(campo('Nickname (facoltativo)').value).toBe('Lilli')
+    scrivi('Nome', 'Rosalia')
+    premi('Salva il nome')
+    await screen.findByRole('heading', { name: 'Rosalia Finta (Lilli)' })
+    premi('Rinomina')
+    scrivi('Nickname (facoltativo)', '')
+    premi('Salva il nome')
+    await screen.findByRole('heading', { name: 'Rosalia Finta' })
+    expect(api.stato.persone.find((p) => p.id === 'lia')!.nickname).toBeNull()
   })
 
   it('a serata conclusa non si tolgono ospiti', async () => {

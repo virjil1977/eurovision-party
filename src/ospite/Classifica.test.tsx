@@ -14,10 +14,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', foto: null as string | null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null as string | null, pin: '1234' }
 const mia = { edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }
 const riga = (nome: string, punteggio: number, variazione: number, posto: number, anni: RigaGenerale['anni'] = []): RigaGenerale =>
-  ({ persona: nome.toLowerCase(), nome, cognome: 'Finta', punteggio, variazione, posto, anni })
+  ({ persona: nome.toLowerCase(), nome, cognome: 'Finta', nickname: null, punteggio, variazione, posto, anni })
 const GENERALE = [
   // Con Lia ho in comune il 2026: i suoi anni arrivano, ma non si mostrano.
   riga('Lia', 82, 12, 1, [{ anno: 2026, posto_top5: 1, punteggio: 82 }]),
@@ -48,8 +48,13 @@ it('tutti, nell’ordine del database, con posto, simbolo, nome, punteggio e var
   expect(righe()[0]!.textContent).toContain('82, in crescita di 12')
 })
 
+it('il nickname è fra parentesi, solo a chi ce l’ha', async () => {
+  await apri({ generale: [{ ...GENERALE[0]!, nickname: 'Lilli' }, GENERALE[2]!] })
+  expect(righe().map(visibile)).toEqual(['1°Lia Finta (Lilli)82 ▲ 12', '2°Ugo Finta64'])
+})
+
 const conFoto: Risultato = {
-  persona: 'lia', nome: 'Lia', cognome: 'Finta', foto: 'lia.jpg', presente: true, punti_top5: 43, posto_top5: 1,
+  persona: 'lia', nome: 'Lia', cognome: 'Finta', nickname: null, foto: 'lia.jpg', presente: true, punti_top5: 43, posto_top5: 1,
   punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
 }
 const conSerate = (...anni: number[]): Partial<StatoFinto> => ({

@@ -21,7 +21,7 @@ export async function leggiVigilia(api: Api, edizione: MiaEdizione, vista: Vista
   const [{ codice }, foto, stato] = await Promise.all([
     api.segreti(edizione.id), api.foto(edizione.id), api.statoSerata(edizione.id),
   ])
-  const ospiti = stato.map(({ persona, nome, cognome, foto, presente }) => ({ persona, nome, cognome, foto, presente }))
+  const ospiti = stato.map(({ persona, nome, cognome, nickname, foto, presente }) => ({ persona, nome, cognome, nickname, foto, presente }))
   return { codice, foto, ospiti }
 }
 

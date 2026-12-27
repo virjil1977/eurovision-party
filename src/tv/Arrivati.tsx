@@ -1,11 +1,12 @@
 import { useEffect, useReducer, useState } from 'react'
 import type { Api, StatoOspite } from '../api/tipi'
+import { nomeBreve } from '../lib/nomi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
 import { larghezza, larghezzaACapo } from './larghezza'
 
 /** Di chi partecipa, solo ciò che si può mostrare a tutti: niente sul voto. */
-export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'cognome' | 'foto' | 'presente'>
+export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'cognome' | 'nickname' | 'foto' | 'presente'>
 
 /** Oltre, dal divano i nomi non si leggerebbero più: l'ultimo posto dice quanti altri ci sono. */
 const POSTI = 24
@@ -24,7 +25,7 @@ export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
         <li key={ospite.persona} className={salutato ? 'salutato' : undefined}>
           <Volto api={api} persona={ospite} />
           <div>
-            <Nome>{salutato ? `Ciao, ${ospite.nome}!` : ospite.nome}</Nome>
+            <Nome>{salutato ? `Ciao, ${nomeBreve(ospite)}!` : nomeBreve(ospite)}</Nome>
             {!salutato && <span className="cognome" style={larghezza(ospite.cognome)}>{ospite.cognome}</span>}
             {!ospite.presente && <DaCasa />}
           </div>

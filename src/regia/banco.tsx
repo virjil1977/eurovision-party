@@ -14,7 +14,7 @@ export const PAESI = ['Malta', 'Islanda', 'Albania', 'Cipro', 'Norvegia', 'Belgi
 export const CANZONI = PAESI.map((paese, i) => ({
   id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
 }))
-export const persona = (id: string, nome: string) => ({ id, nome, cognome: 'Finta', foto: null, pin: '1234' })
+export const persona = (id: string, nome: string) => ({ id, nome, cognome: 'Finta', nickname: null, foto: null, pin: '1234' })
 export const parte = (id: string, altro = {}) =>
   ({ edizione: ED, persona: id, presente: true, top5_chiuso: false, piatti_chiuso: false, ...altro })
 

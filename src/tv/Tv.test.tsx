@@ -61,7 +61,7 @@ const svela = async (api: Finta, chi: string) => {
   await passo(api, 'mostra')
 }
 const riga = (id: string, posto: number, punti: number, altro: Partial<InClassifica> = {}): InClassifica =>
-  ({ id, nome: id, cognome: 'Finta', foto: null, presente: true, posto, punti, ...altro })
+  ({ id, nome: id, cognome: 'Finta', nickname: null, foto: null, presente: true, posto, punti, ...altro })
 const vistaTop5 = (classifica: InClassifica[], altro: Partial<VistaShow> = {}): VistaShow => ({
   versione: 9, fase: 'top5', azioni: [], top5Finito: false, piattiFinito: false,
   top5: { corrente: null, classifica, restanti: [] }, ...altro,
@@ -329,6 +329,14 @@ describe('chi è arrivato', () => {
     },
   )
 
+  it('il nickname arriva dal database accanto al nome', async () => {
+    const { api } = apri()
+    await screen.findByText('FESTA234')
+    api.stato.persone.find((p) => p.id === 'lia')!.nickname = 'Lilli'
+    await act(async () => api.avvisa())
+    expect(arrivati()).toEqual(['GinoFintada casa', 'Lia (Lilli)Finta', 'PinaFinta'])
+  })
+
   it('un’altra edizione riparte da capo: nessuno è salutato', async () => {
     const { api } = apri()
     await screen.findByText('FESTA234')
@@ -357,7 +365,7 @@ describe('chi è arrivato', () => {
     expect(arrivati()).toEqual(['PinaFinta'])
     const edizione = (await api.mieEdizioni())[0]!
     const dati = await leggiVigilia(api, edizione, await api.showVista(ED))
-    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', cognome: 'Finta', foto: null, presente: true }])
+    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null, presente: true }])
   })
 
   it('se la lettura non riesce resta l’ultima schermata buona, poi si aggiorna', async () => {
@@ -407,6 +415,27 @@ describe('top 5', () => {
     await screen.findByRole('list', { name: 'Classifica' })
     expect(screen.getAllByText('da casa')).toHaveLength(1)
     expect(righe()[0]).toContain('da casa')
+  })
+
+  it('il nickname è accanto al nome in classifica, di chi è in scena e sul podio', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = apri({
+      persone: [
+        { ...persona('pina', 'Pina'), nickname: 'Pinuccia' }, { ...persona('gino', 'Gino'), nickname: 'Gigi' }, persona('lia', 'Lia'),
+      ],
+    })
+    await screen.findByText('FESTA234')
+    await passo(api, 'avvia_top5')
+    await svela(api, 'gino')
+    screen.getByRole('heading', { name: /^Gino Finta \(Gigi\)/ })
+    expect(righe()).toEqual(['1Gino Finta (Gigi)da casa12 punti'])
+    await svela(api, 'lia')
+    screen.getByText('A pari merito con Gino (Gigi), al 1° posto.')
+    await svela(api, 'pina')
+    await finisceIlPodio()
+    screen.getByRole('heading', { name: 'Vince Pina Finta (Pinuccia)!' })
+    const sulPodio = [...document.querySelectorAll('.gradino .persona')].map((p) => p.textContent)
+    expect(sulPodio).toEqual(['Gino (Gigi) Finta da casa', 'Lia Finta', 'Pina (Pinuccia) Finta'])
   })
 
   it('rimontata a metà riparte dallo stesso punto', async () => {

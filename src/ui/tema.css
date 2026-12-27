@@ -303,6 +303,8 @@ label.bottone:focus-within {
 /* Le sezioni a una colonna: titolo grande, testo, riquadri */
 
 .colonna {
+  /* Un nome lunghissimo senza spazi, in mezzo a una frase. */
+  overflow-wrap: break-word;
   position: relative;
   z-index: 1;
   flex: 1;
@@ -1370,6 +1372,7 @@ li.posto strong + span {
 
 .correggi > :is(.nota, .conferma) {
   flex: 1 1 100%;
+  min-width: 0;
 }
 
 /* Il foglio con il QR: sullo schermo si vede come uscirà dalla stampante. */
@@ -1644,6 +1647,13 @@ li.posto strong + span {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+}
+
+.pass .nickname {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 /* Si sente con il lettore di schermo, non si vede. */

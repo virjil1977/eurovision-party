@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Api, AzioneShow, Mini, StatoOspite, VistaShow } from '../api/tipi'
-import { commento, nomeIntero, vittoria } from '../tv/commento'
+import { nomeMostrato } from '../lib/nomi'
+import { commento, vittoria } from '../tv/commento'
 import { larghezza } from '../tv/larghezza'
 import { Attesa } from '../ui/Attesa'
 import { DaCasa } from '../ui/DaCasa'
@@ -189,7 +190,7 @@ function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: 
           <div className="chi">
             <Ritratto api={api} persona={corrente} lato={56} />
             <div>
-              <strong>{nomeIntero(corrente)}{!corrente.presente && <> <DaCasa /></>}</strong>
+              <strong>{nomeMostrato(corrente)}{!corrente.presente && <> <DaCasa /></>}</strong>
               <span>
                 {corrente.totale === null
                   ? 'I suoi 5 pronostici'
@@ -278,7 +279,7 @@ function Scelta({ api, restanti, primo, disabled, scegli }: ProprietaScelta) {
         {inOrdine.map((p) => (
           <button key={p.id} type="button" disabled={disabled} onClick={() => scegli(p.id)}>
             <Ritratto api={api} persona={p} lato={36} />
-            <span><strong style={larghezza(p.nome)}>{p.nome}</strong> {p.cognome}{!p.presente && <> <DaCasa /></>}</span>
+            <span><strong style={larghezza(p.nome)}>{p.nome}</strong> {p.cognome}{p.nickname && ` (${p.nickname})`}{!p.presente && <> <DaCasa /></>}</span>
           </button>
         ))}
       </div>
@@ -289,6 +290,6 @@ function Scelta({ api, restanti, primo, disabled, scegli }: ProprietaScelta) {
 function cheCosaAnnulla({ top5 }: VistaShow): string {
   const corrente = top5?.corrente
   if (!corrente) return 'Indietro annulla l’avvio dello show. La votazione resta chiusa.'
-  if (corrente.totale === null) return `Indietro annulla la scelta di ${nomeIntero(corrente)}.`
-  return `Indietro toglie dalla TV i punti di ${nomeIntero(corrente)}.`
+  if (corrente.totale === null) return `Indietro annulla la scelta di ${nomeMostrato(corrente)}.`
+  return `Indietro toglie dalla TV i punti di ${nomeMostrato(corrente)}.`
 }
