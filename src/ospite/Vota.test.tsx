@@ -549,7 +549,8 @@ describe('stati', () => {
 
   it('non parla del gioco dell’anno né di host', async () => {
     await apri({}, { piatti_esclusa: false, piatti_aperta: true })
-    expect(document.body.textContent).not.toMatch(/ingrediente|piatt|allergen|host/i)
+    expect(screen.getByRole('main').textContent).not.toMatch(/ingrediente|piatt|allergen/i)
+    expect(document.body.textContent).not.toMatch(/host/i)
   })
 
   it('tolto dalla serata torna all’ingresso', async () => {

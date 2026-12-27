@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { apiFinta, edizioneFinta, type StatoFinto } from './api/finta'
@@ -390,5 +390,58 @@ describe('voce «Show» per chi segue da casa', () => {
     await entra()
     await profilo('Gino')
     expect(voci()).toEqual(ALLA_FESTA)
+  })
+})
+
+describe('voce «Piatti»', () => {
+  const stato = (edizione: Parameters<typeof edizioneFinta>[0], partecipazione = presente) => ({
+    io: 'pina', persone: [{ ...PINA }], partecipazioni: [{ ...partecipazione }], edizioni: [edizioneFinta(edizione)],
+  })
+  const voci = () => within(screen.getByRole('navigation', { name: 'Sezioni' })).getAllByRole('link').map((v) => v.textContent)
+  const SENZA = ['Profilo', 'Canzoni', 'Vota', 'Foto', 'Storico', 'Classifica']
+  const CON = ['Profilo', 'Canzoni', 'Vota', 'Piatti', 'Foto', 'Storico', 'Classifica']
+
+  it('compare dopo «Vota» quando la regia accende il gioco, e sparisce se lo spegne', async () => {
+    const { api } = apri(stato({}))
+    await profilo()
+    expect(voci()).toEqual(SENZA)
+    api.stato.edizioni[0]!.piatti_esclusa = false
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(voci()).toEqual(CON))
+    api.stato.edizioni[0]!.piatti_esclusa = true
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(voci()).toEqual(SENZA))
+  })
+
+  it('a gioco acceso c’è da subito, prima che la schermata legga la serata, ed è segnata quando è lì', async () => {
+    const api = apiFinta(stato({ piatti_esclusa: false, piatti_aperta: true }))
+    // L'accesso legge; la schermata resta in attesa.
+    const mieEdizioni = api.mieEdizioni
+    vi.spyOn(api, 'mieEdizioni').mockImplementationOnce(mieEdizioni).mockImplementation(() => new Promise(() => {}))
+    location.hash = '#/piatti'
+    render(<App api={api} />)
+    expect((await screen.findByRole('link', { name: 'Piatti' })).getAttribute('aria-current')).toBe('page')
+    expect(voci()).toEqual(CON)
+  })
+
+  it('da casa ci sono tutte e otto', async () => {
+    apri(stato({ piatti_esclusa: false }, daCasa))
+    await profilo()
+    expect(voci()).toEqual([...CON, 'Show'])
+  })
+
+  it('conta solo la serata corrente, non gli altri anni', async () => {
+    apri({
+      ...stato({}), edizioni: [edizioneFinta(), edizioneFinta({ id: 'ed-2026', anno: 2026, stato: 'conclusa', piatti_esclusa: false })],
+      partecipazioni: [{ ...presente }, { ...presente, edizione: 'ed-2026' }],
+    })
+    await profilo()
+    expect(voci()).toEqual(SENZA)
+  })
+
+  it('spento, la pagina si apre comunque dall’indirizzo', async () => {
+    apri(stato({}), '#/piatti')
+    await screen.findByText("Questa volta il gioco dei piatti non c'è.")
+    expect(voci()).toEqual(SENZA)
   })
 })

@@ -3,6 +3,7 @@ import { ErroreApi } from '../lib/errori'
 import { erroreNickname, pulisciNickname } from '../lib/nomi'
 import { NOTA_MASSIMA, quantiCaratteri } from '../lib/nota'
 import { POSTI, votoVuoto } from '../lib/punti'
+import { conservaFile } from './fintaFile'
 import { piattiLetti, soluzioniDi, trovaPiatto, type PiattoFinto } from './fintaPiatti'
 import { iniziato, vistaOspiteFinta, type ShowFinto } from './fintaShow'
 import type {
@@ -87,15 +88,6 @@ export function nicknameFinto(persone: PersonaFinta[], scritto: string, chi?: Pe
   const nome = pulisciNickname(scritto)
   if (persone.some((p) => p !== chi && stesso(p.nome, nome))) throw new ErroreApi('nickname_occupato')
   return nome
-}
-
-export function conservaFile(stato: StatoFinto, percorso: string, file: Blob) {
-  try {
-    stato.file[percorso] = URL.createObjectURL(file)
-  } catch {
-    // Nei test jsdom non sa creare indirizzi per i file.
-    stato.file[percorso] = `finta:${percorso}`
-  }
 }
 
 export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {

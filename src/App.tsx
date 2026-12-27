@@ -5,8 +5,9 @@ import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
 import { creaInvii } from './ospite/invii'
 import { creaNote, dimenticaNote } from './ospite/note'
-import { segueDaCasa, SEZIONI, SHOW } from './ospite/sezioni'
+import { haPiatti, segueDaCasa, SEZIONI, TUTTE, vociPer } from './ospite/sezioni'
 import { useUscita } from './ospite/Uscita'
+import { serataCorrente } from './ospite/useSerata'
 import { creaVoti } from './ospite/voto'
 import { sostituisci, usePercorso } from './percorso'
 import { Attesa } from './ui/Attesa'
@@ -29,11 +30,16 @@ export function App({ api }: { api: Api }) {
   const [uscito, setUscito] = useState(false)
   /** Come dice l'ultima lettura delle schermate, che seguono la serata; null finché non ne arriva una. */
   const [daCasa, setDaCasa] = useState<boolean | null>(null)
-  const letta = useCallback((edizione: MiaEdizione) => setDaCasa(segueDaCasa(edizione)), [])
+  const [conPiatti, setConPiatti] = useState<boolean | null>(null)
+  const letta = useCallback((edizione: MiaEdizione) => {
+    setDaCasa(segueDaCasa(edizione))
+    setConPiatti(haPiatti(edizione))
+  }, [])
   /** Se è cambiato dopo l'ingresso. */
   const [nickname, setNickname] = useState<string | null>(null)
   const daCapo = useCallback(() => {
     setDaCasa(null)
+    setConPiatti(null)
     setNickname(null)
     setGiro((g) => g + 1)
   }, [])
@@ -42,7 +48,7 @@ export function App({ api }: { api: Api }) {
   const voti = useMemo(() => creaVoti(api), [api, giro])
   useEffect(() => (uscito ? undefined : voti.avvia()), [voti, uscito])
 
-  const { id, Schermata } = [...SEZIONI, SHOW].find((s) => s.id === sezione) ?? SEZIONI[0]
+  const { id, Schermata } = TUTTE.find((s) => s.id === sezione) ?? SEZIONI[0]
   // Le sezioni sono pagine diverse: ognuna si apre dall'inizio.
   useEffect(() => {
     document.documentElement.scrollTop = 0
@@ -88,7 +94,10 @@ export function App({ api }: { api: Api }) {
   return (
     <Pagina>
       <Testata
-        voci={daCasa ?? accesso.mie.some(segueDaCasa) ? [...SEZIONI, SHOW] : SEZIONI} attuale={id} chi={nickname ?? io.nome}
+        voci={vociPer({
+          daCasa: daCasa ?? accesso.mie.some(segueDaCasa), conPiatti: conPiatti ?? haPiatti(serataCorrente(accesso.mie)),
+        })}
+        attuale={id} chi={nickname ?? io.nome}
         esci={() => void uscita.chiedi()} occupato={uscita.occupato} bottone={uscita.bottone}
       />
       {uscita.domanda}

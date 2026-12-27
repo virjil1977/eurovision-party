@@ -206,7 +206,7 @@ describe('top 7 e avvisi', () => {
 
   it('non parla del gioco dell’anno', async () => {
     await apri({}, { piatti_esclusa: false, piatti_aperta: true })
-    expect(document.body.textContent).not.toMatch(/ingrediente|piatt/i)
+    expect(screen.getByRole('main').textContent).not.toMatch(/ingrediente|piatt/i)
   })
 })
 

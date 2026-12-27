@@ -176,7 +176,7 @@ describe('preparare i piatti', () => {
 })
 
 describe('scenari', () => {
-  it.each([['showpiatti', 12, 5], ['showpiatti10', 12, 10], ['showpiatti17', 17, 5]])(
+  it.each([['showpiatti', 12, 5], ['showpiattifesta', 12, 5], ['showpiatti10', 12, 10], ['showpiatti17', 17, 5]])(
     '%s: %i ospiti e %i piatti, dal primo avvio al salvataggio', async (nome, ospiti, piatti) => {
       localStorage.clear()
       const { regia, ospite } = scenario(nome, true)
@@ -221,6 +221,18 @@ describe('scenari', () => {
     expect(Object.keys(await svelati.soluzioni(ED))).toHaveLength(5)
     expect(await svelati.showVista(ED)).toMatchObject({ fase: 'piatti', piattiFinito: true })
     expect((await svelati.mieEdizioni())[0]).toMatchObject({ piatti_svelati: true, piatti_aperta: false, in_rivelazione: null })
+
+    localStorage.clear()
+    const daCasa = scenario('showpiatti', true)
+    const festa = scenario('showpiattifesta', true)
+    expect((await daCasa.ospite.mieEdizioni())[0]!.partecipazione!.presente).toBe(false)
+    expect((await festa.ospite.mieEdizioni())[0]!.partecipazione!.presente).toBe(true)
+    const io = (await festa.ospite.mioProfilo())!.id
+    const quante = Object.keys(await festa.ospite.mieRisposte(ED)).length
+    expect(quante).toBeGreaterThan(0)
+    // Chi guarda cambia, la serata no: stessi voti e stesse risposte per tutti.
+    expect(await festa.regia.statoSerata(ED)).toEqual(await daCasa.regia.statoSerata(ED))
+    expect((await festa.regia.statoSerata(ED)).find((s) => s.persona === io)).toMatchObject({ presente: true, piatti_scelti: quante })
 
     const { regia } = scenario('regiapiatti', false)
     const piatti = await regia.piatti(ED)

@@ -1,6 +1,7 @@
 import { ErroreApi } from '../lib/errori'
 import { chiave, pulisci } from '../lib/ingredienti'
-import { conservaFile, type StatoFinto } from './finta'
+import type { StatoFinto } from './finta'
+import { conservaFile } from './fintaFile'
 import { iniziato } from './fintaShow'
 import type { Api, Edizione, Piatto, Risposte } from './tipi'
 

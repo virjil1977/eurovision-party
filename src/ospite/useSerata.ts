@@ -9,6 +9,9 @@ const NIENTE = () => () => {}
 /** Le serate che restano: le prove non contano. */
 export const inStorico = ({ stato, prova }: MiaEdizione) => stato === 'conclusa' && !prova
 
+/** Quella in corso o, se non c'è, l'ultima a cui si è partecipato. */
+export const serataCorrente = (mie: MiaEdizione[]) => mie.find((e) => e.stato === 'in_corso') ?? mie[0]
+
 /**
  * La serata in corso o, se non c'è, l'ultima a cui si è partecipato, con il proprio voto e con ciò che serve in più
  * alla schermata. Si aggiorna da sola; a serata conclusa solo se `ancheConclusa`. `altro` va tenuta stabile e riceve
@@ -22,7 +25,7 @@ export function useSerata<T>(
     useCallback(async () => {
       const dal = performance.now()
       const mie = await api.mieEdizioni()
-      const edizione = mie.find((e) => e.stato === 'in_corso') ?? mie[0]
+      const edizione = serataCorrente(mie)
       const resto = edizione ? await altro(api, edizione, mie) : null
       return { serata: edizione && resto !== null ? { edizione, resto, dal } : null }
     }, [api, altro]),

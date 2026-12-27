@@ -189,6 +189,13 @@ function conDueGiochi(ospiti: number, quantiPiatti: number): Partial<StatoFinto>
   }
 }
 
+/** Come conDueGiochi, ma le pagine degli ospiti le usa il secondo invitato, che è alla festa e gioca ai piatti. */
+function conGiocatore(ospiti: number, quantiPiatti: number): Partial<StatoFinto> {
+  const stato = conDueGiochi(ospiti, quantiPiatti)
+  const io = 'invitato-2'
+  return { ...stato, io, voti: { 'ed-2027': stato.votiAltrui!['ed-2027']![io]! } }
+}
+
 /** Voti diversi fra loro ma sempre gli stessi: ne vengono punteggi vari, con qualche pari merito. */
 function pronostico(i: number): string[] {
   const giusti = [0b1111111, 0b0100001, 0b1001100, 0b0000000, 0b0010010, 0b1000011, 0b0100001, 0b1001010, 0b0100100][i % 9]!
@@ -278,6 +285,7 @@ const SHOW_CONDIVISI: Record<string, () => Partial<StatoFinto>> = {
   showsenzavoti: () => ({ ...conShow(0, { conFoto: false }), io: 'pina', voti: {} }),
   showsenzarisultato: () => ({ ...conShow(4), ufficiali: {} }),
   showpiatti: () => conDueGiochi(12, 5),
+  showpiattifesta: () => conGiocatore(12, 5),
   showpiatti10: () => conDueGiochi(12, 10),
   showpiatti17: () => conDueGiochi(17, 5),
 }
