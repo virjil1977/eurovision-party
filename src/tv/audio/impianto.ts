@@ -2,7 +2,7 @@ import folla from './folla.mp3'
 import { preparaBase, type Base } from './musica'
 import type { Evento } from './passi'
 import { creaRiverbero, creaRumore, creaSala } from './strumenti'
-import { creaApplauso, DURATA, SUONI, type Suono } from './suoni'
+import { CODA_PUBBLICO, creaApplauso, DURATA, SUONI, type Suono } from './suoni'
 
 /** Quanto si abbassa la musica sotto un effetto. */
 const SOTTO = 0.3
@@ -116,7 +116,7 @@ export class Impianto {
     for (const { suono, tra, posto } of eventi) {
       SUONI[suono]({ ...this.banco, uscita, eco }, inizio + tra, posto)
       durata = Math.max(durata, tra + DURATA[suono])
-      if (!SOPRA_LA_MUSICA.includes(suono)) bassa = durata
+      if (!SOPRA_LA_MUSICA.includes(suono)) bassa = durata - (suono === 'podio' ? CODA_PUBBLICO : 0)
     }
     this.abbassa(inizio, inizio + bassa)
 

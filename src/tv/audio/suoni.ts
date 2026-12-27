@@ -114,6 +114,9 @@ export const DURATA: Record<Suono, number> = {
   chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
+/** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */
+export const CODA_PUBBLICO = 2.5
+
 /** La riserva se folla.mp3 non si carica: una quarantina di persone che battono le mani, ognuna al suo ritmo; alla fine smettono una alla volta. */
 export function creaApplauso(ctx: BaseAudioContext): AudioBuffer {
   const sr = ctx.sampleRate

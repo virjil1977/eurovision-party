@@ -4,7 +4,7 @@ import { ULTIMI_PUNTI } from '../Scena'
 import { Impianto } from './impianto'
 import type { Base } from './musica'
 import { scena, suoniDelPasso } from './passi'
-import { RULLO } from './suoni'
+import { DURATA, RULLO } from './suoni'
 
 /** Ciò che la TV sta mostrando: vedi useSpettacolo. */
 interface InScena {
@@ -13,7 +13,9 @@ interface InScena {
 }
 
 /** Quando ascoltare che cosa: l'attesa del podio comincia dagli ultimi punti, come in Scena. */
-type Finale = 'lontano' | 'rullo' | 'podio'
+type Finale = 'lontano' | 'rullo' | 'podio' | 'festa'
+/** La musica della festa si prepara sotto gli applausi, in millisecondi dal podio: anche a un computer lento basta il tempo che durano. */
+const SOTTO_GLI_APPLAUSI = (DURATA.podio - 9) * 1000
 
 /**
  * I suoni della TV: seguono la vista, mai il disegno della pagina, e obbediscono ai due interruttori dell'edizione.
@@ -29,7 +31,7 @@ export function useAudio(inScena: InScena | null) {
   const id = edizione?.id ?? null
   const effetti = edizione?.audio_effetti ?? false
   const musica = edizione?.audio_musica ?? false
-  const base = edizione && vista ? baseDi(edizione, vista, finale) : null
+  const base = edizione && vista ? baseDi(edizione, vista, finale, effetti) : null
   // Prima degli effetti: se arrivano insieme, un interruttore spento vale già per questo passo.
   useEffect(() => {
     altoparlanti.current = impianto
@@ -58,7 +60,7 @@ export function useAudio(inScena: InScena | null) {
       return
     }
     if (seguita.current !== id) {
-      setFinale('podio')
+      setFinale('festa')
       return
     }
     const fra = (quando: number, quale: 'rullo' | 'podio') =>
@@ -67,6 +69,7 @@ export function useAudio(inScena: InScena | null) {
         altoparlanti.current?.suona([{ suono: quale, tra: 0 }])
       }, quando)
     const orologi = [fra(ULTIMI_PUNTI - RULLO * 1000, 'rullo'), fra(ULTIMI_PUNTI, 'podio')]
+    orologi.push(setTimeout(() => setFinale('festa'), ULTIMI_PUNTI + SOTTO_GLI_APPLAUSI))
     return () => orologi.forEach(clearTimeout)
   }, [id, inShow, finito])
 
@@ -87,8 +90,12 @@ export function useAudio(inScena: InScena | null) {
 
 const animazioniRidotte = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-/** A serata aperta quella leggera, durante lo show quella tesa, che tace dal rullo in poi. */
-function baseDi({ stato }: MiaEdizione, { fase }: VistaShow, finale: Finale): Base | null {
+/**
+ * A serata aperta quella leggera, durante lo show quella tesa, che tace dal rullo; dopo gli applausi del podio quella
+ * della festa, che resta finché resta il podio, anche a serata salvata. Senza effetti non ci sono applausi da aspettare.
+ */
+function baseDi({ stato }: MiaEdizione, { fase }: VistaShow, finale: Finale, effetti: boolean): Base | null {
+  if (fase !== 'fermo' && (finale === 'festa' || (finale === 'podio' && !effetti))) return 'festa'
   if (stato !== 'in_corso') return null
   if (fase === 'fermo') return 'vigilia'
   return finale === 'lontano' ? 'show' : null

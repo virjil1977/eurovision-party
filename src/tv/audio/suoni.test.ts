@@ -21,7 +21,7 @@ it.each(Object.keys(SUONI) as Suono[])('%s: ogni nota si spegne da sé, entro i 
   }
 })
 
-it.each([['vigilia', 24 * 4 * 0.6], ['show', (16 * 4 * 60) / 116]] as const)(
+it.each([['vigilia', 24 * 4 * 0.6], ['show', (16 * 4 * 60) / 116], ['festa', 60]] as const)(
   'la base «%s» ricomincia senza stacchi: ciò che risuona oltre la fine torna all’inizio', async (base, durata) => {
     // Ogni pezzo preparato è fatto di soli 1: nel giro devono esserci tutti, ugualmente ripartiti.
     let campioni = 0

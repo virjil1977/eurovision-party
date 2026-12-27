@@ -202,7 +202,7 @@ it('«Indietro» prima del podio annulla anche il rullo', async () => {
   expect(nomi()).toEqual([])
 })
 
-it('aperta a show finito mostra il podio in silenzio', async () => {
+it('aperta a show finito mostra il podio con la musica della festa, senza rifare gli applausi', async () => {
   const { passo, svela, monta, unmount } = await apri()
   await passo('avvia_top5')
   for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
@@ -212,10 +212,10 @@ it('aperta a show finito mostra il podio in silenzio', async () => {
   const tv = await accendi()
   await passano(15)
   expect(nomi()).toEqual([])
-  expect(tv.musica()).toEqual([])
+  expect(tv.musica()).toHaveLength(1)
 })
 
-it('la musica: leggera a serata aperta, tesa durante lo show, zitta dal rullo in poi', async () => {
+it('la musica: leggera a serata aperta, tesa durante lo show, zitta dal rullo, di festa dopo gli applausi', async () => {
   const { api, passo, svela } = await apri()
   const tv = await accendi()
   expect(tv.musica()).toHaveLength(1)
@@ -239,6 +239,36 @@ it('la musica: leggera a serata aperta, tesa durante lo show, zitta dal rullo in
   expect(tv.musica()).toHaveLength(1)
   await passano(1)
   expect(tv.musica()).toEqual([])
+  // Il podio compare 11 secondi dopo gli ultimi punti: per un po' ci sono solo gli applausi.
+  await passano(5)
+  expect(nomi()).toContain('podio')
+  expect(tv.musica()).toEqual([])
+  await passano(6)
+  const festa = tv.musica()[0]
+  expect(festa?.buffer?.length).toBe(60 * 24_000)
+  // Salvare la serata non la ferma: il podio è ancora lì.
+  await act(() => api.salvaEdizione(ED))
+  await passano(120)
+  expect(tv.musica()).toEqual([festa])
+  // «Musica» spenta la ferma.
+  await act(() => api.impostaAudio(ED, { effetti: true, musica: false }))
+  expect(tv.musica()).toEqual([])
+})
+
+it('senza effetti non ci sono applausi: la musica della festa parte con il podio', async () => {
+  const { passo, svela, audio } = await apri()
+  const tv = await accendi()
+  await audio(false, true)
+  await passo('avvia_top5')
+  for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
+  await passano(12)
+  expect(document.querySelector('.podio')).not.toBeNull()
+  expect(tv.musica()[0]?.buffer?.length).toBe(60 * 24_000)
+  // «Indietro» riporta la musica dello show.
+  await passo('indietro')
+  await passano(1)
+  expect(tv.musica()).toHaveLength(1)
+  expect(tv.musica()[0]!.buffer!.length).not.toBe(60 * 24_000)
 })
 
 it.each<Edizione['stato']>(['preparazione', 'conclusa'])('a edizione %s non c’è musica', async (stato) => {
