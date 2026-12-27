@@ -1,4 +1,4 @@
-import type { Api, StatoOspite } from '../api/tipi'
+import type { Api, StatoOspite, VistaShow } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
 import { Conferma } from './Conferma'
 import { useContesto } from './contesto'
@@ -12,8 +12,10 @@ async function leggi(api: Api, edizione: string) {
     api.statoSerata(edizione), api.canzoni(edizione), api.showVista(edizione),
   ])
   // Anche a punti già svelati: da lì in poi il voto non si riapre.
-  return { ospiti, canzoni: canzoni.length, showIniziato: vista.fase === 'top5' || vista.top5Finito }
+  return { ospiti, canzoni: canzoni.length, showIniziato: iniziato(vista), fase: vista.fase }
 }
+
+const iniziato = ({ fase, top5Finito }: VistaShow) => fase === 'top5' || top5Finito
 
 // La diretta non segue i voti: i conteggi si rileggono a intervalli.
 const OGNI = 10_000
@@ -23,7 +25,7 @@ export function Serata(schermata: Schermata) {
   const { api, edizione } = schermata
   const { dati, errore, rileggi } = useDati(schermata, leggi, OGNI)
   if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
-  const { ospiti, canzoni, showIniziato } = dati
+  const { ospiti, canzoni, showIniziato, fase } = dati
   return (
     <main className="colonna">
       <h1>Votazione</h1>
@@ -31,7 +33,8 @@ export function Serata(schermata: Schermata) {
       <div className="schede">
         {/* Aperta e chiusa hanno domande opposte: se cambia, si riparte da capo. */}
         <Votazione
-          key={String(edizione.top5_aperta)} {...schermata} ospiti={ospiti} canzoni={canzoni} showIniziato={showIniziato} rileggi={rileggi}
+          key={String(edizione.top5_aperta)} {...schermata} ospiti={ospiti} canzoni={canzoni} showIniziato={showIniziato} fase={fase}
+          rileggi={rileggi}
         />
         <section className="scheda" aria-label="Ospiti">
           <h2>Ospiti</h2>
@@ -56,17 +59,32 @@ function conteggio(ospiti: StatoOspite[]): string {
   return `${ospiti.length === 1 ? '1 ospite' : `${ospiti.length} ospiti`}, ${completi || 'nessuno'} con il voto completo.`
 }
 
-type ProprietaVotazione = Schermata & { ospiti: StatoOspite[]; canzoni: number; showIniziato: boolean; rileggi: () => Promise<void> }
+type ProprietaVotazione = Schermata & {
+  ospiti: StatoOspite[]
+  canzoni: number
+  showIniziato: boolean
+  fase: VistaShow['fase']
+  rileggi: () => Promise<void>
+}
 
-/** Un passo indietro alla volta fino a prima della top 7: a show avviato il database non riapre la votazione. */
+/**
+ * Un passo indietro alla volta fino a prima della top 7: a show avviato il database non riapre la votazione. Non oltre:
+ * i piatti giocati prima restano.
+ */
 async function annullaLoShow(api: Api, edizione: string) {
   let vista = await api.showVista(edizione)
-  while (vista.fase !== 'fermo' && vista.azioni.includes('indietro')) {
+  while (iniziato(vista) && vista.azioni.includes('indietro')) {
     vista = await api.showAzione(edizione, vista.versione, 'indietro')
   }
 }
 
-function Votazione({ api, edizione, ospiti, canzoni, showIniziato, rileggi }: ProprietaVotazione) {
+/** Che cos'altro torna indietro. A classifiche unite la vista non dice quale gioco è venuto prima. */
+const ANCHE: Partial<Record<VistaShow['fase'], string>> = {
+  piatti: " Anche il gioco dei piatti, che è venuto dopo, torna all'inizio: le risposte restano.",
+  finale: " Si annulla anche l'unione delle classifiche. Se il gioco dei piatti è venuto dopo lo show, torna all'inizio anche lui: le risposte restano.",
+}
+
+function Votazione({ api, edizione, ospiti, canzoni, showIniziato, fase, rileggi }: ProprietaVotazione) {
   const { id, stato, top5_aperta: aperta } = edizione
   const { segna } = useContesto()
   const imposta = (apre: boolean) => ({
@@ -99,7 +117,7 @@ function Votazione({ api, edizione, ospiti, canzoni, showIniziato, rileggi }: Pr
           <p>È chiusa, perché lo show è iniziato.</p>
           <Conferma
             key="show" testo="Annulla lo show e riapri la votazione" si="Sì, annulla e riapri" aspetto="bottone contorno largo"
-            chiede="Vuoi annullare lo show e riaprire la votazione? I punti mostrati in TV spariscono e lo show riparte dall'inizio. I voti restano: per farne cambiare uno già chiuso, premi poi «Gestisci» accanto all'ospite."
+            chiede={`Vuoi annullare lo show e riaprire la votazione? I punti mostrati in TV spariscono e lo show riparte dall'inizio. I voti restano: per farne cambiare uno già chiuso, premi poi «Gestisci» accanto all'ospite.${ANCHE[fase] ?? ''}`}
             {...imposta(true)}
             azione={async () => {
               await annullaLoShow(api, id)

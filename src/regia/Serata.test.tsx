@@ -277,6 +277,59 @@ describe('votazione', () => {
     gestisci('Pina')
     screen.getByRole('button', { name: 'Riapri il voto' })
   })
+
+  describe('con il gioco dei piatti', () => {
+    const TOP5: [AzioneShow, string?][] = [['avvia_top5'], ['scegli', 'pina'], ['mostra'], ['scegli', 'gino'], ['mostra']]
+    const PIATTI: [AzioneShow][] = [['avvia_piatti'], ['piatto'], ['svela']]
+    const ANCHE = "Anche il gioco dei piatti, che è venuto dopo, torna all'inizio: le risposte restano."
+    const ANNULLA = 'Annulla lo show e riapri la votazione'
+    const giocati = async (...passi: [AzioneShow, string?][]) => {
+      const possibili = ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Menta'].map((testo, i) => ({ id: `o${i}`, testo }))
+      const { api } = await apriSerata({ piatti_esclusa: false }, {
+        ...ospiti, ufficiali: { [ED]: TUTTI }, risposte: { [ED]: { pina: { p1: 'o0' } } },
+        piatti: { [ED]: [{ id: 'p1', ordine: 1, nome: 'Torta', ingredienti: ['Uova'], allergeni: 'uova', immagine: null, opzioni: possibili, giusta: 'o0' }] },
+      })
+      for (const [azione, chi] of passi) {
+        await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)))
+      }
+      return api
+    }
+    const annulla = async () => {
+      premi('Sì, annulla e riapri')
+      await screen.findByRole('button', { name: 'Chiudi la votazione' })
+    }
+
+    it('giocato prima: resta com’è, anche a classifiche unite', async () => {
+      const api = await giocati(...PIATTI, ...TOP5)
+      await premiPronto(ANNULLA)
+      expect(avvisi()[0]).not.toContain('piatti')
+      premi('Annulla')
+      await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, 'avvia_finale')))
+      await premiPronto(ANNULLA)
+      await waitFor(() => expect(avvisi()[0]).toContain(
+        "Si annulla anche l'unione delle classifiche. Se il gioco dei piatti è venuto dopo lo show, torna all'inizio anche lui: le risposte restano.",
+      ))
+      await annulla()
+      expect(api.stato.show[ED]!.passi.map((p) => p.azione)).toEqual(['avvia_piatti', 'piatto', 'svela'])
+      expect(await api.showVista(ED)).toMatchObject({ fase: 'piatti', piattiFinito: true, top5Finito: false })
+    })
+
+    it.each<[string, [AzioneShow][]]>([['finito', PIATTI], ['a metà', PIATTI.slice(0, 2)]])('giocato dopo, %s: torna all’inizio e la domanda lo dice', async (_caso, passi) => {
+      const api = await giocati(...TOP5, ...passi)
+      await premiPronto(ANNULLA)
+      await waitFor(() => expect(avvisi()[0]).toContain(ANCHE))
+      await annulla()
+      expect(api.stato.show[ED]!.passi).toEqual([])
+      expect(api.stato.risposte[ED]).toEqual({ pina: { p1: 'o0' } })
+      expect(api.stato.edizioni[0]!.top5_aperta).toBe(true)
+    })
+
+    it('se è solo lui a essere partito, lo show Eurovision non risulta iniziato', async () => {
+      await giocati(...PIATTI)
+      await screen.findByRole('button', { name: 'Apri la votazione' })
+      expect(screen.queryByRole('button', { name: ANNULLA })).toBeNull()
+    })
+  })
 })
 
 describe('una domanda aperta non cambia significato', () => {
