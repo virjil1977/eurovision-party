@@ -3,12 +3,15 @@ import { ErroreApi } from '../lib/errori'
 import { erroreNickname, pulisciNickname } from '../lib/nomi'
 import { NOTA_MASSIMA, quantiCaratteri } from '../lib/nota'
 import { POSTI, votoVuoto } from '../lib/punti'
-import { vistaOspiteFinta, type ShowFinto } from './fintaShow'
-import type { Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
+import { piattiLetti, soluzioniDi, trovaPiatto, type PiattoFinto } from './fintaPiatti'
+import { iniziato, vistaOspiteFinta, type ShowFinto } from './fintaShow'
+import type {
+  Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risposte, Risultato, VistaShow, Voto,
+} from './tipi'
 
 // Un'Api in memoria per i test e per guardare le schermate senza database. Non ripete le regole del
-// database: simula l'ingresso, le letture, il voto e lo show della top 7, il resto cambia solo lo stato. La regia sullo
-// stesso stato è regiaFinta().
+// database: simula l'ingresso, le letture, i voti e lo show, il resto cambia solo lo stato. La regia sullo stesso stato è
+// regiaFinta().
 
 export interface StatoFinto {
   /** La persona collegata a questo telefono. */
@@ -22,6 +25,9 @@ export interface StatoFinto {
   voti: Record<string, Voto>
   /** I voti degli altri: per edizione, poi per persona. Ne escono solo i conteggi per la regia. */
   votiAltrui: Record<string, Record<string, Voto>>
+  piatti: Record<string, PiattoFinto[]>
+  /** Le risposte ai piatti, di tutti: per edizione, poi per persona. */
+  risposte: Record<string, Record<string, Risposte>>
   /** Le note sulle canzoni: per persona, poi per canzone. */
   note: Record<string, Record<string, string>>
   foto: Record<string, Foto[]>
@@ -60,7 +66,7 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
     top5_esclusa: false,
     piatti_esclusa: true,
     foto_aperte: true,
-    punti_piatto: 4,
+    punti_piatto: 1,
     in_rivelazione: null,
     piatti_svelati: false,
     nome_gioco2: 'Ingrediente misterioso',
@@ -83,6 +89,15 @@ export function nicknameFinto(persone: PersonaFinta[], scritto: string, chi?: Pe
   return nome
 }
 
+export function conservaFile(stato: StatoFinto, percorso: string, file: Blob) {
+  try {
+    stato.file[percorso] = URL.createObjectURL(file)
+  } catch {
+    // Nei test jsdom non sa creare indirizzi per i file.
+    stato.file[percorso] = `finta:${percorso}`
+  }
+}
+
 export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
   const stato: StatoFinto = {
     io: null,
@@ -93,6 +108,8 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     canzoni: {},
     voti: {},
     votiAltrui: {},
+    piatti: {},
+    risposte: {},
     note: {},
     foto: {},
     risultati: {},
@@ -132,19 +149,13 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
   const esigiVotoAperto = (id: string, gioco: Gioco) => {
     const mia = stato.partecipazioni.find((p) => p.edizione === id && p.persona === stato.io)
     if (!mia) throw new ErroreApi('non_autorizzato')
+    if (gioco === 'piatti' && !mia.presente) throw new ErroreApi('solo_alla_festa')
     const e = edizione(id)
     if (e.stato !== 'in_corso' || !(gioco === 'top5' ? e.top5_aperta : e.piatti_aperta)) throw new ErroreApi('votazione_chiusa')
     if (gioco === 'top5' ? mia.top5_chiuso : mia.piatti_chiuso) throw new ErroreApi('voto_gia_chiuso')
     return mia
   }
-  const conserva = (percorso: string, file: Blob) => {
-    try {
-      stato.file[percorso] = URL.createObjectURL(file)
-    } catch {
-      // Nei test jsdom non sa creare indirizzi per i file.
-      stato.file[percorso] = `finta:${percorso}`
-    }
-  }
+  const conserva = (percorso: string, file: Blob) => conservaFile(stato, percorso, file)
   /** Come si chiama adesso chi compare in una riga, anche se la riga è di prima. */
   const conNomi = <R extends { persona: string }>(righe: R[] = []): R[] => righe.map((riga) => {
     const p = stato.persone.find(({ id }) => id === riga.persona)
@@ -183,7 +194,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
         stato.partecipazioni.push({
           edizione: invito.edizione, persona: persona.id, presente, top5_chiuso: false, piatti_chiuso: false,
         })
-      } else if (presente) partecipa.presente = true
+      } else if (presente && fase === 'in_corso' && !iniziato(stato, invito.edizione, 'avvia_finale')) partecipa.presente = true
       stato.io = persona.id
       return { esito: 'ok', persona: persona.id, edizione: invito.edizione }
     },
@@ -205,6 +216,9 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       const mie = (stato.io && stato.note[stato.io]) || {}
       return Object.fromEntries((stato.canzoni[ed] ?? []).flatMap(({ id }) => (mie[id] ? [[id, mie[id]]] : [])))
     },
+    piatti: async (ed) => piattiLetti(stato, ed),
+    soluzioni: async (ed) => (edizione(ed).piatti_svelati ? soluzioniDi(stato, ed) : {}),
+    mieRisposte: async (ed) => ({ ...(stato.io ? stato.risposte[ed]?.[stato.io] : {}) }),
     foto: async (ed) => stato.foto[ed] ?? [],
     risultati: async (ed) => conNomi(stato.risultati[ed]),
     async risultatoUfficiale(ed) {
@@ -242,6 +256,16 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       if (gioco === 'top5') mia.top5_chiuso = true
       else mia.piatti_chiuso = true
       avvisa()
+    },
+    async votaPiatto(id, opzione) {
+      const [ed, piatto] = trovaPiatto(stato, id) ?? []
+      if (!ed || !piatto) throw new ErroreApi('non_autorizzato')
+      const { persona } = esigiVotoAperto(ed, 'piatti')
+      if (opzione && !piatto.opzioni.some((o) => o.id === opzione)) throw new ErroreApi('non_autorizzato')
+      // Senza avvisa(), come per la top 7.
+      const mie = ((stato.risposte[ed] ??= {})[persona] ??= {})
+      if (opzione) mie[id] = opzione
+      else delete mie[id]
     },
     async annotaCanzone(canzone, testo) {
       if (!mie().some((e) => stato.canzoni[e.id]?.some((c) => c.id === canzone))) throw new ErroreApi('non_autorizzato')
@@ -302,6 +326,12 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     escludiGioco: nonSimulato('escludiGioco'),
     impostaCanzoni: nonSimulato('impostaCanzoni'),
     impostaRisultato: nonSimulato('impostaRisultato'),
+    salvaPiatto: nonSimulato('salvaPiatto'),
+    eliminaPiatto: nonSimulato('eliminaPiatto'),
+    ordinaPiatti: nonSimulato('ordinaPiatti'),
+    caricaFotoPiatto: nonSimulato('caricaFotoPiatto'),
+    togliFotoPiatto: nonSimulato('togliFotoPiatto'),
+    impostaPuntiPiatto: nonSimulato('impostaPuntiPiatto'),
     statoSerata: nonSimulato('statoSerata'),
     showAzione: nonSimulato('showAzione'),
     salvaEdizione: nonSimulato('salvaEdizione'),

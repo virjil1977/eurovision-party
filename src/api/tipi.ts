@@ -71,6 +71,33 @@ export interface Canzone {
 /** Senza id è una canzone nuova; senza video non ne ha. */
 export type RigaCanzone = Omit<Canzone, 'id' | 'video'> & { id?: string; video?: string | null }
 
+export interface Piatto {
+  id: string
+  ordine: number
+  nome: string
+  /** Quelli visibili. */
+  ingredienti: string[]
+  allergeni: string
+  /** Percorso nello spazio `piatti`. */
+  immagine: string | null
+  /** I cinque possibili, già mescolati dal database. */
+  opzioni: { id: string; testo: string }[]
+}
+
+/** Senza id è un piatto nuovo. */
+export interface RigaPiatto {
+  id?: string
+  ordine: number
+  nome: string
+  ingredienti: string[]
+  allergeni: string
+  misterioso: string
+  sbagliate: string[]
+}
+
+/** Per piatto, l'opzione. */
+export type Risposte = Record<string, string>
+
 /** Le canzoni dal 1° al 7° posto, sempre sette valori; null dove manca la scelta. */
 export type Voto = (string | null)[]
 
@@ -131,6 +158,15 @@ export interface Mini extends Persona {
 }
 export type InClassifica = Mini & { posto: number; punti: number }
 
+export type RigaUnione = InClassifica & {
+  /** Il posto da cui è partito, con i soli punti Eurovision. */
+  partenza: number
+  puntiTop5: number | null
+  /** null finché non è unito. */
+  puntiGioco2: number | null
+  unito: boolean
+}
+
 export type AzioneShow =
   | 'avvia_top5'
   | 'scegli'
@@ -162,15 +198,18 @@ export interface VistaShow {
     numero: number
     totale: number
     nome: string
+    immagine: string | null
     opzioni: string[]
     misterioso: string | null
     indovinato: Mini[]
     classifica: InClassifica[]
   }
   finale?: {
-    svelati: (InClassifica & { puntiTop5: number | null; puntiGioco2: number | null })[]
+    /** Tutti i presenti in gara, con i punti e il posto di adesso. */
+    righe: RigaUnione[]
+    /** L'ultimo unito. */
+    corrente: string | null
     mancanti: number
-    vincitori: Mini[]
   }
 }
 
@@ -201,6 +240,12 @@ export interface Api {
   mioVoto(edizione: string): Promise<Voto>
   /** Per canzone, solo dove c'è. Le legge solo chi le ha scritte: per la regia nessuna. */
   mieNote(edizione: string): Promise<Record<string, string>>
+  /** In ordine. */
+  piatti(edizione: string): Promise<Piatto[]>
+  /** Le risposte giuste: per la regia sempre, per un ospite solo a gioco svelato; prima, vuoto. */
+  soluzioni(edizione: string): Promise<Risposte>
+  /** Per la regia nessuna. */
+  mieRisposte(edizione: string): Promise<Risposte>
   /** Dalla più recente. */
   foto(edizione: string): Promise<Foto[]>
   risultati(edizione: string): Promise<Risultato[]>
@@ -218,6 +263,8 @@ export interface Api {
   // Ospite
   votaTop5(edizione: string, posto: number, canzone: string | null): Promise<void>
   chiudiVoto(edizione: string, gioco: Gioco): Promise<void>
+  /** Solo per chi è alla festa. null toglie la risposta. */
+  votaPiatto(piatto: string, opzione: string | null): Promise<void>
   /** Anche a voto chiuso e a serata conclusa. Al massimo 300 caratteri, spazi ai bordi esclusi; vuoto toglie la nota. */
   annotaCanzone(canzone: string, testo: string): Promise<void>
   /**
@@ -255,6 +302,17 @@ export interface Api {
   escludiGioco(edizione: string, gioco: Gioco, escluso: boolean): Promise<void>
   impostaCanzoni(edizione: string, righe: RigaCanzone[]): Promise<void>
   impostaRisultato(edizione: string, canzoni: string[]): Promise<void>
+  /** Restituisce l'id. Dopo la prima risposta a quel piatto i possibili ingredienti e quello giusto non cambiano più. */
+  salvaPiatto(edizione: string, piatto: RigaPiatto): Promise<string>
+  /** Con le risposte e la foto. Finché il gioco non parte. */
+  eliminaPiatto(piatto: string): Promise<void>
+  /** Tutti i piatti, nel nuovo ordine. */
+  ordinaPiatti(edizione: string, piatti: string[]): Promise<void>
+  /** Carica la foto, già ridotta, e toglie quella di prima. Restituisce il percorso. */
+  caricaFotoPiatto(edizione: string, piatto: string, immagine: Blob): Promise<string>
+  togliFotoPiatto(piatto: string): Promise<void>
+  /** Da 1 a 100, finché il gioco non parte. */
+  impostaPuntiPiatto(edizione: string, punti: number): Promise<void>
   statoSerata(edizione: string): Promise<StatoOspite[]>
   showAzione(edizione: string, versione: number, azione: AzioneShow, persona?: string): Promise<VistaShow>
   salvaEdizione(edizione: string): Promise<void>

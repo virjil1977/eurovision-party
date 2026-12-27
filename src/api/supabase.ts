@@ -4,7 +4,7 @@ import { codiceDi, ErroreApi } from '../lib/errori'
 import { votoVuoto } from '../lib/punti'
 import { segui } from './diretta'
 import { traduci, unaAllaVolta, type Diagnosi } from './guasti'
-import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Risultato, Segreti, Spazio } from './tipi'
+import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Piatto, Risposte, Risultato, Segreti, Spazio } from './tipi'
 
 export type Ruolo = 'ospite' | 'regia'
 
@@ -20,6 +20,9 @@ type DaCancellare = Record<Spazio, string[]>
 const EDIZIONE =
   'id, anno, prova, stato, top5_aperta, piatti_aperta, top5_esclusa, piatti_esclusa, foto_aperte, ' +
   'punti_piatto, in_rivelazione, piatti_svelati, nome_gioco2, audio_effetti, audio_musica, audio_voce'
+
+const perPiatto = (righe: { piatto: string; opzione: string }[]): Risposte =>
+  Object.fromEntries(righe.map(({ piatto, opzione }) => [piatto, opzione]))
 
 // Un collegamento a un file vale un'ora; si riusa per 50 minuti, così il browser non riscarica la foto.
 const VALE = 60 * 60
@@ -164,6 +167,25 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       )
       return Object.fromEntries(note.map(({ canzone, testo }) => [canzone, testo]))
     },
+    async piatti(edizione) {
+      type Opzione = Piatto['opzioni'][number] & { ordine: number }
+      const righe = await dati<(Omit<Piatto, 'opzioni'> & { piatti_opzioni: Opzione[] })[]>(
+        sb.from('piatti')
+          .select('id, ordine, nome, ingredienti, allergeni, immagine, piatti_opzioni(id, testo, ordine)')
+          .eq('edizione', edizione).order('ordine'),
+      )
+      return righe.map(({ piatti_opzioni, ...piatto }) => ({
+        ...piatto,
+        opzioni: piatti_opzioni.sort((a, b) => a.ordine - b.ordine).map(({ id, testo }) => ({ id, testo })),
+      }))
+    },
+    // Che cosa se ne può leggere, e quando, lo decide il database.
+    soluzioni: async (edizione) =>
+      perPiatto(await dati(
+        sb.from('piatti_segreti').select('piatto, opzione, piatti!inner(edizione)').eq('piatti.edizione', edizione),
+      )),
+    mieRisposte: async (edizione) =>
+      perPiatto(await dati(sb.from('voti_piatti').select('piatto, opzione').eq('edizione', edizione))),
     foto: (edizione) =>
       dati(
         sb.from('foto').select('id, autore, percorso, miniatura, creata').eq('edizione', edizione)
@@ -196,6 +218,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     votaTop5: (edizione, posto, canzone) =>
       chiama('vota_top5', { p_edizione: edizione, p_posto: posto, p_canzone: canzone }),
     chiudiVoto: (edizione, gioco) => chiama('chiudi_voto', { p_edizione: edizione, p_gioco: gioco }),
+    votaPiatto: (piatto, opzione) => chiama('vota_piatto', { p_piatto: piatto, p_opzione: opzione }),
     annotaCanzone: (canzone, testo) => chiama('annota_canzone', { p_canzone: canzone, p_testo: testo }),
     async caricaFoto(edizione, file, immagine, miniatura) {
       const percorso = `${edizione}/${await mioId()}/${file}`
@@ -261,6 +284,18 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     impostaCanzoni: (edizione, righe) => chiama('imposta_canzoni', { p_edizione: edizione, p_righe: righe }),
     impostaRisultato: (edizione, canzoni) =>
       chiama('imposta_risultato', { p_edizione: edizione, p_canzoni: canzoni }),
+    salvaPiatto: (edizione, piatto) => chiama('salva_piatto', { p_edizione: edizione, p_piatto: piatto }),
+    eliminaPiatto: (piatto) => chiamaECancella('elimina_piatto', { p_piatto: piatto }),
+    ordinaPiatti: (edizione, piatti) => chiama('ordina_piatti', { p_edizione: edizione, p_piatti: piatti }),
+    // Un nome nuovo ogni volta: con lo stesso, i telefoni mostrerebbero ancora la foto di prima.
+    async caricaFotoPiatto(edizione, piatto, immagine) {
+      const percorso = `${edizione}/${crypto.randomUUID()}.jpg`
+      await carica('piatti', percorso, immagine)
+      await chiamaECancella('imposta_foto_piatto', { p_piatto: piatto, p_percorso: percorso })
+      return percorso
+    },
+    togliFotoPiatto: (piatto) => chiamaECancella('imposta_foto_piatto', { p_piatto: piatto, p_percorso: null }),
+    impostaPuntiPiatto: (edizione, punti) => chiama('imposta_punti_piatto', { p_edizione: edizione, p_punti: punti }),
     statoSerata: (edizione) => chiama('stato_serata', { p_edizione: edizione }),
     showAzione: (edizione, versione, azione, persona) =>
       chiama('show_azione', {

@@ -3,7 +3,8 @@ import { ErroreApi } from '../lib/errori'
 import { POSTI } from '../lib/punti'
 import { CODICE_VIDEO } from '../lib/youtube'
 import { edizioneFinta, nicknameFinto, type ApiFinta } from './finta'
-import { azioneFinta, puntiPosto, salvaFinta, togliPassi, top5Iniziata as avviata, vistaFinta, votoDi } from './fintaShow'
+import { regiaPiatti, soluzioniDi } from './fintaPiatti'
+import { azioneFinta, escludiFinta, iniziato, puntiPosto, salvaFinta, togliPassi, vistaFinta, votoDi } from './fintaShow'
 import type { Gioco } from './tipi'
 
 /** Gli account inventati della modalità finta: solo il primo è quello della regia. */
@@ -32,7 +33,8 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     esigi()
     return stato.persone.find((p) => p.id === id) ?? no('dati_non_validi')
   }
-  const top5Iniziata = (id: string) => edizione(id).in_rivelazione === 'top5' || avviata(stato, id)
+  const showIniziato = (id: string, gioco: Gioco) => edizione(id).in_rivelazione === gioco || iniziato(stato, id, `avvia_${gioco}`)
+  const risposte = (ed: string, chi: string) => stato.risposte[ed]?.[chi] ?? {}
   const voti = (ed: string, chi: string) => votoDi(stato, ed, chi)
   const partecipanti = (ed: string) => stato.partecipazioni.filter((p) => p.edizione === ed)
   const codiciNuovi = () => {
@@ -42,6 +44,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
   const togliVoti = (ed: string, chi: string) => {
     if (chi === stato.io) delete stato.voti[ed]
     delete stato.votiAltrui[ed]?.[chi]
+    delete stato.risposte[ed]?.[chi]
     stato.canzoni[ed]?.forEach((c) => delete stato.note[chi]?.[c.id])
     stato.foto[ed] = (stato.foto[ed] ?? []).filter((f) => f.autore !== chi)
   }
@@ -60,6 +63,9 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
 
     mioProfilo: async () => null,
     mieNote: async () => ({}),
+    mieRisposte: async () => ({}),
+    soluzioni: async (ed) => soluzioniDi(stato, ed),
+    votaPiatto: async () => no('non_autorizzato'),
     annotaCanzone: async () => no('non_autorizzato'),
     impostaNickname: async () => no('non_autorizzato'),
     async mieEdizioni() {
@@ -106,6 +112,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     },
     async rimuoviPartecipante(ed, chi) {
       daCambiare(ed)
+      if (iniziato(stato, ed, 'avvia_finale')) no('show_iniziato')
       if (!partecipanti(ed).some((p) => p.persona === chi)) no('dati_non_validi')
       stato.partecipazioni = stato.partecipazioni.filter((p) => p.edizione !== ed || p.persona !== chi)
       togliVoti(ed, chi)
@@ -120,21 +127,35 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       stato.persone = stato.persone.filter((p) => !sue.includes(p.id) || stato.partecipazioni.some((x) => x.persona === p.id))
       stato.edizioni = stato.edizioni.filter((e) => e.id !== ed)
       stato.codici = stato.codici.filter((c) => c.edizione !== ed)
+      delete stato.piatti[ed]
       avvisa()
     },
     async impostaVotazione(ed, gioco: Gioco, aperta) {
       const e = daCambiare(ed)
       if (aperta && (gioco === 'top5' ? e.top5_esclusa : e.piatti_esclusa)) no('gioco_escluso')
-      if (aperta && gioco === 'top5' && top5Iniziata(ed)) no('show_iniziato')
+      if (aperta && showIniziato(ed, gioco)) no('show_iniziato')
       e[gioco === 'top5' ? 'top5_aperta' : 'piatti_aperta'] = aperta
       avvisa()
     },
     async riapriVoto(ed, chi, gioco) {
       const e = daCambiare(ed)
-      if (gioco === 'top5' && top5Iniziata(ed)) no('show_iniziato')
+      if (showIniziato(ed, gioco)) no('show_iniziato')
       if (!(gioco === 'top5' ? e.top5_aperta : e.piatti_aperta)) no('votazione_chiusa')
       const sua = partecipanti(ed).find((p) => p.persona === chi) ?? no('dati_non_validi')
       sua[gioco === 'top5' ? 'top5_chiuso' : 'piatti_chiuso'] = false
+      avvisa()
+    },
+    async escludiGioco(ed, gioco, escluso) {
+      escludiFinta(stato, daCambiare(ed), gioco, escluso)
+      avvisa()
+    },
+    ...regiaPiatti(stato, daCambiare),
+    async impostaPuntiPiatto(ed, punti) {
+      esigi()
+      if (!(Number.isInteger(punti) && punti >= 1 && punti <= 100)) no('dati_non_validi')
+      const e = daCambiare(ed)
+      if (showIniziato(ed, 'piatti')) no('show_iniziato')
+      e.punti_piatto = punti
       avvisa()
     },
     async impostaCanzoni(ed, righe) {
@@ -150,7 +171,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
         .sort((a, b) => a.ordine - b.ordine)
     },
     async impostaRisultato(ed, canzoni) {
-      if (edizione(ed).stato !== 'conclusa' && top5Iniziata(ed)) no('show_iniziato')
+      if (edizione(ed).stato !== 'conclusa' && showIniziato(ed, 'top5')) no('show_iniziato')
       const buone = new Set(canzoni.filter((id) => stato.canzoni[ed]?.some((c) => c.id === id)))
       if (canzoni.length !== POSTI || buone.size !== POSTI) no('dati_non_validi')
       stato.ufficiali[ed] = [...canzoni]
@@ -163,7 +184,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
           return {
             persona: id, nome, foto, presente: p.presente,
             top5_scelti: voti(ed, id).filter(Boolean).length, top5_chiuso: p.top5_chiuso,
-            piatti_scelti: 0, piatti_chiuso: p.piatti_chiuso,
+            piatti_scelti: Object.keys(risposte(ed, id)).length, piatti_chiuso: p.piatti_chiuso,
           }
         })
         .sort((a, b) => a.nome.localeCompare(b.nome))
@@ -216,7 +237,10 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
         persone,
         voti_top5: persone.flatMap(({ persona }) => voti(ed, persona).flatMap((c, i) =>
           c ? [{ persona, posto: i + 1, ...canzone(c), punti: puntiPosto(stato, ed, i + 1, c) }] : [])),
-        voti_piatti: [],
+        voti_piatti: persone.flatMap(({ persona }) => (stato.piatti[ed] ?? []).flatMap(({ id, nome, opzioni, giusta }) => {
+          const sua = opzioni.find((o) => o.id === risposte(ed, persona)[id])
+          return sua ? [{ persona, piatto: nome, risposta: sua.testo, giusta: sua.id === giusta }] : []
+        })),
         foto: [...(stato.foto[ed] ?? [])].sort((a, b) => a.creata.localeCompare(b.creata)),
       }
     },

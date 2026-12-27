@@ -142,9 +142,6 @@ describe('accesso della regia', () => {
 })
 
 describe('funzioni del database', () => {
-  // Il gioco dell'anno arriva con il Task 16.
-  const PIATTI = ['salva_piatto', 'elimina_piatto', 'vota_piatto', 'imposta_punti_piatto']
-
   it('le chiama tutte, con i parametri scritti nelle migrazioni', async () => {
     const cartella = 'supabase/migrations'
     const testo = readdirSync(cartella).map((f) => readFileSync(`${cartella}/${f}`, 'utf8')).join('\n')
@@ -152,9 +149,11 @@ describe('funzioni del database', () => {
       [...testo.matchAll(/create (?:or replace )?function public\.(\w+)\(([^)]*)\)/g)]
         .map(([, nome, parametri]) => [nome!, [...parametri!.matchAll(/\bp_\w+/g)].map(([p]) => p).sort()]),
     )
-    PIATTI.forEach((nome) => firme.delete(nome))
     c.risposte.partecipazioni = [ok({ persone: { id: 'io' } })]
-    for (const nome of ['elimina_foto', 'imposta_foto_profilo', 'rimuovi_partecipante', 'elimina_persona', 'elimina_prova']) {
+    for (const nome of [
+      'elimina_foto', 'imposta_foto_profilo', 'rimuovi_partecipante', 'elimina_persona', 'elimina_prova', 'elimina_piatto',
+      'imposta_foto_piatto',
+    ]) {
       c.risposte[nome] = [ok({ foto: [], profili: [], piatti: [] })]
     }
 
@@ -249,9 +248,12 @@ describe('letture', () => {
       await a.mieNote('e')
       await a.foto('e')
       await a.risultati('e')
+      await a.piatti('e')
+      await a.soluzioni('e')
+      await a.mieRisposte('e')
     }
     await api().mioProfilo()
-    expect(c.letture.length).toBeGreaterThanOrEqual(13)
+    expect(c.letture.length).toBeGreaterThanOrEqual(19)
     for (const { tabella, colonne } of c.letture) {
       expect(colonne, tabella).not.toBe('')
       expect(colonne, tabella).not.toContain('*')
@@ -307,6 +309,72 @@ describe('letture', () => {
   it('la regia non è nessuno degli ospiti, anche se ne legge le partecipazioni', async () => {
     c.risposte.partecipazioni = [ok({ persone: { id: 'ospite' } })]
     expect(await api('regia').mioProfilo()).toBeNull()
+  })
+})
+
+describe('piatti', () => {
+  it('li dà in ordine, con le possibilità come le ha mescolate il database', async () => {
+    const piatto = { id: 'p', ordine: 1, nome: 'Torta', ingredienti: ['Uova'], allergeni: 'uova', immagine: null }
+    c.risposte.piatti = [ok([{
+      ...piatto, piatti_opzioni: [{ id: 'b', testo: 'Menta', ordine: 2 }, { id: 'a', testo: 'Curry', ordine: 1 }],
+    }])]
+    expect(await api().piatti('e')).toEqual([
+      { ...piatto, opzioni: [{ id: 'a', testo: 'Curry' }, { id: 'b', testo: 'Menta' }] },
+    ])
+    expect(c.letture).toEqual([{
+      tabella: 'piatti', filtri: [['eq', 'edizione', 'e'], ['order', 'ordine']],
+      colonne: 'id, ordine, nome, ingredienti, allergeni, immagine, piatti_opzioni(id, testo, ordine)',
+    }])
+  })
+
+  it('le risposte giuste e le proprie sono per piatto, solo quelle dell’edizione', async () => {
+    c.risposte.piatti_segreti = [ok([{ piatto: 'p', opzione: 'a', piatti: { edizione: 'e' } }])]
+    c.risposte.voti_piatti = [ok([{ piatto: 'p', opzione: 'b' }, { piatto: 'q', opzione: 'z' }])]
+    expect(await api().soluzioni('e')).toEqual({ p: 'a' })
+    expect(await api().mieRisposte('e')).toEqual({ p: 'b', q: 'z' })
+    expect(c.letture).toEqual([
+      { tabella: 'piatti_segreti', colonne: 'piatto, opzione, piatti!inner(edizione)', filtri: [['eq', 'piatti.edizione', 'e']] },
+      { tabella: 'voti_piatti', colonne: 'piatto, opzione', filtri: [['eq', 'edizione', 'e']] },
+    ])
+  })
+
+  it('risposte e modifiche chiamano la loro funzione', async () => {
+    const nuovo = { ordine: 1, nome: 'Torta', ingredienti: ['Uova'], allergeni: 'uova', misterioso: 'Curry', sbagliate: ['Menta'] }
+    c.risposte.salva_piatto = [ok('p')]
+    await api().votaPiatto('p', 'a')
+    expect(c.rpc).toHaveBeenLastCalledWith('vota_piatto', { p_piatto: 'p', p_opzione: 'a' })
+    await api().votaPiatto('p', null)
+    expect(c.rpc).toHaveBeenLastCalledWith('vota_piatto', { p_piatto: 'p', p_opzione: null })
+    expect(await api('regia').salvaPiatto('e', nuovo)).toBe('p')
+    expect(c.rpc).toHaveBeenLastCalledWith('salva_piatto', { p_edizione: 'e', p_piatto: nuovo })
+    await api('regia').ordinaPiatti('e', ['q', 'p'])
+    expect(c.rpc).toHaveBeenLastCalledWith('ordina_piatti', { p_edizione: 'e', p_piatti: ['q', 'p'] })
+    await api('regia').impostaPuntiPiatto('e', 3)
+    expect(c.rpc).toHaveBeenLastCalledWith('imposta_punti_piatto', { p_edizione: 'e', p_punti: 3 })
+  })
+
+  it('la foto nuova si carica con un nome nuovo, si registra, e la vecchia si cancella', async () => {
+    c.risposte.imposta_foto_piatto = [ok({ foto: [], profili: [], piatti: ['e/vecchia.jpg'] })]
+    const percorso = await api('regia').caricaFotoPiatto('e', 'p', new Blob())
+    expect(percorso).toMatch(/^e\/[0-9a-f-]{36}\.jpg$/)
+    expect(c.richieste).toEqual([`carica piatti/${percorso}`, 'imposta_foto_piatto', 'cancella piatti: e/vecchia.jpg'])
+    expect(c.rpc).toHaveBeenLastCalledWith('imposta_foto_piatto', { p_piatto: 'p', p_percorso: percorso })
+    expect(await api('regia').caricaFotoPiatto('e', 'p', new Blob())).not.toBe(percorso)
+  })
+
+  it('se la foto non si carica il piatto resta com’era', async () => {
+    c.risposte.upload = [{ data: null, error: fileNonInviato }]
+    await expect(api('regia').caricaFotoPiatto('e', 'p', new Blob())).rejects.toMatchObject({ codice: 'rete' })
+    expect(c.richieste).toHaveLength(1)
+  })
+
+  it('togliere la foto o il piatto cancella il file', async () => {
+    c.risposte.imposta_foto_piatto = c.risposte.elimina_piatto = [ok({ foto: [], profili: [], piatti: ['e/1.jpg'] })]
+    await api('regia').togliFotoPiatto('p')
+    expect(c.rpc).toHaveBeenLastCalledWith('imposta_foto_piatto', { p_piatto: 'p', p_percorso: null })
+    await api('regia').eliminaPiatto('p')
+    expect(c.rpc).toHaveBeenLastCalledWith('elimina_piatto', { p_piatto: 'p' })
+    expect(c.richieste).toEqual(['imposta_foto_piatto', 'cancella piatti: e/1.jpg', 'elimina_piatto', 'cancella piatti: e/1.jpg'])
   })
 })
 

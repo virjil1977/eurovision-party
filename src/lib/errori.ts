@@ -38,6 +38,7 @@ const TESTI = new Map(
     voto_gia_chiuso: 'Hai già chiuso la tua votazione',
     voto_incompleto: 'Il voto non è completo: manca ancora qualche scelta',
     canzone_gia_scelta: 'Hai già messo questa canzone in un altro posto',
+    solo_alla_festa: 'Questo gioco è solo per chi è alla festa',
 
     // Foto
     foto_illeggibile: "Questa foto non si apre. Provane un'altra",
@@ -54,8 +55,8 @@ const TESTI = new Map(
     gioco_escluso: 'Questo gioco è escluso dalla serata',
     canzone_votata: 'Non puoi togliere una canzone che qualcuno ha già votato',
     canzone_nel_risultato: 'Non puoi togliere una canzone che è nel risultato della finale',
-    ingrediente_gia_dichiarato: 'Una delle possibilità è già fra gli ingredienti dichiarati',
-    piatti_gia_votati: 'Qualcuno ha già votato: le possibilità dei piatti non si cambiano più',
+    ingrediente_gia_dichiarato: 'Uno dei possibili ingredienti è già fra quelli visibili',
+    piatti_gia_votati: 'Qualcuno ha già risposto a questo piatto: i possibili ingredienti non si cambiano più',
     show_iniziato: 'Lo show è già iniziato: ora non si può fare',
     azione_non_permessa: 'In questo momento dello show non si può fare',
     show_non_finito: 'Prima di salvare bisogna finire lo show',

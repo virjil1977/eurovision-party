@@ -3,9 +3,10 @@ import { conLaSerata } from '../lib/punteggio'
 import { PUNTI } from '../lib/punti'
 import { apiFinta, edizioneFinta, type StatoFinto } from './finta'
 import { condividi } from './fintaCondivisa'
+import type { PiattoFinto } from './fintaPiatti'
 import { regiaFinta } from './fintaRegia'
 import type { Ruolo } from './supabase'
-import type { Api, Foto, RigaGenerale, Risultato } from './tipi'
+import type { Api, Foto, RigaGenerale, Risposte, Risultato } from './tipi'
 
 // Solo per guardare le schermate in sviluppo: npm run dev, poi l'indirizzo con ?finta o ?finta=<scenario>.
 // Nomi, canzoni e punteggi sono inventati. Codici: FESTA234 (alla festa), CASA2345 (da casa). PIN: 1234.
@@ -66,6 +67,48 @@ const CANZONI = [
   id: `canzone-${i + 1}`, ordine: i + 1, paese: paese!, artista: artista!, titolo: titolo!, video: null,
 }))
 const PIENO = ['canzone-6', 'canzone-3', 'canzone-8', 'canzone-1', 'canzone-10', 'canzone-5', 'canzone-12']
+
+// Nome, ingredienti visibili, allergeni e i cinque possibili: il primo è quello giusto. Il secondo piatto è senza foto.
+const PIATTI = ([
+  ['Timballo delle dodici stelle con melanzane, provola e una nevicata di mollica croccante',
+    ['Melanzane', 'Provola', 'Pasta corta', 'Pomodoro', 'Mollica di pane', 'Basilico'], 'glutine, latte',
+    ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Noce moscata']],
+  ['Polpette in paillettes', ['Lenticchie', 'Carote', 'Pangrattato'], 'glutine, sesamo', ['Tahina', 'Curcuma', 'Menta', 'Cumino', 'Zenzero']],
+  ['Torta Bis', ['Farina', 'Uova', 'Zucchero', 'Cacao'], 'glutine, uova', ['Barbabietola', 'Caffè', 'Peperoncino', 'Zucchine', 'Birra scura']],
+  ['Crema del televoto', ['Ceci', 'Limone', 'Olio'], 'nessuno', ['Avocado', 'Aglio nero', 'Yuzu', 'Paprica affumicata', 'Coriandolo']],
+  ['Insalata Dodici Punti', ['Finocchi', 'Arance', 'Olive'], 'frutta a guscio', ['Pistacchi', 'Aneto', 'Miele', 'Pepe rosa', 'Melagrana']],
+  ['Involtini fuori scaletta', ['Verza', 'Riso', 'Funghi'], 'soia', ['Salsa di soia', 'Zafferano', 'Alloro', 'Castagne', 'Mele']],
+  ['Focaccia al ritornello', ['Farina', 'Olio', 'Sale grosso'], 'glutine', ['Patate', 'Rosmarino', 'Uva', 'Cipolla', 'Salvia']],
+  ['Zuppa della giuria', ['Zucca', 'Porri', 'Brodo vegetale'], 'latte, sedano', ['Gorgonzola', 'Amaretti', 'Mela verde', 'Curry', 'Latte di cocco']],
+  ['Bicchierini glitter', ['Yogurt', 'Biscotti', 'Lamponi'], 'glutine, latte', ['Cardamomo', 'Lavanda', 'Pepe nero', 'Rosa', 'Cannella']],
+  ['Spiedini senza stecca', ['Pollo', 'Peperoni', 'Lime'], 'arachidi', ['Burro di arachidi', 'Senape', 'Ananas', 'Paprica', 'Miele']],
+] as [string, string[], string, string[]][]).map(([nome, ingredienti, allergeni, possibili], i): PiattoFinto => {
+  const id = `piatto-${i + 1}`
+  const opzioni = possibili.map((testo, n) => ({ id: `${id}-${n + 1}`, testo }))
+  // Quello giusto non sta sempre allo stesso posto.
+  const taglio = (i * 2 + 3) % opzioni.length
+  return {
+    id, ordine: i + 1, nome, ingredienti, allergeni, immagine: i === 1 ? null : `${id}.jpg`, giusta: opzioni[0]!.id,
+    opzioni: [...opzioni.slice(taglio), ...opzioni.slice(0, taglio)],
+  }
+})
+
+/** Il gioco acceso, con `quanti` piatti; `chi` risponde quasi a tutti e indovina ogni tanto, sempre allo stesso modo. */
+function conPiatti(quanti: number, chi: string[]) {
+  const piatti = PIATTI.slice(0, quanti)
+  const sue = (i: number): Risposte => Object.fromEntries(piatti.flatMap((p, n) => {
+    if ((i + n) % 9 === 8) return []
+    const giusta = (i * i + i * n + n) % 7 < 3
+    return [[p.id, giusta ? p.giusta : p.opzioni.filter((o) => o.id !== p.giusta)[(i + n) % 4]!.id]]
+  }))
+  return {
+    piatti: { 'ed-2027': piatti },
+    risposte: { 'ed-2027': Object.fromEntries(chi.map((persona, i) => [persona, sue(i)])) },
+    file: Object.fromEntries(piatti.flatMap((p, i) =>
+      p.immagine ? [[p.immagine, immagine(`hsl(${i * 36 + 10} 50% 40%)`, `Piatto ${i + 1}`, 1600, 1200)]] : [])),
+  }
+}
+const ACCESO = { piatti_esclusa: false, piatti_aperta: true }
 
 const base: Partial<StatoFinto> = {
   persone: [PINA, LUNGA],
@@ -132,6 +175,17 @@ function conShow(quanti: number, { pari = false, aperta = false, conFoto = true 
       'a.jpg': immagine('#a83279', 'Foto 1', 1200, 1600), 'b.jpg': immagine('#1d976c', 'Foto 2', 1600, 1200),
       'c.jpg': immagine('#c06c2a', 'Foto 3', 1200, 1200),
     },
+  }
+}
+
+/** `ospiti` alla festa, che giocano ai piatti; Pina non ha finito il voto. Il primo invitato è in più, da casa. */
+function conDueGiochi(ospiti: number, quantiPiatti: number): Partial<StatoFinto> {
+  const stato = conShow(ospiti)
+  const partecipazioni = stato.partecipazioni!.map((p, i) => ({ ...p, presente: i !== 0 }))
+  const gioco = conPiatti(quantiPiatti, partecipazioni.filter((p) => p.presente).map((p) => p.persona))
+  return {
+    ...stato, ...gioco, partecipazioni, file: { ...stato.file, ...gioco.file },
+    edizioni: [edizioneFinta({ prova: true, ...ACCESO })],
   }
 }
 
@@ -223,6 +277,17 @@ const SHOW_CONDIVISI: Record<string, () => Partial<StatoFinto>> = {
   showpari: () => conShow(17, { pari: true }),
   showsenzavoti: () => ({ ...conShow(0, { conFoto: false }), io: 'pina', voti: {} }),
   showsenzarisultato: () => ({ ...conShow(4), ufficiali: {} }),
+  showpiatti: () => conDueGiochi(12, 5),
+  showpiatti10: () => conDueGiochi(12, 10),
+  showpiatti17: () => conDueGiochi(17, 5),
+}
+
+const cena = conPiatti(5, ['pina'])
+const [primo, , terzo] = PIATTI
+const ospitePiatti: Partial<StatoFinto> = {
+  ...dentro, ...cena,
+  edizioni: [edizioneFinta({ top5_aperta: true, ...ACCESO })],
+  risposte: { 'ed-2027': { pina: { [primo!.id]: primo!.giusta, [terzo!.id]: terzo!.opzioni.find((o) => o.id !== terzo!.giusta)!.id } } },
 }
 
 const SCENARI: Record<string, Partial<StatoFinto>> = {
@@ -245,8 +310,26 @@ const SCENARI: Record<string, Partial<StatoFinto>> = {
   vuota: { ...dentro, canzoni: {} },
   senzarete: { ...dentro, voti: { 'ed-2027': PIENO } },
   lunga: { ...dentro, io: 'lunga', partecipazioni: [{ ...mia, persona: 'lunga' }] },
+  // Il gioco dei piatti sul telefono: alla festa, da casa, dopo l'ultimo svelato.
+  piatti: ospitePiatti,
+  piatticasa: { ...ospitePiatti, partecipazioni: [{ ...mia, presente: false }], risposte: {} },
+  piattisvelati: {
+    ...ospitePiatti,
+    edizioni: [edizioneFinta({ piatti_esclusa: false, piatti_svelati: true })],
+    show: {
+      'ed-2027': {
+        versione: 11,
+        passi: [{ azione: 'avvia_piatti' }, ...PIATTI.slice(0, 5).flatMap(({ id }) =>
+          [{ azione: 'piatto' as const, piatto: id }, { azione: 'svela' as const, piatto: id }])],
+      },
+    },
+  },
   // La regia: #/regia, con regia@esempio.test e parola-finta. `regia` è già entrata.
   regia: { ...serata, regiaDentro: true },
+  regiapiatti: (({ file, ...gioco }) => ({
+    ...serata, ...gioco, regiaDentro: true, file: { ...serata.file, ...file },
+    edizioni: [edizioneFinta({ top5_aperta: true, ...ACCESO })],
+  }))(conPiatti(3, ['pina', 'lunga', 'ugo'])),
   prova: {
     ...serata, regiaDentro: true,
     edizioni: [edizioneFinta({ stato: 'preparazione' }), edizioneFinta({ id: 'prova', prova: true, top5_aperta: true })],
