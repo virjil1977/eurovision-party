@@ -1,7 +1,6 @@
-import type { VistaShow } from '../../api/tipi'
+import type { RigaUnione, VistaShow } from '../../api/tipi'
 import { comEra, type Cambio } from '../../lib/punteggio'
 import { POSTI } from '../../lib/punti'
-import { SPOSTA } from '../Unione'
 import { fraseDelPaese } from './paesi'
 import type { Suono } from './suoni'
 
@@ -35,6 +34,8 @@ export const TEMPI = {
   /** La riga entra in classifica. */
   riga: 9.8,
 }
+/** Nell'unione, per quanti millisecondi si legge la somma prima che la riga si muova. */
+export const SPOSTA = 2_000
 /** Gli stacchi d'ingresso, `ingresso-1`…: a ogni concorrente, e a ogni piatto, tocca il successivo. */
 const INGRESSI = 4
 const stacco = (gia: number) => `ingresso-${(gia % INGRESSI) + 1}`
@@ -68,6 +69,17 @@ export function suoniComplessiva(righe: Cambio[], ridotte = false): Evento[] {
     return [{ suono: prima !== null && dopo < prima ? 'scende' : prima === dopo ? 'resta' : 'sale', tra }]
   })
   return [...tocchi, { suono: 'arrivo', tra: scambio }, { suono: 'primo', tra: scambio + 1 }]
+}
+
+/**
+ * La classifica di un attimo prima che `chi` si unisse, come la mostra la scena (Unione.tsx): ha ancora i soli punti
+ * Eurovision, e i pari merito restano nel loro `ordine`.
+ */
+export function primaDi(righe: RigaUnione[], chi: string, ordine: string[]): RigaUnione[] {
+  const prima = righe.map((r) => (r.id === chi ? { ...r, unito: false, puntiGioco2: null, punti: r.puntiTop5 ?? 0 } : r))
+  return prima
+    .map((r) => ({ ...r, posto: 1 + prima.filter((altri) => altri.punti > r.punti).length }))
+    .sort((a, b) => a.posto - b.posto || ordine.indexOf(a.id) - ordine.indexOf(b.id))
 }
 
 /** Se cambia, la scena di prima non c'è più: i suoi effetti si fermano. */
@@ -142,8 +154,14 @@ function suoniDellUnione(prima: NonNullable<VistaShow['finale']>, dopo: NonNulla
   const riga = dopo.righe.find((r) => r.id === dopo.corrente)
   // Chi era già unito può tornare in scena solo con «Indietro».
   if (!riga || prima.righe.some((r) => r.id === riga.id && r.unito)) return []
-  const { partenza, posto, puntiTop5 } = riga
+  const { id, partenza, posto, puntiTop5 } = riga
   // Senza i punti Eurovision nemmeno lo schermo dice di quanto si è spostato.
-  if (puntiTop5 === null || posto === partenza) return [{ suono: 'resta', tra: 0 }]
-  return [{ suono: posto < partenza ? 'sale' : 'scende', tra: 0 }, { suono: 'arrivo', tra: ridotte ? 0 : SPOSTA / 1000 }]
+  if (puntiTop5 === null) return [{ suono: 'resta', tra: 0 }]
+  const suoni: Evento[] = [{ suono: posto < partenza ? 'sale' : posto > partenza ? 'scende' : 'resta', tra: 0 }]
+  // Il confronto con la partenza non basta: la riga può essere già dove deve stare, superata da chi si è unito prima.
+  const dove = (righe: RigaUnione[]) => righe.findIndex((r) => r.id === id)
+  if (dove(primaDi(dopo.righe, id, prima.righe.map((r) => r.id))) !== dove(dopo.righe)) {
+    suoni.push({ suono: 'arrivo', tra: ridotte ? 0 : SPOSTA / 1000 })
+  }
+  return suoni
 }

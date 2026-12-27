@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { InClassifica, VistaShow } from '../../api/tipi'
-import { SPOSTA } from '../Unione'
-import { scena, suoniDelPasso, TEMPI } from './passi'
+import { scena, SPOSTA, suoniDelPasso, TEMPI } from './passi'
 import { GRADINI } from './suoni'
 
 type Riga = [id: string, posto: number]
@@ -143,16 +142,24 @@ describe('i piatti e l’unione', () => {
       misterioso: indovini && 'Menta', indovinato: (indovini ?? []).map((id) => ({ id, nome: id, foto: null, presente: true })),
     },
   })
-  type Unito = [id: string, partenza: number, posto: number]
-  /** Gli uniti nell'ordine; `manca` c'è sempre e non si unisce mai. */
-  const unione = (uniti: Unito[], puntiTop5: number | null = 10): VistaShow => ({
-    ...inComune, fase: 'finale', piattiFinito: true,
-    finale: {
-      righe: [...uniti, ['manca', 1, 1] as Unito].map(([id, partenza, posto]) =>
-        ({ ...riga([id, posto]), partenza, puntiTop5, puntiGioco2: id === 'manca' ? null : 3, unito: id !== 'manca' })),
-      corrente: uniti.at(-1)?.[0] ?? null, mancanti: 1,
-    },
-  })
+  /** Punti Eurovision e dei piatti. Si uniscono dall'ultimo: Lia resta quarta, Ugo sale primo, Ada torna seconda, Pina scende terza. */
+  const DEI_DUE: Record<string, [number, number]> = { pina: [10, 0], ada: [8, 3], ugo: [5, 10], lia: [0, 0] }
+  /** La classifica con questi già uniti, nell'ordine; `piatti` cambia i punti dei piatti di qualcuno. */
+  const unione = (uniti: string[], { senzaTop5 = false, piatti = {} as Record<string, number> } = {}): VistaShow => {
+    const conPunti = Object.entries(DEI_DUE).map(([id, [eurovision, suoi]]) => {
+      const puntiTop5 = senzaTop5 ? null : eurovision
+      const puntiGioco2 = uniti.includes(id) ? piatti[id] ?? suoi : null
+      return { ...riga([id, 0]), puntiTop5, puntiGioco2, unito: puntiGioco2 !== null, punti: (puntiTop5 ?? 0) + (puntiGioco2 ?? 0) }
+    })
+    const righe = conPunti.map((r) => ({
+      ...r, partenza: 1 + conPunti.filter((a) => (a.puntiTop5 ?? 0) > (r.puntiTop5 ?? 0)).length,
+      posto: 1 + conPunti.filter((a) => a.punti > r.punti).length,
+    })).sort((a, b) => a.posto - b.posto)
+    return {
+      ...inComune, fase: 'finale', piattiFinito: true,
+      finale: { righe, corrente: uniti.at(-1) ?? null, mancanti: righe.length - uniti.length },
+    }
+  }
   const podio = vista('ada', PUNTI, [['ada', 1]])
   const eventi = suoniDelPasso
   const APERTURA = [{ suono: 'apertura', tra: 0 }]
@@ -177,34 +184,39 @@ describe('i piatti e l’unione', () => {
     expect(eventi(piatto(1, ['ada']), piatto(2, []))).toEqual([{ suono: 'sbagliato', tra: 0 }])
   })
 
-  it('chi si unisce sale, scende o resta, e se si è spostato arriva quando si muove la riga', () => {
-    const arrivo = { suono: 'arrivo', tra: SPOSTA / 1000 }
-    expect(eventi(unione([]), unione([['ada', 3, 1]]))).toEqual([{ suono: 'sale', tra: 0 }, arrivo])
-    expect(eventi(unione([['ada', 3, 1]]), unione([['ada', 3, 1], ['ugo', 1, 2]]))).toEqual([{ suono: 'scende', tra: 0 }, arrivo])
-    expect(eventi(unione([]), unione([['ada', 2, 2]]))).toEqual([{ suono: 'resta', tra: 0 }])
+  const arrivo = { suono: 'arrivo', tra: SPOSTA / 1000 }
+  it('chi si unisce sale, scende o resta rispetto alla partenza; l’arrivo si sente solo se la sua riga si muove adesso', () => {
+    expect(eventi(unione([]), unione(['lia']))).toEqual([{ suono: 'resta', tra: 0 }])
+    expect(eventi(unione(['lia']), unione(['lia', 'ugo']))).toEqual([{ suono: 'sale', tra: 0 }, arrivo])
+    // Ugo l'aveva già superata: torna al posto di partenza.
+    expect(eventi(unione(['lia', 'ugo']), unione(['lia', 'ugo', 'ada']))).toEqual([{ suono: 'resta', tra: 0 }, arrivo])
+    // Era già scesa quando si sono uniti gli altri due.
+    expect(eventi(unione(['lia', 'ugo', 'ada']), unione(['lia', 'ugo', 'ada', 'pina']))).toEqual([{ suono: 'scende', tra: 0 }])
+    const piatti = { pina: 2 }
+    expect(eventi(unione(['lia', 'ugo', 'ada']), unione(['lia', 'ugo', 'ada', 'pina'], { piatti }))).toEqual([{ suono: 'scende', tra: 0 }, arrivo])
   })
 
   it('con le animazioni ridotte la riga si sposta subito, e così suona', () => {
-    expect(eventi(unione([]), unione([['ada', 3, 1]]), true)).toEqual([{ suono: 'sale', tra: 0 }, { suono: 'arrivo', tra: 0 }])
+    expect(eventi(unione(['lia']), unione(['lia', 'ugo']), true)).toEqual([{ suono: 'sale', tra: 0 }, { suono: 'arrivo', tra: 0 }])
   })
 
   it('senza il gioco Eurovision lo spostamento non si vede e non si sente', () => {
-    expect(eventi(unione([], null), unione([['ada', 3, 1]], null))).toEqual([{ suono: 'resta', tra: 0 }])
+    expect(eventi(unione([], { senzaTop5: true }), unione(['ugo'], { senzaTop5: true }))).toEqual([{ suono: 'resta', tra: 0 }])
   })
 
   const finito = piatto(6, ['ada'], { piattiFinito: true })
   it.each<[string, VistaShow | null, VistaShow]>([
     ['la prima vista letta, un piatto', null, piatto(1)],
-    ['la prima vista letta, l’unione', null, unione([['ada', 3, 1]])],
+    ['la prima vista letta, l’unione', null, unione(['ugo'])],
     ['lo stesso piatto riletto', piatto(1), piatto(1)],
     ['lo stesso piatto svelato, riletto', piatto(1, ['ada']), piatto(1, ['ada'])],
-    ['lo stesso unito, riletto', unione([['ada', 3, 1]]), unione([['ada', 3, 1]])],
+    ['lo stesso unito, riletto', unione(['ugo']), unione(['ugo'])],
     ['«Indietro» sul piatto svelato', piatto(1, ['ada']), piatto(1)],
     ['«Indietro» sul piatto nuovo', piatto(2), piatto(1, ['ada'])],
     ['due «Indietro» sui piatti', piatto(2), piatto(1)],
     ['«Ricomincia» i piatti', piatto(3), piatto(0)],
-    ['«Indietro» su chi si è unito', unione([['ada', 3, 1], ['ugo', 1, 2]]), unione([['ada', 3, 1]])],
-    ['«Ricomincia» l’unione', unione([['ada', 3, 1]]), unione([])],
+    ['«Indietro» su chi si è unito', unione(['lia', 'ugo']), unione(['lia'])],
+    ['«Ricomincia» l’unione', unione(['ugo']), unione([])],
     ['«Indietro» dall’avvio dei piatti al podio', piatto(0), podio],
     ['i piatti spenti: torna il podio', piatto(2, ['ada']), podio],
     ['«Indietro» dall’avvio dell’unione al podio', unione([]), podio],
@@ -219,7 +231,7 @@ describe('i piatti e l’unione', () => {
   it('ogni passo è una scena nuova, una rilettura no', () => {
     const passi = [
       podio, piatto(0), piatto(1), piatto(1, []), piatto(2), piatto(2, ['ada']),
-      unione([]), unione([['ada', 3, 1]]), unione([['ada', 3, 1], ['ugo', 1, 2]]),
+      unione([]), unione(['lia']), unione(['lia', 'ugo']),
     ]
     expect(new Set(passi.map(scena)).size).toBe(passi.length)
     expect(scena({ ...piatto(1), versione: 9 })).toBe(scena(piatto(1)))

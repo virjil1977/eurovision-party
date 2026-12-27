@@ -119,11 +119,11 @@ export function UnioneInTv({ api, finale, conclusa }: { api: Api; finale: NonNul
 export function annullaPiatti({ piatti, finale }: VistaShow): string | null {
   if (finale) {
     const corrente = finale.righe.find((r) => r.id === finale.corrente)
-    return corrente ? `Indietro toglie dalla somma i punti dei piatti di ${corrente.nome}.` : 'Indietro annulla l’unione delle classifiche.'
+    return corrente ? `Indietro toglie dalla somma i punti dei piatti di ${corrente.nome}.` : "Indietro annulla l'unione delle classifiche."
   }
   if (!piatti) return null
   if (!piatti.numero) return "Indietro annulla l'avvio del gioco dei piatti. Le risposte restano chiuse: si riaprono in Piatti."
   return piatti.misterioso === null
     ? `Indietro toglie dalla TV il piatto «${piatti.nome}».`
-    : `Indietro copre di nuovo l’ingrediente di «${piatti.nome}».`
+    : `Indietro copre di nuovo l'ingrediente di «${piatti.nome}».`
 }

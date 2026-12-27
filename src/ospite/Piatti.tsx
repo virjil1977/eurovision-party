@@ -55,7 +55,8 @@ export function Piatti(schermata: Schermata) {
     return () => clearInterval(orologio)
   }, [nonPartito, rileggi])
 
-  if (!serata || (conRisposte && !salvate)) return <Attesa errore={errore ?? risposte.errore} riprova={() => void rileggi()} />
+  const nonLetto = errore ?? (conRisposte ? risposte.errore : null)
+  if (!serata || (conRisposte && !salvate)) return <Attesa errore={nonLetto} riprova={() => void rileggi()} />
   const { piatti, giuste } = serata.resto
   const mie = salvate ?? {}
   // Chi stava scegliendo va avvisato: la schermata gli è cambiata sotto gli occhi.
@@ -64,7 +65,7 @@ export function Piatti(schermata: Schermata) {
   return (
     <main className="colonna stretta">
       <h1>Indovina l'ingrediente</h1>
-      {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}
+      {nonLetto && <p className="errore" role="alert">{messaggio(nonLetto)}</p>}
       <AvvisoVoto voto={voto} archivio={serata.archivio} />
       {fase === 'spento' && <p>Questa volta il gioco dei piatti non c'è.</p>}
       {fase === 'da_casa' && (

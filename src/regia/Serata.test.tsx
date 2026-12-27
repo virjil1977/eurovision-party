@@ -314,6 +314,28 @@ describe('votazione', () => {
       expect(await api.showVista(ED)).toMatchObject({ fase: 'piatti', piattiFinito: true, top5Finito: false })
     })
 
+    it('se a metà si perde una risposta la pagina rilegge, e ritentando si finisce; i piatti giocati prima restano', async () => {
+      const api = await giocati(...PIATTI, ...TOP5, ['avvia_finale'], ['prossimo'])
+      await premiPronto(ANNULLA)
+      const vero = api.showAzione
+      let passi = 0
+      const spia = vi.spyOn(api, 'showAzione').mockImplementation(async (...a) => {
+        const vista = await vero(...a)
+        if (++passi === 4) throw new ErroreApi('rete')
+        return vista
+      })
+      premi('Sì, annulla e riapri')
+      // Tolta l'unione, la rilettura cambia la domanda.
+      await screen.findByText(/Manca il collegamento/)
+      await waitFor(() => expect(avvisi()[0]).not.toContain('piatti'))
+      expect(api.stato.edizioni[0]!.top5_aperta).toBe(false)
+      expect(api.stato.show[ED]!.passi.map((p) => p.azione)).toEqual(['avvia_piatti', 'piatto', 'svela', 'avvia_top5', 'scegli', 'mostra'])
+      await annulla()
+      expect(spia.mock.calls.map((c) => c[2])).toEqual(Array(7).fill('indietro'))
+      expect(api.stato.edizioni[0]!.top5_aperta).toBe(true)
+      expect(await api.showVista(ED)).toMatchObject({ fase: 'piatti', piattiFinito: true, top5Finito: false })
+    })
+
     it.each<[string, [AzioneShow][]]>([['finito', PIATTI], ['a metà', PIATTI.slice(0, 2)]])('giocato dopo, %s: torna all’inizio e la domanda lo dice', async (_caso, passi) => {
       const api = await giocati(...TOP5, ...passi)
       await premiPronto(ANNULLA)

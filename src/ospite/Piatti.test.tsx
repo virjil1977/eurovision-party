@@ -271,6 +271,17 @@ describe('senza rete', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Riprova' }))
     await screen.findByText('Hai risposto a 0 piatti su 5.')
   })
+
+  it('se non si riesce a rileggerle restano quelle di prima, e lo dice finché non si riesce', async () => {
+    const { api } = await apri(conRisposte({ p1: 'p1-Curry' }))
+    const spia = vi.spyOn(api, 'mieRisposte').mockRejectedValue(new ErroreApi('rete'))
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Manca il collegamento. Controlla la rete e riprova'))
+    expect(verde('Timballo')).toEqual(['Curry'])
+    spia.mockRestore()
+    await act(async () => api.avvisa())
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
 })
 
 describe('cambiando sezione o persona', () => {
@@ -389,12 +400,14 @@ describe('la regia cambia i piatti, e la diretta non lo dice', () => {
   it.each([
     ['le risposte si sono chiuse', (api: ApiFinta) => void (api.stato.edizioni[0]!.piatti_aperta = false), 'Ora non si può rispondere.'],
     ['non risulta più alla festa', (api: ApiFinta) => void (api.stato.partecipazioni[0]!.presente = false), 'Solo per chi è alla festa'],
+    ['risulta già chiusa la sua votazione', (api: ApiFinta) => void (api.stato.partecipazioni[0]!.piatti_chiuso = true), 'Hai risposto a 0 piatti su 5.'],
   ])('se intanto %s, la scelta rifiutata non si ritenta e la pagina lo dice', async (_caso, cambia, detto) => {
     const { api } = await apri()
     cambia(api)
     tocca('Timballo', 'Menta')
     await screen.findByText(detto)
     expect(api.votaPiatto).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.queryByText('Salvo…')).toBeNull())
     expect(screen.queryByText('Non salvata')).toBeNull()
   })
 

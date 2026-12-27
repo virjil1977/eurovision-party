@@ -2,18 +2,16 @@ import { useEffect, useState } from 'react'
 import type { Api, RigaUnione, VistaShow } from '../api/tipi'
 import { Ritratto } from '../ui/Ritratto'
 import { Anello } from './Anello'
+import { primaDi, SPOSTA } from './audio/passi'
 import { animazioniRidotte } from './audio/useAudio'
 import { Classifica, IN_COLONNA } from './Classifica'
 import { spostamento } from './commento'
 import { larghezza } from './larghezza'
 
-/** Quanto si legge la somma prima che la riga si muova. */
-export const SPOSTA = 2_000
-
 /** L'unione dei due giochi: dai punti Eurovision dei presenti, a uno a uno si aggiungono quelli dei piatti. */
 export function Unione({ api, finale }: { api: Api; finale: NonNullable<VistaShow['finale']> }) {
   const arrivo = useArrivo(finale)
-  const righe = arrivo ? primaDi(finale.righe, arrivo) : finale.righe
+  const righe = arrivo ? primaDi(finale.righe, arrivo.chi, arrivo.ordine) : finale.righe
   const corrente = finale.righe.find((r) => r.id === finale.corrente && r.unito)
   return (
     <div className={righe.length > IN_COLONNA ? 'scena larga' : 'scena'}>
@@ -82,6 +80,9 @@ function useArrivo({ righe, corrente }: NonNullable<VistaShow['finale']>): Arriv
   if (uniti !== visto.uniti) {
     arrivo = uniti > visto.uniti && corrente && !animazioniRidotte() ? { chi: corrente, ordine: visto.ordine } : null
     setVisto({ ...adesso, arrivo })
+  } else if (adesso.ordine.join() !== visto.ordine.join()) {
+    // È entrato o uscito qualcuno: conta dal prossimo arrivo, quello in corso non si tocca.
+    setVisto({ ...visto, ordine: adesso.ordine })
   }
   useEffect(() => {
     if (!arrivo) return
@@ -89,12 +90,4 @@ function useArrivo({ righe, corrente }: NonNullable<VistaShow['finale']>): Arriv
     return () => clearTimeout(orologio)
   }, [arrivo])
   return arrivo
-}
-
-/** La classifica di un attimo prima: chi arriva ha ancora i soli punti Eurovision, e i pari merito restano nel loro ordine. */
-function primaDi(righe: RigaUnione[], { chi, ordine }: Arrivo): RigaUnione[] {
-  const prima = righe.map((r) => (r.id === chi ? { ...r, unito: false, puntiGioco2: null, punti: r.puntiTop5 ?? 0 } : r))
-  return prima
-    .map((r) => ({ ...r, posto: 1 + prima.filter((altri) => altri.punti > r.punti).length }))
-    .sort((a, b) => a.posto - b.posto || ordine.indexOf(a.id) - ordine.indexOf(b.id))
 }

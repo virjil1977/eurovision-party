@@ -4,7 +4,7 @@ import type { StatoFinto } from '../api/finta'
 import type { PiattoFinto } from '../api/fintaPiatti'
 import type { AzioneShow, Edizione } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
-import { apri, avvisi, bottone, ED, parte, persona, premi, rispostaPersa, titolo } from './banco'
+import { apri, avvisi, bottone, ED, parte, persona, premi, rispostaPersa, titolo, vai } from './banco'
 
 afterEach(() => {
   cleanup()
@@ -207,10 +207,10 @@ describe('durante il gioco e l’unione', () => {
     await fai(api, ...TOP5, ...PIATTI, ['avvia_finale'], ['prossimo'])
     for (const frase of [
       'Indietro toglie dalla somma i punti dei piatti di Lia.',
-      'Indietro annulla l’unione delle classifiche.',
-      'Indietro copre di nuovo l’ingrediente di «Torta».',
+      "Indietro annulla l'unione delle classifiche.",
+      "Indietro copre di nuovo l'ingrediente di «Torta».",
       'Indietro toglie dalla TV il piatto «Torta».',
-      'Indietro copre di nuovo l’ingrediente di «Lasagne».',
+      "Indietro copre di nuovo l'ingrediente di «Lasagne».",
       'Indietro toglie dalla TV il piatto «Lasagne».',
       ANNULLA_AVVIO,
       'Indietro toglie dalla TV i punti di Pina.',
@@ -374,6 +374,34 @@ describe('in automatico', () => {
     expect(passi()).toEqual(['mostra', 'avvia_finale'])
   })
 
+  it('un tocco a mano non fa un passo doppio, e l’attesa riparte da lì', async () => {
+    const { passi } = await pronto(['avvia_piatti'], ['piatto'])
+    premi('Continua in automatico')
+    await passano(6)
+    await tocca("Svela l'ingrediente")
+    await waitFor(() => expect(passi()).toEqual(['svela']))
+    // Lo svelo da solo sarebbe arrivato a 10 secondi dal piatto; il prossimo piatto è a 7 dal tocco.
+    await passano(6)
+    expect(passi()).toEqual(['svela'])
+    await passano(1.5)
+    expect(passi()).toEqual(['svela', 'piatto'])
+    bottone('Metti in pausa')
+  })
+
+  it('cambiando sezione si spegne, e al ritorno resta spento', async () => {
+    const { passi } = await pronto(['avvia_piatti'])
+    premi('Vai in automatico')
+    await passano(2)
+    vai('serata')
+    await titolo('Votazione')
+    await passano(20)
+    vai('show')
+    await titolo('Show')
+    await screen.findByRole('button', { name: 'Vai in automatico' })
+    await passano(20)
+    expect(passi()).toEqual([])
+  })
+
   it('«Indietro» lo mette in pausa', async () => {
     const { passi } = await pronto(['avvia_piatti'], ['piatto'])
     premi('Continua in automatico')
@@ -382,6 +410,21 @@ describe('in automatico', () => {
     expect(passi()).toEqual(['indietro'])
     bottone('Vai in automatico')
   })
+})
+
+it('con il gioco spento, a show finito, non legge altro che la vista; riacceso, legge ciò che serve per avviarlo', async () => {
+  const { api } = await apriShow({}, { piatti_esclusa: true, piatti_aperta: false })
+  await fai(api, ...TOP5.slice(0, -1))
+  const letture = (['statoSerata', 'segreti'] as const).map((metodo) => vi.spyOn(api, metodo).mockRejectedValue(new ErroreApi('rete')))
+  await fai(api, ...TOP5.slice(-1))
+  await siVede('Salva nello storico', 'Indietro')
+  expect(avvisi()).toEqual([])
+  for (const lettura of letture) {
+    expect(lettura).not.toHaveBeenCalled()
+    lettura.mockRestore()
+  }
+  await act(async () => api.escludiGioco(ED, 'piatti', false))
+  await siVede('Avvia il gioco dei piatti', 'Indietro')
 })
 
 it('con il gioco spento non c’è traccia dei piatti, nemmeno se ci sono piatti e risposte', async () => {

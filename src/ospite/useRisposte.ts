@@ -16,7 +16,7 @@ interface StatoRisposte {
 }
 
 // Ripetere la stessa scelta non servirebbe.
-const RIFIUTI = new Set(['solo_alla_festa', 'votazione_chiusa', 'non_autorizzato'])
+const RIFIUTI = new Set(['solo_alla_festa', 'votazione_chiusa', 'voto_gia_chiuso', 'non_autorizzato'])
 const IGNOTE: StatoRisposte = { salvate: null, volute: {}, nonSalvate: [], errore: null, rifiuti: 0 }
 
 type ArchivioRisposte = ReturnType<typeof creaArchivio>

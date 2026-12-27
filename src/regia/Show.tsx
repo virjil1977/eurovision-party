@@ -21,15 +21,17 @@ interface Dati {
   prima: { ospiti: StatoOspite[]; conRisultato: boolean } | null
 }
 
-async function leggi(api: Api, edizione: string): Promise<Dati> {
+const leggi = (conPiatti: boolean) => async (api: Api, edizione: string): Promise<Dati> => {
   const vista = await api.showVista(edizione)
   const { fase, azioni, top5Finito, piattiFinito } = vista
-  // Fra un gioco e l'altro; a serata conclusa non si torna nemmeno indietro.
-  const fraIDue = fase !== 'finale' && !inCorso(vista) && azioni.includes('indietro') && !(top5Finito && piattiFinito)
+  // Fra un gioco e l'altro; a serata conclusa non si torna nemmeno indietro. Con un gioco solo non c'è altro da avviare.
+  const fraIDue = conPiatti && fase !== 'finale' && !inCorso(vista) && azioni.includes('indietro') && !(top5Finito && piattiFinito)
   if (fase !== 'fermo' && !fraIDue) return { vista, prima: null }
   const [ospiti, { risultato }] = await Promise.all([api.statoSerata(edizione), api.segreti(edizione)])
   return { vista, prima: { ospiti, conRisultato: risultato !== null } }
 }
+const leggiUnGioco = leggi(false)
+const leggiDueGiochi = leggi(true)
 
 // La diretta non segue i voti: prima di partire i conteggi si rileggono a intervalli.
 const OGNI = 10_000
@@ -39,7 +41,7 @@ const ASSESTA = 400
 /** Il telecomando: i comandi sono solo quelli che il database permette ora, e la TV segue. */
 export function Show(schermata: Schermata) {
   const { api, edizione } = schermata
-  const { dati, errore, rileggi } = useDati(schermata, leggi, OGNI)
+  const { dati, errore, rileggi } = useDati(schermata, edizione.piatti_esclusa ? leggiUnGioco : leggiDueGiochi, OGNI)
   const { segna } = useContesto()
   const azione = useAzione(rileggi)
   /** Da che punto è partito l'ultimo passo: se intanto lo show è avanzato, un errore di rete non conta più. */

@@ -1,10 +1,10 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiFinta, edizioneFinta } from '../api/finta'
 import type { RigaUnione, VistaShow } from '../api/tipi'
+import { SPOSTA } from './audio/passi'
 import { SOLO_PODIO } from './Podio'
 import { Scena, ULTIMA_UNIONE } from './Scena'
-import { SPOSTA } from './Unione'
 
 /** Punti Eurovision e dei piatti: alla fine Lia 27, Ada 24, Gigi 21, Ugo 2. */
 const PUNTI: Record<string, [number, number]> = { Ada: [21, 3], Gigi: [20, 1], Lia: [12, 15], Ugo: [0, 2] }
@@ -111,15 +111,36 @@ it('«Indietro» mentre qualcuno arriva non fa ripetere l’arrivo di chi era gi
   expect(righe()[0]).toBe('1Lia27 punti▲2Sale di 2 posti')
 })
 
-it('chi è a pari punti non si scambia di posto mentre si legge la somma', () => {
+describe('chi è a pari punti non si scambia di posto mentre si legge la somma', () => {
   const riga = (id: string, nome: string, posto: number, unito = false): RigaUnione =>
     ({ id, nome, foto: null, presente: true, posto, partenza: 1, puntiTop5: 5, puntiGioco2: unito ? 1 : null, punti: unito ? 6 : 5, unito })
   const con = (righe: RigaUnione[], corrente: string | null): VistaShow =>
     ({ ...vista([]), finale: { righe, corrente, mancanti: righe.filter((r) => !r.unito).length } })
   // Il database può ordinare i nomi in un altro modo: qui «Zoe» viene prima di «ada».
-  const { passa } = apri(con([riga('z', 'Zoe', 1), riga('a', 'ada', 1), riga('b', 'bea', 1)], null))
-  passa(con([riga('a', 'ada', 1, true), riga('z', 'Zoe', 2), riga('b', 'bea', 2)], 'a'))
-  expect(righe()).toEqual(['1Zoe5 punti', '1ada5 punti', '1bea5 punti'])
+  const inizio = con([riga('z', 'Zoe', 1), riga('a', 'ada', 1), riga('b', 'bea', 1)], null)
+
+  it('nell’ordine che dà il database', () => {
+    const { passa } = apri(inizio)
+    passa(con([riga('a', 'ada', 1, true), riga('z', 'Zoe', 2), riga('b', 'bea', 2)], 'a'))
+    expect(righe()).toEqual(['1Zoe5 punti', '1ada5 punti', '1bea5 punti'])
+  })
+
+  it('nemmeno con chi è entrato dopo che lo schermo era aperto', () => {
+    const { passa } = apri(inizio)
+    passa(con([riga('z', 'Zoe', 1), riga('a', 'ada', 1), riga('c', 'aldo', 1), riga('b', 'bea', 1)], null))
+    passa(con([riga('a', 'ada', 1, true), riga('z', 'Zoe', 2), riga('c', 'aldo', 2), riga('b', 'bea', 2)], 'a'))
+    expect(righe()).toEqual(['1Zoe5 punti', '1ada5 punti', '1aldo5 punti', '1bea5 punti'])
+  })
+
+  it('e se l’elenco cambia mentre qualcuno arriva, il suo arrivo continua', async () => {
+    const { passa } = apri(inizio)
+    passa(con([riga('a', 'ada', 1, true), riga('z', 'Zoe', 2), riga('b', 'bea', 2)], 'a'))
+    await passano(SPOSTA - 500)
+    passa(con([riga('a', 'ada', 1, true), riga('z', 'Zoe', 2)], 'a'))
+    expect(righe()).toEqual(['1Zoe5 punti', '1ada5 punti'])
+    await passano(500)
+    expect(righe()).toEqual(['1ada6 punti=Resta al 1° posto', '2Zoe5 punti'])
+  })
 })
 
 it('la zona letta ad alta voce c’è da subito e cambia solo il contenuto', () => {

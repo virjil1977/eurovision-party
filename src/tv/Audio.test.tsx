@@ -702,6 +702,23 @@ describe('con il gioco dei piatti', () => {
     expect(nomi()).toEqual([])
   })
 
+  it('spento a metà e riacceso dal podio Eurovision: si torna al piatto in silenzio, con la musica dello show', async () => {
+    const pagina = await conPiatti()
+    const tv = await accendi()
+    await eurovision(pagina)
+    await fai(pagina, 'avvia_piatti', 'piatto', 'svela', 'piatto')
+    await act(() => pagina.api.escludiGioco(ED, 'piatti', true))
+    await passano(12)
+    expect(document.querySelector('.podio')).not.toBeNull()
+    expect(laFesta(tv)).toEqual([true])
+    daCapo()
+    await act(() => pagina.api.escludiGioco(ED, 'piatti', false))
+    await passano(12)
+    screen.getByRole('heading', { name: 'Piatto 2' })
+    expect(laFesta(tv)).toEqual([false])
+    expect(nomi()).toEqual([])
+  })
+
   it('l’unione: chi si sposta, poi il rullo e il podio della serata, senza il vincitore dell’Eurovision', async () => {
     const pagina = await conPiatti()
     const tv = await accendi()
@@ -717,7 +734,8 @@ describe('con il gioco dei piatti', () => {
     await passano(5)
     daCapo()
     await pagina.passo('prossimo')
-    expect(suonati).toEqual([['scende', 0], ['arrivo', 2]])
+    // La sua riga è già seconda da quando Lia l'ha superata: adesso non si muove.
+    expect(suonati).toEqual([['scende', 0]])
     expect(laFesta(tv)).toEqual([false])
     daCapo()
     await passano(4.7)
@@ -750,7 +768,7 @@ describe('con il gioco dei piatti', () => {
     expect(laFesta(tv)).toEqual([false])
     await pagina.passo('prossimo')
     await passano(8.1)
-    expect(nomi()).toEqual(['scende', 'arrivo', 'rullo', 'podio'])
+    expect(nomi()).toEqual(['scende', 'rullo', 'podio'])
   })
 
   it('l’arrivo che deve ancora suonare si ferma con il passo dopo e con «Indietro»', async () => {
