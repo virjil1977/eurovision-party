@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
 import { regiaFinta } from '../api/fintaRegia'
-import type { Edizione, Foto, InClassifica, VistaShow } from '../api/tipi'
+import type { Edizione, Foto, InClassifica, RigaGenerale, VistaShow } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
 import { FINALI } from '../lib/finali'
 import { CANZONI, ED, parte, persona } from '../regia/banco'
@@ -662,5 +662,67 @@ describe('rete', () => {
       for (let i = 0; i < 20; i++) api.avvisa()
     })
     expect(spia).toHaveBeenCalledOnce()
+  })
+})
+
+describe('la classifica complessiva accanto al podio', () => {
+  const generale = (persona: string, punteggio: number, posto: number): RigaGenerale =>
+    ({ persona, nome: persona, cognome: 'Finta', nickname: null, punteggio, variazione: 0, posto, anni: [] })
+  const passati = [generale('gino', 80, 1), generale('zoe', 60, 2), generale('pina', 40, 3)]
+  const elenco = () => screen.queryByRole('region', { name: 'Classifica complessiva' })
+  /** Le righe come si vedono: il posto è dato dal CSS. */
+  const inOrdine = () => within(elenco()!).getAllByRole('listitem')
+    .sort((a, b) => Number(a.style.getPropertyValue('--n')) - Number(b.style.getPropertyValue('--n')))
+    .map((r) => `${r.querySelector('.posizione')!.textContent} ${r.querySelector('.nome')!.textContent}`)
+  const punti = (nome: string) => within(elenco()!).getByText(new RegExp(nome)).closest('li')!.querySelector('.punteggi')!.textContent
+  async function allaFine(stato: Partial<StatoFinto>, edizione: Partial<Edizione> = {}) {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const aperta = apri(stato, edizione)
+    await screen.findByText('CASA2345')
+    await passo(aperta.api, 'avvia_top5')
+    for (const chi of ['gino', 'lia', 'pina']) await svela(aperta.api, chi)
+    await finisceIlPodio()
+    return aperta
+  }
+  const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
+
+  it('prima com’era, poi ognuno va al suo posto nuovo; chi non è in gara resta fermo', async () => {
+    await allaFine({ generale: passati })
+    expect(elenco()).toBeNull()
+    await passano(14)
+    expect(inOrdine()).toEqual(['1 gino Finta', '2 zoe Finta', '3 pina Finta', '– Lia Finta'].map((r) => r.replace('gino', 'Gino').replace('pina', 'Pina')))
+    await passano(8)
+    // Pina vince: 40 → 64. Gino e Lia ultimi a pari merito, voto 25: 80 → 58, 50 → 40.
+    expect(inOrdine()).toEqual(['1 Pina Finta', '2 zoe Finta', '3 Gino Finta', '4 Lia Finta'])
+    expect(punti('Pina')).toContain('64, in crescita di 24')
+    expect(punti('Pina')).toContain('prima 40')
+    expect(punti('Gino')).toContain('58, in calo di 22')
+    expect(punti('Lia')).toBe('4040')
+    expect(punti('zoe')).toBe('6060')
+    expect(testo()).not.toContain('questi punteggi non si salvano')
+  })
+
+  it('il primo anno ci sono solo i punteggi nuovi, e in una prova si dice che non restano', async () => {
+    await allaFine({ generale: [] }, { prova: true })
+    await passano(14)
+    await passano(8)
+    expect(inOrdine()).toEqual(['1 Pina Finta', '2 Gino Finta', '2 Lia Finta'])
+    expect(document.querySelector('.punteggi .prima')).toBeNull()
+    expect(punti('Pina')).toBe('7070')
+    screen.getByText('È una prova: questi punteggi non si salvano.')
+  })
+
+  it('aperta a show finito è già in ordine; se la lettura non riesce resta il podio e si riprova', async () => {
+    const { api, monta, unmount } = await allaFine({ generale: passati })
+    unmount()
+    const vera = api.classificaGenerale
+    api.classificaGenerale = () => Promise.reject(new ErroreApi('rete'))
+    monta()
+    await screen.findByRole('region', { name: 'Podio' })
+    await passano(1)
+    expect(elenco()).toBeNull()
+    api.classificaGenerale = vera
+    await passano(4)
+    expect(inOrdine()[0]).toBe('1 Pina Finta')
   })
 })

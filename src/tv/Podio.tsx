@@ -1,21 +1,41 @@
-import type { CSSProperties } from 'react'
-import type { Api, InClassifica } from '../api/tipi'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import type { Api, Edizione, InClassifica } from '../api/tipi'
 import { nomeBreve, nomeMostrato } from '../lib/nomi'
+import { conLaSerata, type Cambio } from '../lib/punteggio'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
+import { useLettura } from '../ui/useLettura'
 import { Anello } from './Anello'
+import type { Evento } from './audio/passi'
 import { Classifica } from './Classifica'
 import { vittoria } from './commento'
+import { Complessiva } from './Complessiva'
 import { larghezza } from './larghezza'
 
 /** Da sinistra a destra, come su un podio vero. */
 const GRADINI = [2, 1, 3]
+/** Quanto resta il solo podio prima della classifica complessiva: i gradini e gli applausi. */
+export const SOLO_PODIO = 14_000
+const RIPROVA = 3000
 
-/** Il podio Eurovision: i primi tre posti, con tutti i pari merito, e accanto la classifica degli altri. */
-export function Podio({ api, classifica }: { api: Api; classifica: InClassifica[] }) {
+interface Proprieta {
+  api: Api
+  edizione: Edizione
+  classifica: InClassifica[]
+  /** Falso se lo schermo si è aperto a gioco finito: allora tutto è già al suo posto. */
+  dalVivo: boolean
+  suona?: (eventi: Evento[]) => void
+}
+
+/**
+ * Il podio Eurovision: i primi tre posti, con tutti i pari merito, e accanto la classifica degli altri. Dopo gli applausi
+ * arriva la classifica complessiva, che in TV prende il posto di quella degli altri.
+ */
+export function Podio({ api, edizione, classifica, dalVivo, suona }: Proprieta) {
   const altri = classifica.filter((r) => r.posto > 3)
+  const complessiva = useComplessiva(api, edizione.anno, classifica, dalVivo)
   return (
-    <div className={altri.length ? 'scena finale' : 'scena finale sola'}>
+    <div className={altri.length || complessiva ? 'scena finale' : 'scena finale sola'}>
       <h1 style={larghezza(vittoria(classifica))}>{vittoria(classifica)}</h1>
       <section className="podio" aria-label="Podio">
         <Raggiera />
@@ -44,8 +64,25 @@ export function Podio({ api, classifica }: { api: Api; classifica: InClassifica[
           ))}
       </section>
       {altri.length > 0 && <Classifica api={api} righe={altri} nelPodio />}
+      {complessiva && <Complessiva api={api} righe={complessiva} prova={edizione.prova} dalVivo={dalVivo} suona={suona} />}
     </div>
   )
+}
+
+/** null finché non è il suo momento. Se la lettura non riesce si riprova: intanto resta il podio. */
+function useComplessiva(api: Api, anno: number, classifica: InClassifica[], dalVivo: boolean): Cambio[] | null {
+  const { dati, errore, rileggi } = useLettura(useCallback(() => api.classificaGenerale(), [api]))
+  const [momento, setMomento] = useState(!dalVivo)
+  useEffect(() => {
+    const orologio = setTimeout(() => setMomento(true), SOLO_PODIO)
+    return () => clearTimeout(orologio)
+  }, [])
+  useEffect(() => {
+    if (!errore) return
+    const orologio = setInterval(() => void rileggi(), RIPROVA)
+    return () => clearInterval(orologio)
+  }, [errore, rileggi])
+  return useMemo(() => (momento && dati ? conLaSerata(dati, classifica, anno) : null), [momento, dati, classifica, anno])
 }
 
 const gruppo = (quanti: number) => (quanti === 1 ? 'uno' : quanti <= 3 ? 'pochi' : 'tanti')

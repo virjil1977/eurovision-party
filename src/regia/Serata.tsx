@@ -31,7 +31,7 @@ export function Serata(schermata: Schermata) {
       <div className="schede">
         {/* Aperta e chiusa hanno domande opposte: se cambia, si riparte da capo. */}
         <Votazione
-          key={String(edizione.top5_aperta)} {...schermata} ospiti={ospiti} canzoni={canzoni} rileggi={rileggi}
+          key={String(edizione.top5_aperta)} {...schermata} ospiti={ospiti} canzoni={canzoni} showIniziato={showIniziato} rileggi={rileggi}
         />
         <section className="scheda" aria-label="Ospiti">
           <h2>Ospiti</h2>
@@ -56,9 +56,17 @@ function conteggio(ospiti: StatoOspite[]): string {
   return `${ospiti.length === 1 ? '1 ospite' : `${ospiti.length} ospiti`}, ${completi || 'nessuno'} con il voto completo.`
 }
 
-type ProprietaVotazione = Schermata & { ospiti: StatoOspite[]; canzoni: number; rileggi: () => Promise<void> }
+type ProprietaVotazione = Schermata & { ospiti: StatoOspite[]; canzoni: number; showIniziato: boolean; rileggi: () => Promise<void> }
 
-function Votazione({ api, edizione, ospiti, canzoni, rileggi }: ProprietaVotazione) {
+/** Un passo indietro alla volta fino a prima della top 5: a show avviato il database non riapre la votazione. */
+async function annullaLoShow(api: Api, edizione: string) {
+  let vista = await api.showVista(edizione)
+  while (vista.fase !== 'fermo' && vista.azioni.includes('indietro')) {
+    vista = await api.showAzione(edizione, vista.versione, 'indietro')
+  }
+}
+
+function Votazione({ api, edizione, ospiti, canzoni, showIniziato, rileggi }: ProprietaVotazione) {
   const { id, stato, top5_aperta: aperta } = edizione
   const { segna } = useContesto()
   const imposta = (apre: boolean) => ({
@@ -84,6 +92,19 @@ function Votazione({ api, edizione, ospiti, canzoni, rileggi }: ProprietaVotazio
             testo="Chiudi la votazione" si="Sì, chiudi" aspetto="bottone largo"
             chiede={`Vuoi chiudere la votazione per tutti? ${chiRestaFuori(ospiti)}`}
             {...imposta(false)}
+          />
+        </>
+      ) : showIniziato ? (
+        <>
+          <p>È chiusa, perché lo show è iniziato.</p>
+          <Conferma
+            key="show" testo="Annulla lo show e riapri la votazione" si="Sì, annulla e riapri" aspetto="bottone contorno largo"
+            chiede="Vuoi annullare lo show e riaprire la votazione? I punti mostrati in TV spariscono e lo show riparte dall'inizio. I voti restano: per farne cambiare uno già chiuso, premi poi «Gestisci» accanto all'ospite."
+            {...imposta(true)}
+            azione={async () => {
+              await annullaLoShow(api, id)
+              await api.impostaVotazione(id, 'top5', true)
+            }}
           />
         </>
       ) : (

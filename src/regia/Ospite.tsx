@@ -87,7 +87,7 @@ function Gestione(proprieta: Proprieta) {
 
 /** Per chi ha chiuso il voto per errore. */
 function Riapri({ api, edizione, ospite, showIniziato, rileggi, fatto }: Proprieta & { fatto: () => void }) {
-  if (showIniziato) return <p className="nota">Lo show è iniziato: il voto non si può più riaprire.</p>
+  if (showIniziato) return <p className="nota">Lo show è iniziato: per riaprire il suo voto premi prima «Annulla lo show e riapri la votazione».</p>
   if (!edizione.top5_aperta) return <p className="nota">Per riaprire il suo voto, prima riapri la votazione per tutti.</p>
   return (
     <Conferma

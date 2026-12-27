@@ -3,7 +3,7 @@ import type { MiaEdizione, VistaShow } from '../../api/tipi'
 import { ULTIMI_PUNTI } from '../Scena'
 import { Impianto } from './impianto'
 import type { Base } from './musica'
-import { scena, suoniDelPasso } from './passi'
+import { scena, suoniDelPasso, type Evento } from './passi'
 import { DURATA, RULLO, VINCITORE } from './suoni'
 
 /** Ciò che la TV sta mostrando: vedi useSpettacolo. */
@@ -88,11 +88,14 @@ export function useAudio(inScena: InScena | null) {
     }
   }, [])
 
+  /** Per i suoni che seguono la scena e non un passo dello show. */
+  const suona = useCallback((eventi: Evento[]) => altoparlanti.current?.suona(eventi), [])
+
   const serve = !edizione || (edizione.stato !== 'conclusa' && (effetti || musica))
-  return { daAttivare: 'AudioContext' in window && !acceso && serve, attiva, festa: acceso && musica && base === 'festa' }
+  return { daAttivare: 'AudioContext' in window && !acceso && serve, attiva, suona, festa: acceso && musica && base === 'festa' }
 }
 
-const animazioniRidotte = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+export const animazioniRidotte = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /**
  * A serata aperta quella leggera, durante lo show quella tesa, che tace dal rullo; dopo gli applausi del podio quella

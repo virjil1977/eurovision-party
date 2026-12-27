@@ -276,6 +276,112 @@
   font-weight: 800;
 }
 
+/* La classifica complessiva, accanto al podio dopo gli applausi: vedi Complessiva.tsx. */
+
+.complessiva {
+  display: grid;
+  gap: 12px;
+  animation: compare 0.8s ease-out;
+}
+
+.complessiva h2 {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.complessiva p {
+  color: var(--chiaro);
+}
+
+.complessiva .classifica {
+  position: relative;
+}
+
+.complessiva .classifica li {
+  transition-duration: 1.4s;
+}
+
+/* Chi sorpassa passa davanti. */
+.complessiva .sale {
+  z-index: 1;
+}
+
+.complessiva .fermo {
+  opacity: 0.6;
+}
+
+.punteggi {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  font-variant-numeric: tabular-nums;
+}
+
+.punteggi .prima {
+  color: var(--chiaro);
+}
+
+.punteggi strong {
+  white-space: nowrap;
+}
+
+/* Largo quanto il più lungo, così i numeri restano in colonna. */
+.con-passato .punteggi strong {
+  min-width: 4.1em;
+}
+
+.punteggi .variazione {
+  font-size: 0.8em;
+}
+
+.punteggi .nuovo {
+  animation: scatto 0.5s var(--quando) cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+/* Dove c'è poco posto il punteggio nuovo compare al posto di quello di prima. */
+.doppia .punteggi {
+  display: grid;
+}
+
+.doppia .punteggi > * {
+  grid-area: 1 / 1;
+}
+
+.doppia .prima {
+  opacity: 0;
+}
+
+.doppia .viva {
+  animation: svanisce 0.2s var(--quando) backwards;
+}
+
+@media (max-width: 599px) {
+  .punteggi {
+    display: grid;
+  }
+
+  .punteggi > * {
+    grid-area: 1 / 1;
+  }
+
+  .punteggi .prima {
+    opacity: 0;
+  }
+
+  .punteggi .viva {
+    animation: svanisce 0.2s var(--quando) backwards;
+  }
+}
+
+@keyframes svanisce {
+  from {
+    opacity: 1;
+  }
+}
+
 /* Podio */
 
 .podio {
@@ -1036,6 +1142,52 @@
     --una: 20;
     --due: 26;
     --largo: 10;
+  }
+
+  /* La classifica complessiva prende il posto di quella degli altri. */
+  .tv .finale:has(> .complessiva) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+
+  .tv .finale:has(> .complessiva) > .classifica {
+    display: none;
+  }
+
+  .tv .finale.scena > .complessiva {
+    --alta: calc(38.5 * var(--u));
+    grid-column: 2;
+    grid-row: 2;
+    align-content: end;
+    gap: calc(0.8 * var(--u));
+  }
+
+  .tv .complessiva h2 {
+    font-size: calc(2.6 * var(--u));
+  }
+
+  .tv .complessiva p {
+    font-size: calc(1.5 * var(--u));
+    line-height: 1;
+  }
+
+  .tv .complessiva .classifica {
+    height: calc(min(var(--righe), var(--per-colonna)) * var(--passo));
+  }
+
+  .tv .finale:has(> .complessiva .doppia) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+
+  .tv .finale .complessiva .classifica .nome {
+    --una: 34;
+    --due: 50;
+    --largo: 22;
+  }
+
+  .tv .finale .complessiva .doppia .nome {
+    --una: 19;
+    --due: 26;
+    --largo: 9;
   }
 
   .tv .finale .raggiera {

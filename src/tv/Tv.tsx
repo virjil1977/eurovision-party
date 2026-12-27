@@ -38,7 +38,7 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
     const { edizione, vista, altro } = spettacolo
     scena = vista.fase === 'fermo'
       ? <Vigilia key={edizione.id} api={api} edizione={edizione} dati={altro} conto={conto} />
-      : <Scena key={edizione.id} api={api} vista={vista} />
+      : <Scena key={edizione.id} api={api} edizione={edizione} vista={vista} suona={audio.suona} />
   }
   return (
     <div className={useMouseFermo() ? 'tv ferma' : 'tv'}>

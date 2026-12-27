@@ -1,4 +1,5 @@
 import type { VistaShow } from '../../api/tipi'
+import { comEra, type Cambio } from '../../lib/punteggio'
 import { fraseDelPaese } from './paesi'
 import type { Suono } from './suoni'
 
@@ -30,6 +31,35 @@ export const TEMPI = {
 }
 /** Con le animazioni ridotte compare tutto insieme: i cinque tocchi si sgranano appena, per distinguerli, e si legge solo il totale. */
 const RIDOTTI: typeof TEMPI = { ...TEMPI, primoPunto: 0, fraIPunti: 0.06, totale: 0.4, riga: 0 }
+
+/** I tempi della classifica complessiva accanto al podio: li usa anche la scena (Complessiva.tsx). */
+export interface TempiComplessiva {
+  /** Quando compare il nuovo punteggio di ognuno, dall'ultimo al primo. Chi non è in gara non c'è. */
+  punteggi: Map<string, number>
+  /** Quando le righe vanno al posto nuovo. */
+  scambio: number
+}
+
+export function tempiComplessiva(righe: Cambio[]): TempiComplessiva {
+  const inGara = comEra(righe).filter((r) => r.presente !== null).reverse()
+  // Pochi: il tempo di guardarli uno per uno. Tanti: in tutto pochi secondi.
+  const passo = Math.min(0.8, 8 / inGara.length)
+  return {
+    punteggi: new Map(inGara.map((r, i) => [r.id, 2.5 + i * passo])),
+    scambio: 2.5 + inGara.length * passo + 0.8,
+  }
+}
+
+/** Un tocco che sale o scende per ogni punteggio, poi le righe che si spostano e chi è in testa. */
+export function suoniComplessiva(righe: Cambio[], ridotte = false): Evento[] {
+  const { punteggi, scambio } = tempiComplessiva(righe)
+  const tocchi = righe.flatMap(({ id, prima, dopo }): Evento[] => {
+    const tra = punteggi.get(id)
+    if (tra === undefined || ridotte) return []
+    return [{ suono: prima !== null && dopo < prima ? 'scende' : prima === dopo ? 'resta' : 'sale', tra }]
+  })
+  return [...tocchi, { suono: 'arrivo', tra: scambio }, { suono: 'primo', tra: scambio + 1 }]
+}
 
 /** Se cambia, la scena di prima non c'è più: i suoi effetti si fermano. */
 export function scena({ fase, top5 }: VistaShow): string {

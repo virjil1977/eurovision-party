@@ -94,6 +94,16 @@ export const SUONI = {
     soffio(b, colpo, 'lowpass', 1400, { vol: 0.16, attacco: 0.002, cala: 0.03, eco: 0.4 })
     accordo(b, colpo, [53, 60, 65], 1300, { vol: 0.06, attacco: 0.02, tiene: 0.1, cala: 0.25, eco: 0.5 })
   },
+  /** Un punteggio personale che cresce, uno che cala e uno che resta com'era. */
+  sale(b: BancoEffetti, quando: number) {
+    ;[72, 77, 81].forEach((n, i) => campana(b, quando + i * 0.07, n, { vol: 0.2 + i * 0.03, cala: 0.25, eco: 0.45 }, 0.8))
+  },
+  scende(b: BancoEffetti, quando: number) {
+    ;[69, 65, 60].forEach((n, i) => campana(b, quando + i * 0.09, n, { vol: 0.2, cala: 0.14, eco: 0.35 }, 0.5))
+  },
+  resta(b: BancoEffetti, quando: number) {
+    campana(b, quando, 65, { vol: 0.2, cala: 0.15, eco: 0.35 }, 0.5)
+  },
   /** In testa c'è un nome nuovo. */
   primo(b: BancoEffetti, quando: number) {
     accordo(b, quando, [58, 65, 70, 74], 1800, { vol: 0.065, attacco: 0.05, tiene: 0.2, cala: 0.1, eco: 0.5 })
@@ -142,7 +152,7 @@ export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
+  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
 /** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */

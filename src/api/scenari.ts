@@ -1,4 +1,5 @@
 import { ErroreApi } from '../lib/errori'
+import { conLaSerata } from '../lib/punteggio'
 import { PUNTI } from '../lib/punti'
 import { apiFinta, edizioneFinta, type StatoFinto } from './finta'
 import { condividi } from './fintaCondivisa'
@@ -190,8 +191,31 @@ function conAnni(quanti: number): Partial<StatoFinto> {
   }
 }
 
+/** Come conShow, con due serate alle spalle: qualcuno è alla prima volta e una persona stavolta non c'è. */
+function conPassato(quanti: number): Partial<StatoFinto> {
+  const stato = conShow(quanti)
+  const assente = { id: 'assente', nome: 'Zoe', cognome: 'Altrove', nickname: null, foto: null, pin: '1234' }
+  const veterani = [...stato.persone!.filter((p, i) => p.id !== 'pina' && i % 6 !== 5), assente]
+  let generale: RigaGenerale[] = []
+  for (const [giro, anno] of [2025, 2026].entries()) {
+    const posti = veterani.map((_, i) => ((i * 5 + giro * 3) % veterani.length) + 1)
+    const serata = veterani.map((p, i) => ({ ...p, presente: true, punti: 0, posto: posti[i]! }))
+    generale = conLaSerata(generale, serata, anno).map((r) => ({
+      persona: r.id, nome: r.nome, cognome: r.cognome, nickname: r.nickname, punteggio: r.dopo, variazione: r.dopo - (r.prima ?? 50), posto: r.posto,
+      anni: [
+        ...(generale.find((g) => g.persona === r.id)?.anni ?? []),
+        { anno, posto_top5: serata.find((s) => s.id === r.id)!.posto, punteggio: r.dopo },
+      ],
+    }))
+  }
+  return { ...stato, edizioni: [edizioneFinta()], persone: [...stato.persone!, assente], generale }
+}
+
 const SHOW_CONDIVISI: Record<string, () => Partial<StatoFinto>> = {
   show12: () => conShow(12, { aperta: true }),
+  shownuovi: () => conShow(6),
+  showanni: () => conPassato(12),
+  showanni17: () => conPassato(17),
   show16: () => conShow(16),
   show17: () => conShow(17),
   show1: () => conShow(1),

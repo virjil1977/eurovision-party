@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { ESEMPI, PARTENZA, SPOSTAMENTO } from '../../src/lib/punteggio'
+import type { InClassifica, RigaGenerale } from '../../src/api/tipi'
+import { conLaSerata, ESEMPI, PARTENZA, SPOSTAMENTO } from '../../src/lib/punteggio'
 import { apriFesta, REGIA } from './aiuti'
 
 // La regola scritta nella pagina «Classifica» si ricava qui dalle funzioni del database: se cambia il calcolo e non il
@@ -51,5 +52,45 @@ it('i numeri di «Come si calcola» sono quelli del database', async () => {
     for (const { voto, punteggio, variazione } of passi) {
       expect((100 * variazione) / (voto - (punteggio - variazione))).toBeCloseTo(SPOSTAMENTO, 8)
     }
+  })
+})
+
+it('la classifica mostrata sul podio è quella che il database darà dopo il salvataggio', async () => {
+  await db.prova(async () => {
+    const persone = await db.admin<{ id: string; nome: string; cognome: string }>(
+      `insert into persone (nome, cognome, chiave)
+       select 'P' || lpad(n::text, 2, '0'), 'Prova', 'q' || n from generate_series(1, 9) n returning id, nome, cognome`,
+    )
+    let caso = 11
+    const tira = (quanti: number) => (caso = (caso * 16807) % 2147483647) % quanti
+    let esordi = 0
+    for (const anno of [2027, 2028, 2029, 2030, 2031, 2032]) {
+      // Ogni anno manca qualcuno, e i pari merito sono frequenti.
+      const inGara = persone.filter(() => tira(4) > 0).map((p) => ({ ...p, punti: tira(6) }))
+      const serata = inGara.map((p): InClassifica => ({
+        ...p, nickname: null, foto: null, presente: true, posto: 1 + inGara.filter((x) => x.punti > p.punti).length,
+      }))
+      const prima = await chiama<RigaGenerale[]>(REGIA, 'classifica_generale')
+      const prevista = conLaSerata(prima, serata, anno)
+
+      const [{ id }] = await db.admin<{ id: string }>(
+        "insert into edizioni (anno, prova, stato) values ($1, false, 'conclusa') returning id", [anno],
+      )
+      for (const r of serata) {
+        await db.admin('insert into risultati (edizione, persona, presente, posto_top5) values ($1, $2, true, $3)', [id, r.id, r.posto])
+      }
+      const vera = await chiama<RigaGenerale[]>(REGIA, 'classifica_generale')
+      const breve = (r: { id: string; posto: number; dopo: number }) => [r.id, r.posto, r.dopo]
+      expect(prevista.map(breve)).toEqual(vera.map((r) => [r.persona, r.posto, r.punteggio]))
+      for (const r of prevista) {
+        const era = prima.find((x) => x.persona === r.id)
+        expect([r.prima, r.postoPrima]).toEqual(era ? [era.punteggio, era.posto] : [null, null])
+        if (!era) esordi++
+        else if (r.presente) expect(r.dopo - era.punteggio).toBe(vera.find((x) => x.persona === r.id)!.variazione)
+      }
+      // A serata salvata la TV può ricaricarsi: deve venire uguale.
+      expect(conLaSerata(vera, serata, anno)).toEqual(prevista)
+    }
+    expect(esordi).toBeGreaterThan(5)
   })
 })

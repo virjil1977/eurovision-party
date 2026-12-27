@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { Api, VistaShow } from '../api/tipi'
+import type { Api, Edizione, VistaShow } from '../api/tipi'
+import type { Evento } from './audio/passi'
 import { Cartello } from './Cartello'
 import { Classifica, IN_COLONNA } from './Classifica'
 import { Concorrente } from './Concorrente'
@@ -9,14 +10,22 @@ import './tv.css'
 /** Quanto restano in scena i punti dell'ultimo concorrente prima che arrivi il podio: i punti, poi l'annuncio e il rullo. */
 export const ULTIMI_PUNTI = 17_000
 
+interface Proprieta {
+  api: Api
+  edizione: Edizione
+  vista: VistaShow
+  /** Solo in TV. */
+  suona?: (eventi: Evento[]) => void
+}
+
 /** Lo show da quando è partito, disegnato dalla sola vista: la stessa scena in TV e sul telefono di chi è a casa. */
-export function Scena({ api, vista }: { api: Api; vista: VistaShow }) {
-  const eraDelPodio = usePodio(vista)
+export function Scena({ api, edizione, vista, suona }: Proprieta) {
+  const podio = usePodio(vista)
   const { top5 } = vista
   if (!top5 || (vista.top5Finito && !top5.classifica.length)) {
     return <Cartello titolo="Eurovision Party">Lo show continua fra poco.</Cartello>
   }
-  if (eraDelPodio) return <Podio api={api} classifica={top5.classifica} />
+  if (podio) return <Podio api={api} edizione={edizione} classifica={top5.classifica} dalVivo={podio === 'dal vivo'} suona={suona} />
 
   const { corrente, classifica } = top5
   if (!corrente && !classifica.length) {
@@ -33,15 +42,15 @@ export function Scena({ api, vista }: { api: Api; vista: VistaShow }) {
   )
 }
 
-/** Vero quando è ora del podio: subito, se si apre lo schermo a gioco finito; se no dopo gli ultimi punti. */
-function usePodio({ top5Finito }: VistaShow): boolean {
-  const [pronto, setPronto] = useState(top5Finito)
+/** Quando è ora del podio: subito, se si apre lo schermo a gioco finito; se no, dal vivo, dopo gli ultimi punti. */
+function usePodio({ top5Finito }: VistaShow): false | 'subito' | 'dal vivo' {
+  const [pronto, setPronto] = useState<false | 'subito' | 'dal vivo'>(top5Finito && 'subito')
   useEffect(() => {
     if (!top5Finito) {
       setPronto(false)
       return
     }
-    const orologio = setTimeout(() => setPronto(true), ULTIMI_PUNTI)
+    const orologio = setTimeout(() => setPronto((gia) => gia || 'dal vivo'), ULTIMI_PUNTI)
     return () => clearTimeout(orologio)
   }, [top5Finito])
   return top5Finito && pronto

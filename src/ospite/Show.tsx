@@ -34,7 +34,7 @@ export function Show({ api, fuori, letta }: Schermata) {
           <h1>Lo show</h1>
           <p>Lo show non è ancora iniziato. Quando comincia lo vedi qui.</p>
         </>
-      ) : <Scena key={edizione.id} api={api} vista={vista} />}
+      ) : <Scena key={edizione.id} api={api} edizione={edizione} vista={vista} />}
     </main>
   )
 }

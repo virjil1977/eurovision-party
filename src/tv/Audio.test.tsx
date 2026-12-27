@@ -262,6 +262,30 @@ it('la musica: leggera a serata aperta, tesa durante lo show, zitta dal rullo, d
   expect(screen.queryByText(/Kevin MacLeod/)).toBeNull()
 })
 
+it('dopo gli applausi la classifica complessiva: un suono per ogni punteggio, poi le righe che si spostano', async () => {
+  const { api, passo, svela } = await apri()
+  // Gino scende e Lia, che è alla prima volta, entra; Pina sale.
+  api.stato.generale = [['gino', 80, 1], ['pina', 40, 2]].map(([persona, punteggio, posto]) => ({
+    persona: String(persona), nome: '', cognome: '', nickname: null, punteggio: Number(punteggio), variazione: 0, posto: Number(posto), anni: [],
+  }))
+  await accendi()
+  await passo('avvia_top5')
+  for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
+  await passano(17)
+  daCapo()
+  await passano(13.9)
+  expect(nomi()).toEqual([])
+  await passano(0.3)
+  await passano(0)
+  expect(suonati.sort(([, a], [, b]) => a - b)).toEqual([['sale', 2.5], ['sale', 3.3], ['scende', 4.1], ['arrivo', 5.7], ['primo', 6.7]])
+  // Annullando l'ultimo passo sparisce e tace.
+  await passo('indietro')
+  expect(document.querySelector('.complessiva')).toBeNull()
+  daCapo()
+  await passano(30)
+  expect(nomi()).toEqual([])
+})
+
 it('senza effetti non ci sono applausi: la musica della festa parte con il podio', async () => {
   const { passo, svela, audio } = await apri()
   const tv = await accendi()

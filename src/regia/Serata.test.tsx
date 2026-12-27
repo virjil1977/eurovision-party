@@ -145,7 +145,7 @@ describe('ospiti', () => {
 describe('riaprire il voto di chi l’ha chiuso', () => {
   const RIAPRI = 'Riapri il voto'
   const PRIMA_TUTTI = 'Per riaprire il suo voto, prima riapri la votazione per tutti.'
-  const TROPPO_TARDI = 'Lo show è iniziato: il voto non si può più riaprire.'
+  const TROPPO_TARDI = 'Lo show è iniziato: per riaprire il suo voto premi prima «Annulla lo show e riapri la votazione».'
   const dentro = (nome: string) => within(riga(nome))
 
   it('chiede conferma, poi lo dice e lo stato cambia; le scelte restano', async () => {
@@ -277,6 +277,27 @@ describe('votazione', () => {
     premi('Apri la votazione')
     premi('Sì, apri')
     await screen.findByText('Lo show è già iniziato: ora non si può fare.')
+  })
+
+  it('a show finito si può annullare tutto e riaprire: i voti restano e chi ha chiuso si riapre da «Gestisci»', async () => {
+    const { api } = await apriSerata({}, { ...ospiti, ufficiali: { [ED]: TUTTI } })
+    const passo = async (azione: AzioneShow, chi?: string) =>
+      act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)))
+    await passo('avvia_top5')
+    for (const chi of ['pina', 'gino']) {
+      await passo('scegli', chi)
+      await passo('mostra')
+    }
+    await premiPronto('Annulla lo show e riapri la votazione')
+    expect(screen.queryByRole('button', { name: 'Apri la votazione' })).toBeNull()
+    expect((await api.showVista(ED)).top5Finito).toBe(true)
+    premi('Sì, annulla e riapri')
+    await screen.findByRole('button', { name: 'Chiudi la votazione' })
+    expect((await api.showVista(ED)).fase).toBe('fermo')
+    expect(api.stato.edizioni[0]!.top5_aperta).toBe(true)
+    expect(api.stato.votiAltrui[ED]!.pina).toEqual(TUTTI)
+    gestisci('Pina')
+    screen.getByRole('button', { name: 'Riapri il voto' })
   })
 })
 
