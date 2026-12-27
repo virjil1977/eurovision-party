@@ -13,6 +13,7 @@ const ospite = (nome: string, altro: Partial<Arrivato> = {}): Arrivato =>
   ({ persona: nome, nome, cognome: 'Finta', nickname: null, foto: null, presente: true, ...altro })
 const tanti = (n: number) => Array.from({ length: n }, (_, i) => ospite(`P${i + 1}`))
 const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
+const conteggio = () => document.querySelector('.conteggio')!.textContent
 const inScena = () => screen.queryAllByRole('listitem').map((r) => r.textContent)
 
 function apri(...ospiti: Arrivato[]) {
@@ -70,10 +71,37 @@ it('chi entra va in coda ed è salutato per qualche secondo, anche se intanto si
   expect(inScena()).toEqual(['LiaFinta', 'AdaFinta', 'GinoFintada casa', 'BeaFinta'])
 })
 
-it('chi da casa arriva alla festa perde «da casa» senza un altro saluto', async () => {
-  const { rilegge } = apri(ospite('Gino', { presente: false }))
+it('chi da casa arriva alla festa cambia aspetto da solo, senza un altro saluto', async () => {
+  const { container, rilegge } = apri(ospite('Gino', { presente: false }))
+  const anello = container.querySelector('.anello')!
+  expect(anello.className).toBe('anello casa')
   await rilegge(ospite('Gino'))
   expect(inScena()).toEqual(['GinoFinta'])
+  expect(container.querySelector('.anello')).toBe(anello)
+  expect(anello.className).toBe('anello')
+  expect(conteggio()).toBe('1 alla festa')
+})
+
+it('l’anello e l’etichetta con la scritta stanno insieme sul ritratto, anche nel saluto', async () => {
+  const { container, rilegge } = apri(ospite('Ada'))
+  await rilegge(ospite('Ada'), ospite('Gino', { presente: false }))
+  const [ada, gino] = container.querySelectorAll('.anello')
+  expect(ada!.className).toBe('anello')
+  expect(ada!.querySelector('.da-casa')).toBeNull()
+  expect(gino!.className).toBe('anello casa')
+  expect(gino!.querySelector('.da-casa.scritta')!.textContent).toBe('da casa')
+  expect(gino!.querySelector('.solo-voce')).toBeNull()
+})
+
+it.each([
+  ['misti', 8, 3, '8 alla festa · 3 da casa'],
+  ['uno e uno', 1, 1, '1 alla festa · 1 da casa'],
+  ['tutti alla festa', 5, 0, '5 alla festa'],
+  ['tutti da casa', 0, 2, '2 da casa'],
+  ['anche chi non ci sta', 20, 10, '20 alla festa · 10 da casa'],
+])('conta chi è alla festa e chi è da casa: %s', (_caso, festa, casa, atteso) => {
+  apri(...tanti(festa + casa).map((o, i) => ({ ...o, presente: i >= casa })))
+  expect(conteggio()).toBe(atteso)
 })
 
 it('chi viene tolto sparisce; se rientra è salutato, in coda', async () => {

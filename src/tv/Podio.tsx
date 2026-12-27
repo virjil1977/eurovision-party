@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
 import type { Api, InClassifica } from '../api/tipi'
 import { nomeBreve, nomeMostrato } from '../lib/nomi'
-import { DaCasa } from '../ui/DaCasa'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
+import { Anello } from './Anello'
 import { Classifica } from './Classifica'
 import { vittoria } from './commento'
 import { larghezza } from './larghezza'
@@ -29,10 +29,10 @@ export function Podio({ api, classifica }: { api: Api; classifica: InClassifica[
               <ul>
                 {persone.map((p) => (
                   <li key={p.id}>
-                    <Ritratto api={api} persona={p} lato={72} />
                     <span className="persona" style={larghezza(nomeMostrato(p))}>
-                      <span className="nome">{nomeBreve(p)}</span> {p.cognome}{!p.presente && <> <DaCasa /></>}
+                      <span className="nome">{nomeBreve(p)}</span> {p.cognome}
                     </span>
+                    <Anello presente={p.presente} etichetta><Ritratto api={api} persona={p} lato={72} /></Anello>
                   </li>
                 ))}
               </ul>

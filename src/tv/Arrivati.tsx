@@ -1,9 +1,9 @@
 import { useEffect, useReducer, useState } from 'react'
 import type { Api, StatoOspite } from '../api/tipi'
 import { nomeBreve, nomeCorto, nomeMostrato } from '../lib/nomi'
-import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
 import { Accorciato } from './Accorciato'
+import { Anello } from './Anello'
 import { larghezza, larghezzaACapo, sta } from './larghezza'
 
 /** Di chi partecipa, solo ciò che si può mostrare a tutti: niente sul voto. */
@@ -23,27 +23,40 @@ export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
   const altri = arrivi.length - inScena.length
   const caselle = arrivi.length <= 2 ? 'enormi' : arrivi.length <= 6 ? 'grandi' : arrivi.length <= 12 ? 'medie' : 'piccole'
   return (
-    <ul className={`arrivati ${caselle}`} aria-label="Chi partecipa">
-      {inScena.map(({ ospite, salutato }) => (
-        <li key={ospite.persona} className={salutato ? 'salutato' : undefined}>
-          <Volto api={api} persona={ospite} />
-          <div>
-            <Nomi ospite={ospite} salutato={salutato} perRiga={PER_RIGA[caselle]} />
-            {!ospite.presente && <DaCasa />}
-          </div>
-        </li>
-      ))}
-      {altri > 0 && <li className="altri">e altri {altri}</li>}
-    </ul>
+    <div className="partecipano">
+      <Conteggio ospiti={ospiti} />
+      <ul className={`arrivati ${caselle}`} aria-label="Chi partecipa">
+        {inScena.map(({ ospite, salutato }) => (
+          <li key={ospite.persona} className={salutato ? 'salutato' : undefined}>
+            <div className="scritte"><Nomi ospite={ospite} salutato={salutato} perRiga={PER_RIGA[caselle]} righe={caselle === 'piccole' && !ospite.presente ? 2 : 3} /></div>
+            <Anello presente={ospite.presente} etichetta><Volto api={api} persona={ospite} /></Anello>
+          </li>
+        ))}
+        {altri > 0 && <li className="altri">e altri {altri}</li>}
+      </ul>
+    </div>
+  )
+}
+
+/** Quanti sono alla festa e quanti da casa, con i colori degli anelli. Conta anche chi non si vede. */
+function Conteggio({ ospiti }: { ospiti: Arrivato[] }) {
+  const festa = ospiti.filter((o) => o.presente).length
+  const casa = ospiti.length - festa
+  return (
+    <p className="conteggio">
+      {festa > 0 && <span>{festa} alla festa</span>}
+      {festa > 0 && casa > 0 && ' · '}
+      {casa > 0 && <span className="casa">{casa} da casa</span>}
+    </p>
   )
 }
 
 /** Il nome e, sotto, il cognome. Se il nickname non si vedrebbe tutto, il cognome si riduce all'iniziale accanto al nome. */
-function Nomi({ ospite, salutato, perRiga }: { ospite: Arrivato; salutato: boolean; perRiga: number }) {
-  const { cognome, nickname, presente } = ospite
+function Nomi({ ospite, salutato, perRiga, righe }: { ospite: Arrivato; salutato: boolean; perRiga: number; righe: number }) {
+  const { cognome, nickname } = ospite
   const nome = nomeBreve(ospite)
   if (salutato) return <Nome corto={`Ciao, ${nome}!`} />
-  if (nickname && !sta(nome, perRiga, presente ? 3 : 2)) return <Nome intero={nomeMostrato(ospite)} corto={nomeCorto(ospite)} />
+  if (nickname && !sta(nome, perRiga, righe)) return <Nome intero={nomeMostrato(ospite)} corto={nomeCorto(ospite)} />
   return <><Nome corto={nome} /><span className="cognome" style={larghezza(cognome)}>{cognome}</span></>
 }
 

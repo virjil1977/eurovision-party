@@ -417,11 +417,22 @@ describe('top 5', () => {
     expect(testo()).not.toContain('Pina')
   })
 
-  it('chi è da casa ha un segno accanto al nome, chi è alla festa no', async () => {
-    conVista(vistaTop5([riga('Gino', 1, 12, { presente: false }), riga('Lia', 2, 0)]))
+  it('chi è da casa ha un altro anello ovunque, l’etichetta quando è in scena e la casetta in classifica', async () => {
+    const classificati = [riga('Gino', 1, 12, { presente: false }), riga('Lia', 2, 0)]
+    const { posto: _posto, punti: _punti, ...gino } = classificati[0]!
+    const corrente = { ...gino, totale: 12, pronostici: [] }
+    conVista(vistaTop5(classificati, { top5: { corrente, classifica: classificati, restanti: [] } }))
     await screen.findByRole('list', { name: 'Classifica' })
-    expect(screen.getAllByText('da casa')).toHaveLength(1)
-    expect(righe()[0]).toContain('da casa')
+    const anelli = (dove: Element) => [...dove.querySelectorAll('.anello')].map((a) => a.className)
+    expect(anelli(classifica())).toEqual(['anello casa', 'anello'])
+    expect(righe()).toEqual(['1Gino Fintada casa12 punti', '2Lia Finta0 punti'])
+    expect(classifica().querySelector('.da-casa .solo-voce')).not.toBeNull()
+
+    const inGara = screen.getByRole('region', { name: 'Concorrente in gara' })
+    screen.getByRole('heading', { name: 'Gino Finta' })
+    expect(anelli(inGara)).toEqual(['anello casa'])
+    expect(inGara.querySelector('.anello .da-casa.scritta')!.textContent).toBe('da casa')
+    expect(within(inGara).getAllByText('da casa')).toHaveLength(1)
   })
 
   it('il nickname è accanto al nome in classifica, di chi è in scena e sul podio', async () => {
@@ -441,8 +452,9 @@ describe('top 5', () => {
     await svela(api, 'pina')
     await finisceIlPodio()
     screen.getByRole('heading', { name: 'Vince Pina Finta (Pinuccia)!' })
-    const sulPodio = [...document.querySelectorAll('.gradino .persona')].map((p) => p.textContent)
-    expect(sulPodio).toEqual(['Gino (Gigi) Finta da casa', 'Lia Finta', 'Pina (Pinuccia) Finta'])
+    const sulPodio = [...document.querySelectorAll('.gradino li')].map((p) => p.textContent)
+    expect(sulPodio).toEqual(['Gino (Gigi) Fintada casa', 'Lia Finta', 'Pina (Pinuccia) Finta'])
+    expect([...document.querySelectorAll('.gradino .anello')].map((a) => a.className)).toEqual(['anello casa', 'anello', 'anello'])
   })
 
   it('se nome, cognome e nickname non ci stanno si accorcia il cognome, e chi ascolta sente tutto', async () => {

@@ -27,15 +27,9 @@
   inset: 0 -100vw;
 }
 
-.da-casa {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-.da-casa svg {
-  width: 1.1em;
-  height: 1.1em;
-  fill: currentColor;
+/* L'etichetta «da casa» sta nell'anello, che nella pagina viene dopo il nome. */
+.scena .anello:not(.classifica .anello) {
+  order: -1;
 }
 
 /* Il concorrente in gara */
@@ -64,10 +58,8 @@
   overflow-wrap: anywhere;
 }
 
-.concorrente h2 .da-casa,
-.podio .da-casa {
-  vertical-align: -0.12em;
-  color: var(--tenue);
+.concorrente .anello {
+  --lato: clamp(76px, 25vw, 96px);
 }
 
 .pronostici {
@@ -217,19 +209,52 @@
   -webkit-line-clamp: 3;
 }
 
-/* Sui telefoni più stretti i nomi lunghi hanno bisogno di una riga in più. */
+.classifica .anello {
+  --lato: 40px;
+}
+
+.classifica .da-casa {
+  width: 1.5em;
+  height: 1.5em;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--chiaro);
+  color: var(--notte);
+}
+
+/* Sul bianco il chiaro non si vedrebbe. */
+.classifica .evidenza .casa {
+  --colore: #2614ff;
+}
+
+.classifica .evidenza .da-casa {
+  background: #2614ff;
+  color: #ffffff;
+}
+
+/* Sui telefoni più stretti i nomi lunghi hanno bisogno di una riga in più e di tutta la larghezza. */
 @media (max-width: 359px) {
   .classifica {
     --passo: 72px;
   }
 
+  .classifica li {
+    gap: 0.4em;
+    padding-inline: 0.4em 0.8em;
+  }
+
+  .classifica .anello {
+    --lato: 36px;
+  }
+
+  .classifica .da-casa {
+    width: 1.3em;
+    height: 1.3em;
+  }
+
   .classifica .nome {
     -webkit-line-clamp: 4;
   }
-}
-
-.classifica .evidenza path[stroke='#ffffff'] {
-  stroke: var(--notte);
 }
 
 .classifica strong {
@@ -303,6 +328,15 @@
   text-align: center;
 }
 
+.gradino .anello {
+  --lato: 72px;
+}
+
+/* Il posto per l'etichetta, che sporge. */
+.gradino .casa {
+  margin-bottom: 6px;
+}
+
 .gradino .persona {
   max-width: 100%;
   font-size: 14px;
@@ -359,9 +393,16 @@
   font-size: 12px;
 }
 
-.tanti :is(.ritratto, .simbolo) {
-  width: 44px;
-  height: 44px;
+.tanti .anello {
+  --lato: 48px;
+}
+
+.tanti .casa {
+  margin-bottom: 12px;
+}
+
+.tanti .da-casa.scritta {
+  bottom: -14px;
 }
 
 @keyframes compare {
@@ -509,6 +550,32 @@
 
 /* Chi partecipa */
 
+.partecipano {
+  display: grid;
+  gap: 10px;
+}
+
+.conteggio {
+  font-weight: 700;
+}
+
+.conteggio span::before {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  border: 0.17em solid var(--magenta);
+  border-radius: 50%;
+  background: var(--scheda);
+  vertical-align: -0.06em;
+}
+
+.conteggio .casa::before {
+  margin-left: 0.2em;
+  border-color: var(--chiaro);
+}
+
 .arrivati {
   margin: 0;
   padding: 0;
@@ -531,17 +598,17 @@
   transition: background-color 0.6s;
 }
 
-.arrivati li > div:last-child {
+.arrivati .scritte {
   min-width: 0;
+}
+
+.arrivati .anello {
+  --lato: 64px;
 }
 
 .arrivati .salutato {
   background: var(--magenta);
   animation: scatto 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
-}
-
-.arrivati .salutato .acceso {
-  stroke: var(--notte);
 }
 
 .arrivati .altri {
@@ -570,29 +637,14 @@
   font-size: 0.7em;
 }
 
-.arrivati .da-casa {
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  font-size: 0.7em;
-  font-weight: 600;
-  color: var(--rosa);
-}
-
-.arrivati .salutato .da-casa {
-  color: #ffffff;
-}
-
-.arrivati .da-casa .solo-voce {
-  position: static;
-  width: auto;
-  height: auto;
-  clip-path: none;
-}
-
 .volto {
   position: relative;
-  flex-shrink: 0;
+  height: 100%;
+}
+
+.volto > span {
+  display: block;
+  height: 100%;
 }
 
 .volto .in-arrivo {
@@ -761,9 +813,12 @@
     gap: calc(1.6 * var(--u));
   }
 
-  .tv .concorrente :is(.ritratto, .simbolo) {
-    width: calc(8 * var(--u));
-    height: calc(8 * var(--u));
+  .tv .da-casa.scritta {
+    font-size: max(1.15 * var(--u), 0.16 * var(--lato));
+  }
+
+  .tv .concorrente .anello {
+    --lato: calc(8 * var(--u));
   }
 
   .tv .concorrente h2 {
@@ -838,23 +893,22 @@
     font-size: min(2.1 * var(--u), 0.52 * var(--passo));
   }
 
-  .tv .classifica :is(.ritratto, .simbolo) {
-    width: calc(0.76 * var(--passo));
-    height: calc(0.76 * var(--passo));
-    max-width: calc(4 * var(--u));
-    max-height: calc(4 * var(--u));
+  .tv .classifica .anello {
+    --lato: min(0.8 * var(--passo), 4 * var(--u));
   }
 
-  /* Un nome lungo resta su una riga (--una) finché così è più grande che su due (--due), che devono stare nell'altezza. */
+  /* Un nome lungo resta su una riga (--una) finché così è più grande che su due (--due), che devono stare nell'altezza e,
+     divise al meglio, nella larghezza (--largo). */
   .tv .classifica .nome {
     --una: 40;
     --due: 66;
+    --largo: 23;
     -webkit-line-clamp: var(--linee);
     font-size: clamp(
       1.15 * var(--u),
       max(
         var(--una) * var(--u) / var(--lettere),
-        min(var(--due) * var(--u) / var(--lettere), (var(--passo) - var(--stacco)) / 2.3)
+        min(var(--due) * var(--u) / var(--lettere), var(--largo) * var(--u) / (0.56 * var(--a-capo)), (var(--passo) - var(--stacco)) / 2.3)
       ),
       1em
     );
@@ -868,14 +922,19 @@
     gap: 0.45em;
   }
 
-  .tv .doppia :is(.ritratto, .simbolo) {
-    max-width: calc(3 * var(--u));
-    max-height: calc(3 * var(--u));
+  .tv .doppia .anello {
+    --lato: min(0.8 * var(--passo), 3.2 * var(--u));
+  }
+
+  .tv .doppia .da-casa {
+    width: 1.3em;
+    height: 1.3em;
   }
 
   .tv .doppia .nome {
     --una: 22;
     --due: 38;
+    --largo: 12.5;
   }
 
   /* Podio */
@@ -887,7 +946,7 @@
 
   /* Due colonne di nomi non si leggono nello spazio di una. */
   .tv .finale:has(> .doppia) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
   }
 
   /* Su una, due o tre righe, quante ne stanno sopra il podio. */
@@ -923,11 +982,18 @@
   .tv .finale .classifica .nome {
     --una: 28;
     --due: 36;
+    --largo: 16;
+  }
+
+  .tv .finale .doppia li {
+    padding-inline: 0.4em 0.7em;
+    gap: 0.4em;
   }
 
   .tv .finale .doppia .nome {
     --una: 20;
     --due: 26;
+    --largo: 10;
   }
 
   .tv .finale .raggiera {
@@ -951,9 +1017,12 @@
     font-size: 1.3em;
   }
 
-  .tv .gradino :is(.ritratto, .simbolo) {
-    width: calc(9 * var(--u));
-    height: calc(9 * var(--u));
+  .tv .gradino .anello {
+    --lato: calc(9 * var(--u));
+  }
+
+  .tv .gradino .casa {
+    margin-bottom: calc(1 * var(--u));
   }
 
   .tv .pochi li {
@@ -962,9 +1031,8 @@
     gap: calc(1 * var(--u));
   }
 
-  .tv .pochi :is(.ritratto, .simbolo) {
-    width: calc(5.4 * var(--u));
-    height: calc(5.4 * var(--u));
+  .tv .pochi .anello {
+    --lato: calc(5.4 * var(--u));
   }
 
   .tv .tanti ul {
@@ -983,9 +1051,8 @@
     font-size: clamp(1.1 * var(--u), 28 * var(--u) / var(--lettere), 1.4 * var(--u));
   }
 
-  .tv .tanti :is(.ritratto, .simbolo) {
-    width: calc(3.2 * var(--u));
-    height: calc(3.2 * var(--u));
+  .tv .tanti .anello {
+    --lato: calc(3.4 * var(--u));
   }
 
   .tv .gradino .base {
@@ -1001,6 +1068,15 @@
 
   .tv .posto-1 .base {
     min-height: calc(17 * var(--u));
+  }
+
+  /* Con tanti pari merito serve posto per loro. */
+  .tv .posto-1.tanti .base {
+    min-height: calc(12 * var(--u));
+  }
+
+  .tv .raggiera + .tanti:last-child .base {
+    min-height: calc(8 * var(--u));
   }
 
   .tv .posto-2 .base {
@@ -1154,6 +1230,7 @@
   /* Dal primo che entra: il codice in alto, più piccolo, e tutto il resto agli ospiti e alle foto. */
   .tv .con-ospiti {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) calc(30 * var(--u));
+    row-gap: calc(1.2 * var(--u));
   }
 
   .tv .con-ospiti .invito-tv {
@@ -1195,7 +1272,7 @@
   }
 
   .tv .con-ospiti.senza-foto .invito-tv,
-  .tv .con-ospiti.senza-foto .arrivati {
+  .tv .con-ospiti.senza-foto .partecipano {
     grid-column: 1 / -1;
   }
 
@@ -1225,10 +1302,19 @@
   }
 
   /* --testo: quanto è largo lo spazio del nome, così quelli lunghi si rimpiccioliscono.
-     --massimo: quanto può essere grande un nome su due righe perché ci stiano anche cognome e «da casa». */
-  .tv .arrivati {
+     --massimo: quanto può essere grande un nome su due righe perché ci stia anche il cognome. */
+  .tv .partecipano {
     grid-column: 1;
     grid-row: 2;
+    align-content: start;
+    gap: calc(0.6 * var(--u));
+  }
+
+  .tv .conteggio {
+    line-height: 1;
+  }
+
+  .tv .arrivati {
     grid-template-columns: repeat(var(--colonne), minmax(0, 1fr));
     grid-auto-rows: var(--riga);
     align-content: start;
@@ -1237,7 +1323,7 @@
 
   .tv .arrivati.enormi {
     --colonne: 1;
-    --riga: calc(16.6 * var(--u));
+    --riga: calc(16 * var(--u));
     --lato: calc(13 * var(--u));
     --corpo: calc(5.4 * var(--u));
     --testo: calc(42 * var(--u));
@@ -1246,7 +1332,7 @@
   .tv .arrivati.grandi {
     --massimo: calc(2.4 * var(--u));
     --colonne: 2;
-    --riga: calc(11 * var(--u));
+    --riga: calc(10.4 * var(--u));
     --lato: calc(8.4 * var(--u));
     --corpo: calc(3.4 * var(--u));
     --testo: calc(18.5 * var(--u));
@@ -1255,7 +1341,7 @@
   .tv .arrivati.medie {
     --massimo: calc(1.8 * var(--u));
     --colonne: 3;
-    --riga: calc(8 * var(--u));
+    --riga: calc(7.7 * var(--u));
     --lato: calc(6 * var(--u));
     --corpo: calc(2.5 * var(--u));
     --testo: calc(11.6 * var(--u));
@@ -1265,6 +1351,7 @@
     --massimo: calc(1.2 * var(--u));
     --colonne: 4;
     --riga: calc(5.1 * var(--u));
+    row-gap: calc(0.45 * var(--u));
     --lato: calc(3.9 * var(--u));
     --corpo: calc(1.8 * var(--u));
     --testo: calc(9 * var(--u));
@@ -1289,16 +1376,28 @@
 
   .tv .senza-foto .arrivati.medie {
     --colonne: 4;
-    --riga: calc(11 * var(--u));
+    --riga: calc(10.4 * var(--u));
     --lato: calc(7.6 * var(--u));
     --corpo: calc(2.8 * var(--u));
     --testo: calc(12.4 * var(--u));
   }
 
+  .tv .senza-foto .arrivati.piccole li:has(.casa) .scritte {
+    margin-bottom: calc(2 * var(--u));
+  }
+
+  .tv .senza-foto .arrivati.piccole li:has(.casa):not(:has(.cognome)) .nome {
+    -webkit-line-clamp: 4;
+  }
+
   .tv .senza-foto .arrivati.piccole {
     --colonne: 6;
-    --riga: calc(8 * var(--u));
-    --lato: calc(4.4 * var(--u));
+    --riga: calc(7.7 * var(--u));
+    --lato: calc(4.8 * var(--u));
+  }
+
+  .tv .arrivati .anello {
+    --lato: inherit;
   }
 
   .tv .arrivati li {
@@ -1306,11 +1405,6 @@
     border-radius: calc(1.4 * var(--u));
     gap: calc(0.7 * var(--u));
     font-size: var(--corpo);
-  }
-
-  .tv .arrivati :is(.ritratto, .simbolo) {
-    width: var(--lato);
-    height: var(--lato);
   }
 
   .tv .arrivati .nome {
@@ -1330,18 +1424,47 @@
     font-size: clamp(1.15 * var(--u), var(--testo) / (0.5 * var(--lettere)), 0.66em);
   }
 
-  .tv .arrivati .da-casa {
-    font-size: max(1.15 * var(--u), 0.6em);
-  }
-
-  /* Senza «da casa» c'è posto per una riga in più; senza il cognome, come nel saluto, anche. */
-  .tv .arrivati li:not(:has(.da-casa)) .nome,
-  .tv .arrivati li:not(:has(.cognome)) .nome {
+  /* Senza il cognome, come nel saluto, c'è posto per una riga in più. */
+  .tv .arrivati .nome {
     -webkit-line-clamp: 3;
   }
 
-  .tv .arrivati li:not(:has(.da-casa, .cognome)) .nome {
+  .tv .arrivati li:not(:has(.cognome)) .nome {
     -webkit-line-clamp: 4;
+  }
+
+  /* Dove il ritratto è più stretto dell'etichetta, questa prosegue sotto il nome, che le lascia il posto. */
+  .tv :is(.piccole, .tanti) .da-casa.scritta {
+    left: 30%;
+    bottom: calc(-0.88 * var(--u));
+    translate: none;
+    padding-block: 0.05em;
+  }
+
+  .tv :is(.piccole, .tanti) .da-casa.scritta svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  .tv .piccole li:has(.casa) .scritte {
+    margin-bottom: calc(1.3 * var(--u));
+  }
+
+  .tv .piccole li:has(.casa) .nome {
+    -webkit-line-clamp: 2;
+  }
+
+  .tv .piccole li:has(.casa):not(:has(.cognome)) .nome {
+    -webkit-line-clamp: 3;
+  }
+
+  .tv .tanti li:has(.casa) .persona {
+    margin-bottom: calc(1.6 * var(--u));
+  }
+
+  .tv .tanti .casa {
+    align-self: end;
+    margin-bottom: calc(0.65 * var(--u));
   }
 
   /* Le caselle più basse: il cognome sta su una riga e il saluto lascia un po' di margine. */

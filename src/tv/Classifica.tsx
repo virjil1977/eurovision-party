@@ -4,7 +4,8 @@ import { nomeCorto, nomeMostrato } from '../lib/nomi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
 import { Accorciato } from './Accorciato'
-import { larghezza, sta } from './larghezza'
+import { Anello } from './Anello'
+import { larghezzaACapo, sta } from './larghezza'
 
 /** Oltre, in TV una colonna sola non si leggerebbe più dal divano. */
 export const IN_COLONNA = 16
@@ -46,8 +47,8 @@ export function Classifica({ api, righe, evidenza, nelPodio = false }: Proprieta
           style={{ '--n': i, '--riga': i % perColonna, '--colonna': Math.floor(i / perColonna) } as CSSProperties}
         >
           <span className="posizione">{r.posto}</span>
-          <Ritratto api={api} persona={r} lato={36} />
-          <span className="nome" style={larghezza(mostrato(r))}><Accorciato intero={nomeMostrato(r)} corto={mostrato(r)} /></span>
+          <Anello presente={r.presente}><Ritratto api={api} persona={r} lato={36} /></Anello>
+          <span className="nome" style={larghezzaACapo(mostrato(r), linee)}><Accorciato intero={nomeMostrato(r)} corto={mostrato(r)} /></span>
           {!r.presente && <DaCasa />}
           <strong>{r.punti}<span className="solo-voce"> punti</span></strong>
         </li>

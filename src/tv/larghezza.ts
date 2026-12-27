@@ -3,9 +3,9 @@ import type { CSSProperties } from 'react'
 /** Passa al CSS la lunghezza di un testo, così tv.css può rimpicciolire i nomi lunghi invece di tagliarli. */
 export const larghezza = (testo: string) => ({ '--lettere': Math.max(testo.length, 1) }) as CSSProperties
 
-/** Come `larghezza`, per un testo che può stare su due righe: aggiunge quanto è lunga la maggiore, divise al meglio. */
-export function larghezzaACapo(testo: string): CSSProperties {
-  return { ...larghezza(testo), '--a-capo': Math.max(piuLunga(testo.split(' '), 2), 1) } as CSSProperties
+/** Come `larghezza`, per un testo che può stare su più righe: aggiunge quanto è lunga la maggiore, divise al meglio. */
+export function larghezzaACapo(testo: string, righe = 2): CSSProperties {
+  return { ...larghezza(testo), '--a-capo': Math.max(piuLunga(testo.split(' '), righe), 1) } as CSSProperties
 }
 
 /** Se un testo, diviso al meglio, sta in `righe` righe di `perRiga` caratteri. */

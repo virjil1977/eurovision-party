@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
 import type { Api, VistaShow } from '../api/tipi'
 import { nomeCorto, nomeMostrato } from '../lib/nomi'
-import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
 import { Accorciato } from './Accorciato'
+import { Anello } from './Anello'
 import { IN_COLONNA } from './Classifica'
 import { commento } from './commento'
 import { larghezza, sta } from './larghezza'
@@ -24,8 +24,8 @@ export function Concorrente({ api, corrente, classifica }: { api: Api; corrente:
   return (
     <section className={totale === null ? 'concorrente' : 'concorrente svelato'} aria-label="Concorrente in gara">
       <div className="chi">
-        <Ritratto api={api} persona={corrente} lato={96} />
-        <h2 style={larghezza(nome)}>{nome}{!corrente.presente && <> <DaCasa /></>}</h2>
+        <h2 style={larghezza(nome)}>{nome}</h2>
+        <Anello presente={corrente.presente} etichetta><Ritratto api={api} persona={corrente} lato={96} /></Anello>
       </div>
       <ol className="pronostici" aria-label="I suoi pronostici">
         {pronostici.map(({ posto, paese, punti }) => (

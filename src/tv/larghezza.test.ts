@@ -18,6 +18,10 @@ it.each([
   expect(larghezzaACapo(testo)).toEqual({ '--lettere': intero, '--a-capo': aCapo })
 })
 
+it('le righe possono essere più di due', () => {
+  expect(larghezzaACapo('Gino Immaginario (Gigi)', 3)).toEqual({ '--lettere': 23, '--a-capo': 11 })
+})
+
 it.each([
   ['Massimiliana I. (Regina dei Lustrini!)', 22, 2, true],
   ['Massimiliana I. (Regina dei Lustrini!)', 21, 2, false],

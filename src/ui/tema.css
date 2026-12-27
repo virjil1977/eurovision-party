@@ -1656,6 +1656,57 @@ li.posto strong + span {
   gap: 14px;
 }
 
+/* Magenta alla festa, chiaro da casa: si distinguono anche in bianco e nero. --lato è la misura, anello compreso. */
+.anello {
+  --colore: var(--magenta);
+  position: relative;
+  flex-shrink: 0;
+  width: var(--lato);
+  height: var(--lato);
+  border: max(3px, 0.07 * var(--lato)) solid var(--colore);
+  border-radius: 50%;
+  background: var(--scheda);
+  transition: border-color 0.6s;
+}
+
+.anello.casa {
+  --colore: var(--chiaro);
+}
+
+.anello :is(.ritratto, .simbolo) {
+  width: 100%;
+  height: 100%;
+}
+
+.da-casa {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.da-casa svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: currentColor;
+}
+
+/* A cavallo del bordo in basso, dello stesso colore dell'anello. */
+.da-casa.scritta {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-0.13 * var(--lato));
+  translate: -50%;
+  padding: 0.1em 0.55em 0.15em 0.4em;
+  border-radius: 1em;
+  background: var(--chiaro);
+  color: var(--notte);
+  gap: 0.2em;
+  font-size: max(13px, 0.16 * var(--lato));
+  line-height: 1.15;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* Si sente con il lettore di schermo, non si vede. */
 .solo-voce {
   position: absolute;
