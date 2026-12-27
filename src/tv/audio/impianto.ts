@@ -1,4 +1,3 @@
-import type { Lingua } from '../../api/tipi'
 import folla from './folla.mp3'
 import { caricaFesta, GIRO_DELLA_FESTA, preparaBase, type Base } from './musica'
 import type { Evento } from './passi'
@@ -57,7 +56,7 @@ export class Impianto {
   private readonly basi = new Map<Base, Promise<AudioBuffer>>()
   /** Si abbassa un poco mentre il presentatore parla. */
   private readonly sottoVoce = this.ctx.createGain()
-  private presentata = ''
+  private presentata = 0
   private conEffetti = false
   private conVoce = false
   private base: Base | null = null
@@ -104,12 +103,12 @@ export class Impianto {
   }
 
   /** Il presentatore dice l'anno: le sue frasi si scaricano quando si sa di che edizione si tratta. */
-  presenta(anno: number, lingua: Lingua) {
-    if (this.presentata === `${anno} ${lingua}`) return
-    this.presentata = `${anno} ${lingua}`
-    // Un elenco nuovo: le frasi dell'altra lingua che stanno ancora arrivando finiscono in quello vecchio.
+  presenta(anno: number) {
+    if (this.presentata === anno) return
+    this.presentata = anno
+    // Un elenco nuovo: le frasi di un altro anno che stanno ancora arrivando finiscono in quello vecchio.
     this.banco.voci = senzaFrasi(this.banco.voci)
-    void caricaVoci(this.ctx, anno, lingua, this.banco.voci)
+    void caricaVoci(this.ctx, anno, this.banco.voci)
   }
 
   regola(effetti: boolean, voce: boolean, base: Base | null, musica: boolean) {

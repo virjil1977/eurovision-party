@@ -11,7 +11,6 @@ export interface Persona {
   foto: string | null
 }
 
-export type Lingua = 'en' | 'it'
 
 export interface Edizione {
   id: string
@@ -30,9 +29,8 @@ export interface Edizione {
   /** I suoni dello schermo TV. */
   audio_effetti: boolean
   audio_musica: boolean
-  /** Il presentatore: se parla, e in che lingua. */
+  /** Il presentatore. */
   audio_voce: boolean
-  audio_lingua: Lingua
 }
 
 export interface Partecipazione {
@@ -262,7 +260,7 @@ export interface Api {
   salvaEdizione(edizione: string): Promise<void>
   /** Anche a serata conclusa. Non è un passo dello show. */
   impostaAudio(edizione: string, audio: { effetti: boolean; musica: boolean }): Promise<void>
-  impostaVoce(edizione: string, voce: { voce: boolean; lingua: Lingua }): Promise<void>
+  impostaVoce(edizione: string, voce: { voce: boolean }): Promise<void>
   chiudiFoto(edizione: string, chiuse: boolean): Promise<void>
   spazioUsato(): Promise<number>
   copiaSerata(edizione: string): Promise<CopiaSerata>

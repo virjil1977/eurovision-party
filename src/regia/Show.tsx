@@ -161,7 +161,7 @@ export function Show(schermata: Schermata) {
 /** Il titolo e, accanto, i suoni della TV: sempre a portata di dito, senza togliere posto ai comandi dello show. */
 function SuoniTv({ api, edizione, rileggi }: Pick<Schermata, 'api' | 'edizione'> & { rileggi: () => Promise<unknown> }) {
   const { occupato, errore, fai } = useAzione(rileggi)
-  const vero = { effetti: edizione.audio_effetti, musica: edizione.audio_musica, voce: edizione.audio_voce, lingua: edizione.audio_lingua }
+  const vero = { effetti: edizione.audio_effetti, musica: edizione.audio_musica, voce: edizione.audio_voce }
   const [voluto, setVoluto] = useState(vero)
   // Risponde subito al tocco; poi vale ciò che dice il database.
   const mostrato = occupato ? voluto : vero
@@ -171,7 +171,7 @@ function SuoniTv({ api, edizione, rileggi }: Pick<Schermata, 'api' | 'edizione'>
   const imposta = (cambio: Partial<typeof vero>) => {
     const nuovo = { ...vero, ...cambio }
     setVoluto(nuovo)
-    void fai(() => ('voce' in cambio || 'lingua' in cambio ? api.impostaVoce : api.impostaAudio)(edizione.id, nuovo))
+    void fai(() => ('voce' in cambio ? api.impostaVoce : api.impostaAudio)(edizione.id, nuovo))
   }
 
   const interruttore = (quale: 'effetti' | 'musica' | 'voce', nome: string) => (

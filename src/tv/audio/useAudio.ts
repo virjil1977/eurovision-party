@@ -39,10 +39,9 @@ export function useAudio(inScena: InScena | null) {
     impianto?.regola(effetti, voce, base, musica)
   }, [impianto, effetti, voce, base, musica])
   const anno = edizione?.anno
-  const lingua = edizione?.audio_lingua
   useEffect(() => {
-    if (anno && lingua) impianto?.presenta(anno, lingua)
-  }, [impianto, anno, lingua])
+    if (anno) impianto?.presenta(anno)
+  }, [impianto, anno])
   useEffect(() => () => impianto?.chiudi(), [impianto])
 
   const prima = useRef<InScena | null>(null)

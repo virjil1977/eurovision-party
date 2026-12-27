@@ -125,9 +125,9 @@ describe('come il database', () => {
     await regia.impostaAudio(ED, { effetti: true, musica: false })
     expect((await regia.mieEdizioni())[0]).toMatchObject({ audio_effetti: true, audio_musica: false })
     expect(avvisi).toBe(1)
-    expect((await regia.mieEdizioni())[0]).toMatchObject({ audio_voce: true, audio_lingua: 'en' })
-    await regia.impostaVoce(ED, { voce: false, lingua: 'it' })
-    expect((await regia.mieEdizioni())[0]).toMatchObject({ audio_musica: false, audio_voce: false, audio_lingua: 'it' })
+    expect((await regia.mieEdizioni())[0]).toMatchObject({ audio_voce: true })
+    await regia.impostaVoce(ED, { voce: false })
+    expect((await regia.mieEdizioni())[0]).toMatchObject({ audio_musica: false, audio_voce: false })
     expect(await regia.showVista(ED)).toEqual(prima)
     ospite.stato.regiaDentro = false
     await rifiuta(regia.impostaAudio(ED, { effetti: true, musica: true }), 'non_autorizzato')

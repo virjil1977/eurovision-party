@@ -188,8 +188,8 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       Object.assign(edizione(ed), { audio_effetti: effetti, audio_musica: musica })
       avvisa()
     },
-    async impostaVoce(ed, { voce, lingua }) {
-      Object.assign(edizione(ed), { audio_voce: voce, audio_lingua: lingua })
+    async impostaVoce(ed, { voce }) {
+      Object.assign(edizione(ed), { audio_voce: voce })
       avvisa()
     },
     async chiudiFoto(ed, chiuse) {

@@ -63,7 +63,7 @@ async function apri(edizione: Partial<Edizione> = {}, pagina = 'tv') {
     /** Se non si dice altro, la voce segue gli effetti. */
     audio: async (effetti: boolean, musica: boolean, voce = effetti) => {
       await act(() => api.impostaAudio(ED, { effetti, musica }))
-      await act(() => api.impostaVoce(ED, { voce, lingua: 'en' }))
+      await act(() => api.impostaVoce(ED, { voce }))
     },
   }
 }

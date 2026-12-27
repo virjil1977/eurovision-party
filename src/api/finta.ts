@@ -67,7 +67,6 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
     audio_effetti: true,
     audio_musica: true,
     audio_voce: true,
-    audio_lingua: 'en',
     ...campi,
   }
 }
