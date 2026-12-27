@@ -1,4 +1,5 @@
 import { ErroreApi } from '../lib/errori'
+import { chiave, pulisci } from '../lib/ingredienti'
 import { conservaFile, type StatoFinto } from './finta'
 import { iniziato } from './fintaShow'
 import type { Api, Edizione, Piatto, Risposte } from './tipi'
@@ -14,10 +15,6 @@ const MASSIMO = 10
 const no = (codice: string): never => {
   throw new ErroreApi(codice)
 }
-const pulisci = (testo: string) => testo.trim().replace(/\s+/g, ' ')
-/** Come private.chiave_nome(): due ingredienti che si confonderebbero sono lo stesso. */
-const chiave = (testo: string) =>
-  pulisci(testo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘ʼ`´′]/g, "'"))
 // A caso e non in fila: le schede che si dividono una serata contano ognuna per sé.
 const nuovoId = (tipo: string) => `${tipo}-${Math.random().toString(36).slice(2, 12)}`
 

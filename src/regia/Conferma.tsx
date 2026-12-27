@@ -54,7 +54,8 @@ interface ProprietaDomanda {
   fatto?: () => void
 }
 
-function Domanda({ disabled, chiede, si, azione, rileggi, inDubbio, consiglio, fatto, rinuncia }: ProprietaDomanda & { rinuncia: () => void }) {
+/** La sola domanda, per chi ha già il suo pulsante; `rinuncia` la chiude. */
+export function Domanda({ disabled, chiede, si, azione, rileggi, inDubbio, consiglio, fatto, rinuncia }: ProprietaDomanda & { rinuncia: () => void }) {
   const { occupato, errore, fai } = useAzione(rileggi)
   return (
     <div className="conferma">

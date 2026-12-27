@@ -176,7 +176,7 @@ describe('telecomando', () => {
     }
     await apriShow({ viste: { [ED]: vista } })
     expect(comandi()).toEqual(['Avvia lo show'])
-    expect(document.body.textContent).not.toMatch(/piatt|finale della serata/i)
+    expect(screen.getByRole('main').textContent).not.toMatch(/piatt|finale della serata/i)
   })
 
   it('dopo il tocco tutto si disattiva fino alla risposta', async () => {

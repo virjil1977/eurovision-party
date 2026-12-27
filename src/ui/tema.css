@@ -234,7 +234,13 @@ label.bottone:focus-within {
   white-space: nowrap;
 }
 
-/* Le cinque sezioni della regia su una riga anche a 375 px. */
+/* Le sei sezioni della regia, tre per riga: da sole, l'ultima andrebbe a capo per conto suo. */
+@media (max-width: 519px) {
+  .testata:not(.con-chi) nav a {
+    flex: 1 0 30%;
+  }
+}
+
 @media (max-width: 429px) {
   .testata nav {
     margin-inline: -8px;
@@ -1227,6 +1233,125 @@ li.posto strong + span {
   gap: 16px;
 }
 
+/* I piatti */
+
+h2 .interruttore {
+  padding: 0;
+  gap: 12px;
+  font: inherit;
+  text-align: left;
+}
+
+.piatti {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.piatti > li {
+  padding: 20px 0;
+  border-top: 1px solid var(--riga);
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+:is(.piatti, .modulo-piatto) h3 {
+  min-width: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.testa-piatto {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.foto-piatto {
+  width: 104px;
+  aspect-ratio: 4 / 3;
+  flex-shrink: 0;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+/* Senza foto, uno spazio con il nome. */
+span.foto-piatto {
+  padding: 6px;
+  border: 1.5px dashed var(--riga);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--tenue);
+}
+
+span.foto-piatto > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.possibili {
+  margin: 4px 0 0;
+  padding: 0 0 0 20px;
+}
+
+.possibili strong {
+  color: var(--verde);
+}
+
+.modulo-piatto,
+.modulo-piatto fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.modulo-piatto legend {
+  padding: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.modulo-piatto .bottone.testo {
+  justify-self: center;
+}
+
+.modulo-piatto .opzione {
+  min-height: 48px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.opzione input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--verde);
+  color-scheme: dark;
+}
+
+.scelta-foto {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
 /* Il telecomando: si usa in piedi, con una mano sola. */
 
 .telecomando {
@@ -1640,7 +1765,7 @@ li.posto strong + span {
   color: var(--tenue);
 }
 
-.campo input[aria-invalid='true'] {
+.campo :is(input, textarea)[aria-invalid='true'] {
   border-color: var(--rosa);
 }
 
