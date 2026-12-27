@@ -6,6 +6,7 @@ import { Ritratto } from '../ui/Ritratto'
 import { Accorciato } from './Accorciato'
 import { Anello } from './Anello'
 import { larghezzaACapo, sta } from './larghezza'
+import { useTelefono } from './useTelefono'
 
 /** Oltre, in TV una colonna sola non si leggerebbe più dal divano. */
 export const IN_COLONNA = 16
@@ -15,6 +16,8 @@ const RIGHE_MINIME = 8
 /** Quanti caratteri ha in TV una riga di un nome, alla misura minima. */
 const PER_RIGA = { una: 38, due: 22 }
 const PER_RIGA_NEL_PODIO = { una: 28, due: 20 }
+/** E sul telefono più stretto, dove le righe di testo sono tre. Accanto alla casetta c'è meno posto. */
+const PER_RIGA_AL_TELEFONO = { festa: 19, casa: 15 }
 
 interface Proprieta {
   api: Api
@@ -30,12 +33,16 @@ interface Proprieta {
  * In TV sta sempre tutta sullo schermo, sul telefono scorre con la pagina.
  */
 export function Classifica({ api, righe, evidenza, nelPodio = false }: Proprieta) {
+  const telefono = useTelefono()
   const doppia = righe.length > IN_COLONNA
   const perColonna = Math.max(RIGHE_MINIME, doppia ? Math.ceil(righe.length / 2) : righe.length)
   // Quante righe di testo può avere un nome in TV senza uscire dalla sua.
   const linee = doppia && perColonna <= 10 ? 3 : 2
   const perRiga = (nelPodio ? PER_RIGA_NEL_PODIO : PER_RIGA)[doppia ? 'due' : 'una']
-  const mostrato = (r: InClassifica) => (sta(nomeMostrato(r), perRiga, linee) ? nomeMostrato(r) : nomeCorto(r))
+  const ciSta = (r: InClassifica) => (telefono
+    ? sta(nomeMostrato(r), PER_RIGA_AL_TELEFONO[r.presente ? 'festa' : 'casa'], 3)
+    : sta(nomeMostrato(r), perRiga, linee))
+  const mostrato = (r: InClassifica) => (ciSta(r) ? nomeMostrato(r) : nomeCorto(r))
   return (
     <ol
       className={doppia ? 'classifica doppia' : 'classifica'} aria-label="Classifica"

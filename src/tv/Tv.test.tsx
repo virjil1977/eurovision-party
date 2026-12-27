@@ -474,6 +474,19 @@ describe('top 5', () => {
     expect(senza!.textContent).toBe('Massimiliana Inventatissimi della Prova')
   })
 
+  it('sul telefono di chi è da casa il cognome si accorcia prima, e ancora prima accanto alla casetta', async () => {
+    vi.stubGlobal('matchMedia', (domanda: string) => ({ matches: domanda.includes('max-width') }))
+    const media = { nome: 'Mariangela', cognome: 'Finta della Prova', nickname: 'Lustrini belli' }
+    conVista(vistaTop5([
+      riga('a', 1, 43, { nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!' }),
+      riga('b', 2, 30, media), riga('c', 3, 20, { ...media, presente: false }),
+    ]))
+    await screen.findByRole('list', { name: 'Classifica' })
+    expect([...classifica().querySelectorAll('.nome')].map((n) => (n.querySelector('[aria-hidden]') ?? n).textContent)).toEqual([
+      'Massimiliana I. (Regina dei Lustrini!)', 'Mariangela Finta della Prova (Lustrini belli)', 'Mariangela F. (Lustrini belli)',
+    ])
+  })
+
   it('anche nella frase sotto i punti', async () => {
     const omonima = { nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!' }
     const righe = ['a', 'b', 'c', 'd'].map((id) => riga(id, 1, 12, omonima))
