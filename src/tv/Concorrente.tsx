@@ -1,10 +1,16 @@
 import type { CSSProperties } from 'react'
 import type { Api, VistaShow } from '../api/tipi'
-import { nomeMostrato } from '../lib/nomi'
+import { nomeCorto, nomeMostrato } from '../lib/nomi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
+import { Accorciato } from './Accorciato'
+import { IN_COLONNA } from './Classifica'
 import { commento } from './commento'
-import { larghezza } from './larghezza'
+import { larghezza, sta } from './larghezza'
+
+/** La frase sotto i punti ha tre righe; con la classifica su due colonne sono più corte. */
+const PER_RIGA = 62
+const PER_RIGA_STRETTA = 42
 
 type Top5 = NonNullable<VistaShow['top5']>
 
@@ -12,7 +18,9 @@ type Top5 = NonNullable<VistaShow['top5']>
 export function Concorrente({ api, corrente, classifica }: { api: Api; corrente: NonNullable<Top5['corrente']>; classifica: Top5['classifica'] }) {
   const { totale, pronostici } = corrente
   const nome = nomeMostrato(corrente)
-  const frase = commento(classifica, corrente.id)
+  const intera = commento(classifica, corrente.id)
+  const siVede = sta(intera, classifica.length > IN_COLONNA ? PER_RIGA_STRETTA : PER_RIGA, 3)
+  const frase = siVede ? intera : commento(classifica, corrente.id, nomeCorto)
   return (
     <section className={totale === null ? 'concorrente' : 'concorrente svelato'} aria-label="Concorrente in gara">
       <div className="chi">
@@ -32,7 +40,7 @@ export function Concorrente({ api, corrente, classifica }: { api: Api; corrente:
         {totale !== null && (
           <>
             <strong>{totale} punti</strong>
-            <span style={larghezza(frase)}>{frase}</span>
+            <span style={larghezza(frase)}><Accorciato intero={intera} corto={frase} /></span>
           </>
         )}
       </div>

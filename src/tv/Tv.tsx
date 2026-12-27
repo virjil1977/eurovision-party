@@ -12,7 +12,7 @@ import { useSpettacolo } from './useSpettacolo'
 import { leggiVigilia, Vigilia } from './Vigilia'
 
 const MOUSE_FERMO = 5000
-/** Le foto profilo cambiate non passano dalla diretta. */
+/** Le foto profilo e i nickname cambiati non passano dalla diretta. */
 const PRIMA_DELLO_SHOW = 5000
 
 /** Lo schermo TV (#/tv), con l'accesso della regia. Si guarda soltanto: ciò che mostra lo decide il telecomando. */

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { larghezza, larghezzaACapo } from './larghezza'
+import { larghezza, larghezzaACapo, sta } from './larghezza'
 
 it('su una riga conta tutto il testo', () => {
   expect(larghezza('Maria Antonietta')).toEqual({ '--lettere': 16 })
@@ -16,4 +16,14 @@ it.each([
   ['', 1, 1],
 ])('se può andare a capo conta la più lunga delle due righe: %s', (testo, intero, aCapo) => {
   expect(larghezzaACapo(testo)).toEqual({ '--lettere': intero, '--a-capo': aCapo })
+})
+
+it.each([
+  ['Massimiliana I. (Regina dei Lustrini!)', 22, 2, true],
+  ['Massimiliana I. (Regina dei Lustrini!)', 21, 2, false],
+  ['Massimiliana I. (Regina dei Lustrini!)', 15, 3, true],
+  ['Massimiliana Inventatissimi della Prova (Regina dei Lustrini!)', 30, 2, false],
+  ['Ada', 3, 1, true],
+])('dice se un testo sta in tante righe di tanti caratteri: %s, %i per %i', (testo, perRiga, righe, siSta) => {
+  expect(sta(testo, perRiga, righe)).toBe(siSta)
 })

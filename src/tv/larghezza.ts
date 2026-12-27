@@ -5,9 +5,17 @@ export const larghezza = (testo: string) => ({ '--lettere': Math.max(testo.lengt
 
 /** Come `larghezza`, per un testo che può stare su due righe: aggiunge quanto è lunga la maggiore, divise al meglio. */
 export function larghezzaACapo(testo: string): CSSProperties {
-  const parole = testo.split(' ')
-  const divisioni = parole.slice(1).map((_, i) => (
-    Math.max(parole.slice(0, i + 1).join(' ').length, parole.slice(i + 1).join(' ').length)
-  ))
-  return { ...larghezza(testo), '--a-capo': Math.max(Math.min(testo.length, ...divisioni), 1) } as CSSProperties
+  return { ...larghezza(testo), '--a-capo': Math.max(piuLunga(testo.split(' '), 2), 1) } as CSSProperties
+}
+
+/** Se un testo, diviso al meglio, sta in `righe` righe di `perRiga` caratteri. */
+export const sta = (testo: string, perRiga: number, righe: number) => piuLunga(testo.split(' '), righe) <= perRiga
+
+/** Quanto è lunga la riga maggiore, dividendo al meglio le parole. */
+function piuLunga(parole: string[], righe: number): number {
+  const intera = parole.join(' ').length
+  if (righe === 1) return intera
+  return Math.min(intera, ...parole.slice(1).map((_, i) => (
+    Math.max(parole.slice(0, i + 1).join(' ').length, piuLunga(parole.slice(i + 1), righe - 1))
+  )))
 }

@@ -40,6 +40,16 @@ it('il nickname sta accanto al nome, anche nel saluto', async () => {
   expect(inScena()).toEqual(['Ada (Dada)Finta', 'GinoFinta', 'Ciao, Lia (Lilli)!'])
 })
 
+it('se nome e nickname non ci stanno si accorcia il cognome, e chi ascolta sente tutto', () => {
+  const lunga = ospite('Massimiliana', { cognome: 'Inventata', nickname: 'Regina dei Lustrini!', presente: false })
+  const { container } = apri(lunga, ospite('Lia', { nickname: 'Lilli' }), ...tanti(20))
+  const [prima, seconda] = container.querySelectorAll('li')
+  expect(prima!.querySelector('[aria-hidden="true"]:not(svg)')!.textContent).toBe('Massimiliana I. (Regina dei Lustrini!)')
+  expect(prima!.querySelector('.nome .solo-voce')!.textContent).toBe('Massimiliana Inventata (Regina dei Lustrini!)')
+  expect(prima!.querySelector('.cognome')).toBeNull()
+  expect(seconda!.textContent).toBe('Lia (Lilli)Finta')
+})
+
 it('senza nessuno non lascia un riquadro vuoto, e il primo che entra è salutato', async () => {
   const { container, rilegge } = apri()
   expect(container.innerHTML).toBe('')

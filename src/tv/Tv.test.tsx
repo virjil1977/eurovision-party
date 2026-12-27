@@ -350,13 +350,20 @@ describe('chi è arrivato', () => {
     expect(arrivati()).toEqual(['AdaFinta'])
   })
 
-  it('una foto profilo cambiata, che la diretta non segnala, arriva entro 5 secondi', async () => {
+  it('foto profilo e nickname cambiati, che la diretta non segnala, arrivano entro 5 secondi', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    const { api } = apri({ file: { 'lia.jpg': 'https://foto/lia' } })
+    const { ospite } = apri({ io: 'lia', file: { 'lia.jpg': 'https://foto/lia' } })
     await screen.findByText('FESTA234')
-    api.stato.persone.find((p) => p.id === 'lia')!.foto = 'lia.jpg'
+    const foto = () => document.querySelector('.volto img')?.getAttribute('src')
+    await act(async () => {
+      await ospite.impostaFotoProfilo('lia.jpg')
+      await ospite.impostaNickname('Lilli')
+    })
+    expect(foto()).toBeUndefined()
+    expect(arrivati()).toContain('LiaFinta')
     await act(() => vi.advanceTimersByTimeAsync(5000))
-    expect(document.querySelector('.volto img')?.getAttribute('src')).toBe('https://foto/lia')
+    expect(foto()).toBe('https://foto/lia')
+    expect(arrivati()).toContain('Lia (Lilli)Finta')
   })
 
   it('del voto non mostra e non riceve nulla', async () => {
@@ -436,6 +443,33 @@ describe('top 5', () => {
     screen.getByRole('heading', { name: 'Vince Pina Finta (Pinuccia)!' })
     const sulPodio = [...document.querySelectorAll('.gradino .persona')].map((p) => p.textContent)
     expect(sulPodio).toEqual(['Gino (Gigi) Finta da casa', 'Lia Finta', 'Pina (Pinuccia) Finta'])
+  })
+
+  it('se nome, cognome e nickname non ci stanno si accorcia il cognome, e chi ascolta sente tutto', async () => {
+    const lunga = { nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!' }
+    const altri = (n: number) => Array.from({ length: n }, (_, i) => riga(`p${i}`, i + 3, 20 - i))
+    const vista = (n: number) => vistaTop5([riga('a', 1, 43, lunga), riga('b', 2, 30, { ...lunga, nickname: null }), ...altri(n)])
+    const nomi = () => [...classifica().querySelectorAll('.nome')].slice(0, 2)
+    conVista(vista(2))
+    await screen.findByRole('list', { name: 'Classifica' })
+    expect(nomi()[0]!.textContent).toBe('Massimiliana Inventatissimi della Prova (Regina dei Lustrini!)')
+    cleanup()
+    conVista(vista(18))
+    await screen.findByRole('list', { name: 'Classifica' })
+    const [conNickname, senza] = nomi()
+    expect(conNickname!.querySelector('[aria-hidden]')!.textContent).toBe('Massimiliana I. (Regina dei Lustrini!)')
+    expect(conNickname!.querySelector('.solo-voce')!.textContent).toBe('Massimiliana Inventatissimi della Prova (Regina dei Lustrini!)')
+    expect(senza!.textContent).toBe('Massimiliana Inventatissimi della Prova')
+  })
+
+  it('anche nella frase sotto i punti', async () => {
+    const omonima = { nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!' }
+    const righe = ['a', 'b', 'c', 'd'].map((id) => riga(id, 1, 12, omonima))
+    const corrente = { id: 'a', ...omonima, foto: null, presente: true, totale: 12, pronostici: [] }
+    conVista(vistaTop5(righe, { top5: { corrente, classifica: righe, restanti: [] } }))
+    const corta = 'Massimiliana I. (Regina dei Lustrini!)'
+    await screen.findByText(`A pari merito con ${corta}, ${corta} e ${corta}, al 1° posto.`)
+    expect(document.querySelector('.totale .solo-voce')!.textContent).toContain('Massimiliana Inventatissimi della Prova (Regina')
   })
 
   it('rimontata a metà riparte dallo stesso punto', async () => {

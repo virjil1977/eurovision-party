@@ -149,7 +149,7 @@
   animation: scatto 0.5s 2.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
-.svelato .totale span {
+.svelato .totale > span {
   animation: compare 0.5s 3.1s ease-out backwards;
 }
 
@@ -550,9 +550,11 @@
 }
 
 .arrivati :is(.nome, .cognome) {
-  /* Un margine per le lettere che scendono sotto la riga, che altrimenti sarebbero tagliate. */
-  padding-bottom: 0.15em;
-  margin-bottom: -0.15em;
+  /* Un margine per le lettere che scendono sotto la riga, che altrimenti sarebbero tagliate. Poco: dopo «…» la riga
+     nascosta comincia subito sotto, e ne spunterebbe la cima. */
+  padding-bottom: 0.04em;
+  margin-bottom: -0.04em;
+  line-height: 1.08;
   overflow: hidden;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -809,7 +811,7 @@
   }
 
   /* --posto: quanto è lunga una frase che sta su due righe alla misura intera. Più lunga si rimpicciolisce. */
-  .tv .totale span {
+  .tv .totale > span {
     --posto: 165;
     font-size: clamp(1.15 * var(--u), var(--posto) * var(--u) / var(--lettere), 1em);
     overflow-wrap: anywhere;
@@ -819,7 +821,7 @@
     -webkit-line-clamp: 3;
   }
 
-  .tv .larga .totale span {
+  .tv .larga .totale > span {
     --posto: 108;
   }
 
@@ -1332,12 +1334,13 @@
     font-size: max(1.15 * var(--u), 0.6em);
   }
 
-  /* Senza «da casa» c'è posto per una riga in più, e nel saluto, che non ha il cognome, per due. */
-  .tv .arrivati li:not(:has(.da-casa)) .nome {
+  /* Senza «da casa» c'è posto per una riga in più; senza il cognome, come nel saluto, anche. */
+  .tv .arrivati li:not(:has(.da-casa)) .nome,
+  .tv .arrivati li:not(:has(.cognome)) .nome {
     -webkit-line-clamp: 3;
   }
 
-  .tv .arrivati .salutato:not(:has(.da-casa)) .nome {
+  .tv .arrivati li:not(:has(.da-casa, .cognome)) .nome {
     -webkit-line-clamp: 4;
   }
 

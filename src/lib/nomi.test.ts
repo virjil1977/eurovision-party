@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { erroreNickname, nomeBreve, nomeIntero, nomeMostrato } from './nomi'
+import { erroreNickname, nomeBreve, nomeCorto, nomeIntero, nomeMostrato } from './nomi'
 
 const MARIO = { nome: 'Mario', cognome: 'Rossi' }
 
@@ -10,6 +10,12 @@ it('il nickname va fra parentesi, solo se c’è', () => {
   ])
   const senza = { ...MARIO, nickname: null }
   expect([nomeMostrato(senza), nomeBreve(senza)]).toEqual(['Mario Rossi', 'Mario'])
+})
+
+it('per stringere si accorcia il cognome, mai il nickname; chi non l’ha resta com’è', () => {
+  const pina = { nome: 'Pina', cognome: 'della Prova', nickname: 'Pinuccia' }
+  expect(nomeCorto(pina)).toBe('Pina D. (Pinuccia)')
+  expect(nomeCorto({ ...pina, nickname: null })).toBe('Pina della Prova')
 })
 
 it.each([

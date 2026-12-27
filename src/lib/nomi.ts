@@ -19,6 +19,10 @@ export const nomeMostrato = (persona: Nomi) => conNickname(nomeIntero(persona), 
 /** «Mario (Ciccio)», dove il cognome non c'è o sta a parte. */
 export const nomeBreve = ({ nome, nickname }: Pick<Nomi, 'nome' | 'nickname'>) => conNickname(nome, nickname)
 
+/** «Mario R. (Ciccio)», dove intero non ci sta: così resta il nickname. Chi non l'ha tiene il cognome. */
+export const nomeCorto = (persona: Nomi) =>
+  persona.nickname ? conNickname(`${persona.nome} ${[...persona.cognome][0]?.toUpperCase()}.`, persona.nickname) : nomeIntero(persona)
+
 export const NICKNAME_MASSIMO = 20
 /** Gli spazi come li ripulisce il database. */
 export const pulisciNickname = (testo: string) => testo.trim().replace(/\s+/g, ' ')

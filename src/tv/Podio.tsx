@@ -43,7 +43,7 @@ export function Podio({ api, classifica }: { api: Api; classifica: InClassifica[
             </div>
           ))}
       </section>
-      {altri.length > 0 && <Classifica api={api} righe={altri} />}
+      {altri.length > 0 && <Classifica api={api} righe={altri} nelPodio />}
     </div>
   )
 }

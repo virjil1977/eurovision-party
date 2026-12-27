@@ -1,31 +1,40 @@
 import type { CSSProperties } from 'react'
 import type { Api, InClassifica } from '../api/tipi'
-import { nomeMostrato } from '../lib/nomi'
+import { nomeCorto, nomeMostrato } from '../lib/nomi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
-import { larghezza } from './larghezza'
+import { Accorciato } from './Accorciato'
+import { larghezza, sta } from './larghezza'
 
 /** Oltre, in TV una colonna sola non si leggerebbe più dal divano. */
 export const IN_COLONNA = 16
 /** Con meno righe non si allargano oltre questa misura. */
 const RIGHE_MINIME = 8
 
+/** Quanti caratteri ha in TV una riga di un nome, alla misura minima. */
+const PER_RIGA = { una: 38, due: 22 }
+const PER_RIGA_NEL_PODIO = { una: 28, due: 20 }
+
 interface Proprieta {
   api: Api
   righe: InClassifica[]
   /** Chi ha appena avuto i punti: la sua riga è in evidenza. */
   evidenza?: string
+  /** Accanto al podio, dove è più stretta. */
+  nelPodio?: boolean
 }
 
 /**
  * Le righe sono messe in posizione dal CSS (tv.css): quando ne entra una, le altre scivolano al loro nuovo posto.
  * In TV sta sempre tutta sullo schermo, sul telefono scorre con la pagina.
  */
-export function Classifica({ api, righe, evidenza }: Proprieta) {
+export function Classifica({ api, righe, evidenza, nelPodio = false }: Proprieta) {
   const doppia = righe.length > IN_COLONNA
   const perColonna = Math.max(RIGHE_MINIME, doppia ? Math.ceil(righe.length / 2) : righe.length)
   // Quante righe di testo può avere un nome in TV senza uscire dalla sua.
   const linee = doppia && perColonna <= 10 ? 3 : 2
+  const perRiga = (nelPodio ? PER_RIGA_NEL_PODIO : PER_RIGA)[doppia ? 'due' : 'una']
+  const mostrato = (r: InClassifica) => (sta(nomeMostrato(r), perRiga, linee) ? nomeMostrato(r) : nomeCorto(r))
   return (
     <ol
       className={doppia ? 'classifica doppia' : 'classifica'} aria-label="Classifica"
@@ -38,7 +47,7 @@ export function Classifica({ api, righe, evidenza }: Proprieta) {
         >
           <span className="posizione">{r.posto}</span>
           <Ritratto api={api} persona={r} lato={36} />
-          <span className="nome" style={larghezza(nomeMostrato(r))}>{nomeMostrato(r)}</span>
+          <span className="nome" style={larghezza(mostrato(r))}><Accorciato intero={nomeMostrato(r)} corto={mostrato(r)} /></span>
           {!r.presente && <DaCasa />}
           <strong>{r.punti}<span className="solo-voce"> punti</span></strong>
         </li>

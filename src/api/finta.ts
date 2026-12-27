@@ -269,12 +269,11 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       return percorso
     },
     async impostaFotoProfilo(percorso) {
+      // Senza avvisa(), qui e nel nickname: la tabella delle persone non passa dalla diretta.
       io().foto = percorso
-      avvisa()
     },
     async impostaNickname(nickname) {
       io().nickname = nicknameFinto(nickname)
-      avvisa()
     },
     async eliminaFoto(id) {
       for (const ed of Object.keys(stato.foto)) stato.foto[ed] = stato.foto[ed]!.filter((f) => f.id !== id)
