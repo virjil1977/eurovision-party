@@ -6,12 +6,20 @@ import { usePercorso } from './percorso'
 import { nuovaMemoria } from './regia/contesto'
 import { Regia } from './regia/Regia'
 import { Tv } from './tv/Tv'
+import { VersioneNuova } from './ui/VersioneNuova'
 
 /** Dall'indirizzo decide se aprire la regia (#/regia), lo schermo TV (#/tv) o le pagine degli ospiti. */
 export function Sito({ api }: { api: (ruolo: Ruolo) => Api }) {
   const { sezione } = usePercorso()
   const [memoria] = useState(nuovaMemoria)
-  if (sezione.split('/')[0] === 'regia') return <Regia api={api('regia')} sezione={sezione} memoria={memoria} />
+  // Sulla TV niente avviso: comparirebbe davanti a tutti, e ricaricando si perderebbe il consenso all'audio.
   if (sezione === 'tv') return <Tv api={api('regia')} />
-  return <App api={api('ospite')} />
+  return (
+    <>
+      <VersioneNuova />
+      {sezione.split('/')[0] === 'regia'
+        ? <Regia api={api('regia')} sezione={sezione} memoria={memoria} />
+        : <App api={api('ospite')} />}
+    </>
+  )
 }
