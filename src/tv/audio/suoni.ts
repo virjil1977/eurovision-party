@@ -29,7 +29,7 @@ export interface BancoEffetti extends Banco {
 /** Dal quinto posto al primo si sale. */
 const SCALA = [84, 81, 79, 77, 72]
 
-/** Una frase del presentatore, con la sala attorno; se non è arrivata, silenzio. */
+/** Una registrazione, con la sala attorno; se non è arrivata, silenzio. */
 function parla(b: BancoEffetti, quando: number, frase: AudioBuffer | undefined, sala: number) {
   if (!frase) return
   const voce = b.ctx.createBufferSource()
@@ -39,6 +39,13 @@ function parla(b: BancoEffetti, quando: number, frase: AudioBuffer | undefined, 
   voce.connect(b.uscita)
   voce.connect(eco).connect(b.eco)
   voce.start(quando)
+}
+
+function arpeggio(b: BancoEffetti, quando: number) {
+  tamburo(b, quando, 120, 58, { vol: 0.3, cala: 0.14, eco: 0.3 })
+  soffio(b, quando, 'bandpass', 500, { vol: 0.08, attacco: 0.4, cala: 0.12, eco: 0.5 }, { a: 2200, durante: 0.5 })
+  ;[53, 60, 65, 69, 72, 77].forEach((n, i) =>
+    campana(b, quando + 0.08 + i * 0.075, n, { vol: 0.13 + i * 0.012, cala: 0.4, eco: 0.5, lato: (i - 2.5) / 5 }, 0.5))
 }
 
 export const SUONI = {
@@ -54,12 +61,15 @@ export const SUONI = {
   vincitore(b: BancoEffetti, quando: number) {
     parla(b, quando, b.voci.vincitore, 0.4)
   },
-  /** Un concorrente entra in scena. */
-  chiamata(b: BancoEffetti, quando: number) {
-    tamburo(b, quando, 120, 58, { vol: 0.3, cala: 0.14, eco: 0.3 })
-    soffio(b, quando, 'bandpass', 500, { vol: 0.08, attacco: 0.4, cala: 0.12, eco: 0.5 }, { a: 2200, durante: 0.5 })
-    ;[53, 60, 65, 69, 72, 77].forEach((n, i) =>
-      campana(b, quando + 0.08 + i * 0.075, n, { vol: 0.13 + i * 0.012, cala: 0.4, eco: 0.5, lato: (i - 2.5) / 5 }, 0.5))
+  /** Lo show comincia. */
+  apertura(b: BancoEffetti, quando: number) {
+    if (b.voci.apertura) parla(b, quando, b.voci.apertura, 0)
+    else arpeggio(b, quando)
+  },
+  /** Un concorrente entra in scena, ognuno con lo stacco che gli tocca; se non c'è, un arpeggio. */
+  chiamata(b: BancoEffetti, quando: number, _posto?: number, stacco = '') {
+    if (b.voci[stacco]) parla(b, quando, b.voci[stacco], 0)
+    else arpeggio(b, quando)
   },
   /** Compare una nazione scelta: un colpo sordo e una nota, più forti a ogni posto; il primo è il più atteso. */
   nazione(b: BancoEffetti, quando: number, posto = 1) {
@@ -152,7 +162,7 @@ export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
+  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, apertura: 4.1, chiamata: 5, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
 /** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */

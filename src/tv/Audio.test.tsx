@@ -101,13 +101,14 @@ it('ogni passo suona una volta sola, anche se la vista si rilegge, e segue le an
   const { api, passo } = await apri()
   await accendi()
   await passo('avvia_top5')
-  expect(nomi()).toEqual([])
+  expect(nomi()).toEqual(['apertura'])
+  daCapo()
   await passo('scegli', 'gino')
   await act(async () => api.avvisa())
-  await passano(17)
+  await passano(20)
   expect(suonati).toEqual([
-    ['chiamata', 0], ['annuncio', 13.6], ['nazione', 15.2], ['legge', 15.4], ['annuncio', 10.4], ['nazione', 12], ['legge', 12.2],
-    ['annuncio', 7.2], ['nazione', 8.8], ['legge', 9], ['annuncio', 4], ['nazione', 5.6], ['legge', 5.8], ['annuncio', 0.8], ['nazione', 2.4], ['legge', 2.6],
+    ['chiamata', 0], ['annuncio', 16.6], ['nazione', 18.2], ['legge', 18.4], ['annuncio', 13.4], ['nazione', 15], ['legge', 15.2],
+    ['annuncio', 10.2], ['nazione', 11.8], ['legge', 12], ['annuncio', 7], ['nazione', 8.6], ['legge', 8.8], ['annuncio', 3.8], ['nazione', 5.4], ['legge', 5.6],
   ])
   daCapo()
   await passo('mostra')
@@ -322,7 +323,7 @@ it('sotto un effetto la musica si abbassa, poi torna', async () => {
   await passo('scegli', 'gino')
   await passano(0.5)
   expect(volume()).toBeLessThan(0.5)
-  await passano(3)
+  await passano(6)
   expect(volume()).toBe(1)
 })
 
@@ -359,7 +360,7 @@ it('«Musica» spenta: tace subito, gli effetti restano, e riaccesa torna', asyn
   expect(tv.musica()).toEqual([])
   await passo('avvia_top5')
   await passo('scegli', 'gino')
-  expect(nomi()).toEqual(ENTRA)
+  expect(nomi()).toEqual(['apertura', ...ENTRA])
   expect(tv.musica()).toEqual([])
   await audio(true, true)
   expect(tv.musica()).toHaveLength(1)
@@ -430,6 +431,7 @@ it('a sospensione finita non suonano i passi fatti intanto', async () => {
   const { passo } = await apri()
   const tv = await accendi()
   await passo('avvia_top5')
+  daCapo()
   act(() => tv.passaA('suspended'))
   await passo('scegli', 'gino')
   await accendi()
@@ -441,6 +443,8 @@ it('per quante volte si ripetano, gli effetti finiti non restano attaccati', asy
   const { passo } = await apri()
   const tv = await accendi()
   await passo('avvia_top5')
+  await passano(8)
+  daCapo()
   const collegati = () => tv.nodi.filter((n) => n.tipo === 'volume' && tv.siSente(n)).length
   const prima = collegati()
   for (let i = 0; i < 20; i++) {
@@ -483,7 +487,7 @@ it('se la musica non si riesce a preparare restano gli effetti', async () => {
   expect(tv.musica()).toEqual([])
   await passo('avvia_top5')
   await passo('scegli', 'gino')
-  expect(nomi()).toEqual(ENTRA)
+  expect(nomi()).toEqual(['apertura', ...ENTRA])
 })
 
 it('il telefono di chi è a casa vede la stessa scena ma non suona e non ha il pulsante', async () => {

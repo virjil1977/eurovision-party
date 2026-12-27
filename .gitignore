@@ -7,3 +7,5 @@ dist/
 test-results/
 playwright-report/
 supabase/.temp/
+# Registrazioni altrui: il repository è pubblico
+src/tv/audio/effetti/

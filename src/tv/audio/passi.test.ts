@@ -27,17 +27,29 @@ const suoni = (prima: VistaShow | null, dopo: VistaShow) => suoniDelPasso(prima,
 it('chi entra in scena si sente una volta', () => {
   expect(suoni(vista(null, null), vista('ada', null))).toEqual(ENTRA)
   expect(suoni(vista('ada', PUNTI, [['ada', 1]]), vista('ugo', null, [['ada', 1]]))).toEqual(ENTRA)
-  expect(suoni(fermo, vista(null, null))).toEqual([])
+})
+
+it('l’apertura si sente quando parte lo show', () => {
+  expect(suoni(fermo, vista(null, null))).toEqual(['apertura'])
+  expect(suoni(vista(null, null), vista(null, null))).toEqual([])
+})
+
+it('ogni concorrente ha il suo stacco, e dopo il quarto si ricomincia', () => {
+  const stacco = (gia: number) => {
+    const righe = Array.from({ length: gia }, (_, i): Riga => [`p${i}`, i + 1])
+    return suoniDelPasso(vista(null, null, righe), vista('ada', null, righe))[0]!.frase
+  }
+  expect([0, 1, 2, 3, 4].map(stacco)).toEqual(['ingresso-1', 'ingresso-2', 'ingresso-3', 'ingresso-4', 'ingresso-1'])
 })
 
 it('le nazioni compaiono dalla quinta alla prima, anche con le animazioni ridotte', () => {
   for (const ridotte of [false, true]) {
     const nazioni = suoniDelPasso(vista(null, null), vista('ada', null), ridotte).filter((e) => e.suono === 'nazione')
     expect(nazioni.sort((a, b) => a.tra - b.tra).map((e) => e.posto)).toEqual([5, 4, 3, 2, 1])
-    expect(nazioni.map((e) => e.tra)).toEqual([2.4, 5.6, 8.8, 12, 15.2].map((t) => expect.closeTo(t)))
+    expect(nazioni.map((e) => e.tra)).toEqual([5.4, 8.6, 11.8, 15, 18.2].map((t) => expect.closeTo(t)))
     // Ogni posto è annunciato prima, dopo che la nazione di prima si è vista.
     const annunci = suoniDelPasso(vista(null, null), vista('ada', null), ridotte).filter((e) => e.suono === 'annuncio')
-    expect(annunci.sort((a, b) => a.tra - b.tra).map((e) => [e.posto, e.tra])).toEqual([[5, 0.8], [4, 4], [3, 7.2], [2, 10.4], [1, 13.6]].map(([p, t]) => [p, expect.closeTo(t!)]))
+    expect(annunci.sort((a, b) => a.tra - b.tra).map((e) => [e.posto, e.tra])).toEqual([[5, 3.8], [4, 7], [3, 10.2], [2, 13.4], [1, 16.6]].map(([p, t]) => [p, expect.closeTo(t!)]))
   }
 })
 
@@ -45,7 +57,7 @@ it('di un paese che non è in elenco compare solo il nome', () => {
   const dopo = vista('ada', null)
   dopo.top5!.corrente!.pronostici[0]!.paese = 'Atlantide'
   dopo.top5!.corrente!.pronostici[1]!.paese = ' regno  UNITO'
-  const lette = suoniDelPasso(vista(null, null), dopo).flatMap((e) => e.frase ?? [])
+  const lette = suoniDelPasso(vista(null, null), dopo).filter((e) => e.suono === 'legge').flatMap((e) => e.frase ?? [])
   expect(lette).toEqual(['paese-united-kingdom', 'paese-malta', 'paese-malta', 'paese-malta'])
 })
 

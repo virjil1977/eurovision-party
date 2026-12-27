@@ -8,14 +8,14 @@ export interface Evento {
   suono: Suono
   tra: number
   posto?: number
-  /** Che cosa legge il presentatore: vedi voce.ts. */
+  /** Che cosa legge il presentatore, o quale stacco suona: vedi voce.ts. */
   frase?: string
 }
 
 /** I tempi delle animazioni in tv.css: se cambiano lì, cambiano qui. */
 export const TEMPI = {
-  /** Le nazioni scelte, dal quinto posto al primo: valgono anche con le animazioni ridotte, perché sono l'attesa. */
-  primaNazione: 2.4,
+  /** Dopo lo stacco d'ingresso, le nazioni scelte, dal quinto posto al primo: valgono anche con le animazioni ridotte, perché sono l'attesa. */
+  primaNazione: 5.4,
   fraLeNazioni: 3.2,
   /** Quanto prima della nazione il presentatore ne annuncia il posto. */
   annuncio: 1.6,
@@ -29,6 +29,8 @@ export const TEMPI = {
   /** La riga entra in classifica. */
   riga: 7.4,
 }
+/** Gli stacchi d'ingresso, `ingresso-1`…: a ogni concorrente tocca il successivo. */
+const INGRESSI = 4
 /** Con le animazioni ridotte compare tutto insieme: i cinque tocchi si sgranano appena, per distinguerli, e si legge solo il totale. */
 const RIDOTTI: typeof TEMPI = { ...TEMPI, primoPunto: 0, fraIPunti: 0.06, totale: 0.4, riga: 0 }
 
@@ -73,14 +75,15 @@ export function scena({ fase, top5 }: VistaShow): string {
  * `ridotte`: chi guarda ha chiesto meno animazioni.
  */
 export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte = false): Evento[] {
+  if (!prima) return []
   const corrente = dopo.top5?.corrente
-  if (!prima || !corrente) return []
+  if (!corrente) return prima.fase === 'fermo' && dopo.fase === 'top5' && !dopo.top5?.classifica.length ? [{ suono: 'apertura', tra: 0 }] : []
   // Chi era già in classifica può tornare in scena solo con «Indietro».
   if (prima.top5?.classifica.some((r) => r.id === corrente.id)) return []
   if (corrente.totale === null) {
     if (prima.top5?.corrente?.id === corrente.id) return []
     return [
-      { suono: 'chiamata', tra: 0 },
+      { suono: 'chiamata', tra: 0, frase: `ingresso-${(dopo.top5!.classifica.length % INGRESSI) + 1}` },
       ...corrente.pronostici.flatMap(({ posto, paese }): Evento[] => {
         const tra = TEMPI.primaNazione + (5 - posto) * TEMPI.fraLeNazioni
         const frase = fraseDelPaese(paese)

@@ -128,13 +128,13 @@
 
 /* Le nazioni scelte compaiono una alla volta, dal quinto posto al primo: vedi audio/passi.ts. */
 .scopre .pronostici .paese {
-  animation: nazione 0.5s calc(2.4s + (5 - var(--n)) * 3.2s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation: nazione 0.5s calc(5.4s + (5 - var(--n)) * 3.2s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
 
 /* Non è un ornamento: senza, chi ha chiesto meno animazioni vedrebbe tutto subito. Compaiono, ma non si muovono. */
 @media (prefers-reduced-motion: reduce) {
   .scopre .pronostici .paese {
-    animation: compare 0.01s calc(2.4s + (5 - var(--n)) * 3.2s) backwards !important;
+    animation: compare 0.01s calc(5.4s + (5 - var(--n)) * 3.2s) backwards !important;
   }
 }
 
