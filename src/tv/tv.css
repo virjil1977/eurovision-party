@@ -261,7 +261,8 @@
   color: var(--notte);
 }
 
-.concorrente ~ .classifica strong {
+.concorrente ~ .classifica strong,
+.aggiunta:has(.concorrente) ~ .classifica strong {
   animation: scatto 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
