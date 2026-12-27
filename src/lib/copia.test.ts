@@ -68,14 +68,22 @@ describe('copia della serata', () => {
         persona('zoe', 'Zoë', { ...gioco, presente: false, punti_top5: 12, posto_top5: 1 }),
       ],
       voti_top5: [],
-      voti_piatti: [{ persona: 'lia', piatto: 'Tiramisù', risposta: 'Caffè', giusta: true }],
+      voti_piatti: [
+        { persona: 'lia', piatto: 'Tiramisù', risposta: 'Caffè', giusta: true },
+        { persona: 'lia', piatto: 'Polpette', risposta: 'Menta', giusta: false },
+      ],
     }), scarica))
     expect(righe(file['classifica.csv']!)).toEqual([
       'Posto Eurovision;Nickname;Presenza;Punti top 7;Punti Ingrediente misterioso;Totale della serata;Posto della serata',
       '1;Zoë;da casa;12;;;',
       '2;Lia;alla festa;0;20;20;1',
     ])
-    expect(righe(file['voti.csv']!)[1]).toBe('Lia;Ingrediente misterioso;Tiramisù;Caffè;;;sì;')
+    expect(righe(file['voti.csv']!).slice(1)).toEqual([
+      'Lia;Ingrediente misterioso;Tiramisù;Caffè;;;sì;', 'Lia;Ingrediente misterioso;Polpette;Menta;;;no;',
+    ])
+    const json = JSON.parse(strFromU8(file['serata.json']!))
+    expect(json.voti_piatti).toHaveLength(2)
+    expect(json.persone[0]).toMatchObject({ nome: 'Lia', punti_top5: 0, punti_gioco2: 20, totale: 20, posto: 1 })
   })
 
   it("se la top 7 è esclusa la classifica è quella del gioco dell'anno", async () => {

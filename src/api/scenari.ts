@@ -93,8 +93,8 @@ const PIATTI = ([
   }
 })
 
-/** Il gioco acceso, con `quanti` piatti; `chi` risponde quasi a tutti e indovina ogni tanto, sempre allo stesso modo. */
-function conPiatti(quanti: number, chi: string[]) {
+/** I piatti di `edizione`: sono `quanti`; `chi` risponde quasi a tutti e indovina ogni tanto, sempre allo stesso modo. */
+function conPiatti(quanti: number, chi: string[], edizione = 'ed-2027') {
   const piatti = PIATTI.slice(0, quanti)
   const sue = (i: number): Risposte => Object.fromEntries(piatti.flatMap((p, n) => {
     if ((i + n) % 9 === 8) return []
@@ -102,8 +102,8 @@ function conPiatti(quanti: number, chi: string[]) {
     return [[p.id, giusta ? p.giusta : p.opzioni.filter((o) => o.id !== p.giusta)[(i + n) % 4]!.id]]
   }))
   return {
-    piatti: { 'ed-2027': piatti },
-    risposte: { 'ed-2027': Object.fromEntries(chi.map((persona, i) => [persona, sue(i)])) },
+    piatti: { [edizione]: piatti },
+    risposte: { [edizione]: Object.fromEntries(chi.map((persona, i) => [persona, sue(i)])) },
     file: Object.fromEntries(piatti.flatMap((p, i) =>
       p.immagine ? [[p.immagine, immagine(`hsl(${i * 36 + 10} 50% 40%)`, `Piatto ${i + 1}`, 1600, 1200)]] : [])),
   }
@@ -203,11 +203,11 @@ function pronostico(i: number): string[] {
   return UFFICIALE.map((canzone, posto) => (giusti >> posto) & 1 ? canzone : sbagliate[(posto + i) % sbagliate.length]!)
 }
 
-/** Tre serate concluse, con classifica, foto e punteggi; la quarta è in corso, seguita da casa. */
+/** Tre serate concluse, con classifica, foto e punteggi, l'ultima anche con il gioco dei piatti; la quarta è in corso, seguita da casa. */
 function conAnni(quanti: number): Partial<StatoFinto> {
   const { persone, file } = conRitratti([PINA, ...INVITATI.slice(0, quanti - 1)], 3)
   const riga = (p: (typeof persone)[number], i: number, punti: number | null, posto: number | null): Risultato => ({
-    persona: p.id, nome: p.nome, foto: p.foto, presente: i % 5 !== 0, punti_top5: punti, posto_top5: posto,
+    persona: p.id, nome: p.nome, foto: p.foto, presente: i % 5 !== 1, punti_top5: punti, posto_top5: posto,
     punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
   })
   /** Il primo anno Pina, e ogni anno l'ultima persona, non avevano un voto completo. */
@@ -224,19 +224,21 @@ function conAnni(quanti: number): Partial<StatoFinto> {
   const serate = [2024, 2025, 2026].map((a, i) => ({
     id: `ed-${a}`, anno: a, ...conScatti(`ed-${a}`, `${a}-05-16`, [0, 5, 14][i]!, ['pina', 'invitato-1', 'invitato-2']),
   }))
-  const risultati = Object.fromEntries(serate.map(({ id }, i) => [id, anno(i)]))
+  const cena = conPiatti(5, persone.filter((_, i) => i % 5 !== 1).map((p) => p.id), 'ed-2026')
+  const risultati = Object.fromEntries(serate.map(({ id }, i) => [id, id === 'ed-2026' ? coiPiatti(anno(i), cena.piatti[id]!, cena.risposte[id]!) : anno(i)]))
   const punteggi = [82, 76, 76, 71, 64, 63, 58, 52, 52, 50, 47, 44, 41, 38, 36, 30, 22, 18]
   return {
     ...base, persone, io: 'pina',
-    edizioni: [edizioneFinta({ top5_aperta: true }), ...serate.map(({ id, anno }) => edizioneFinta({ id, anno, stato: 'conclusa' }))],
+    edizioni: [edizioneFinta({ top5_aperta: true }), ...serate.map(({ id, anno }) =>
+      edizioneFinta({ id, anno, stato: 'conclusa', ...(id === 'ed-2026' && { piatti_esclusa: false, piatti_svelati: true }) }))],
     partecipazioni: ['ed-2027', ...serate.map((s) => s.id)].map((edizione) => ({ ...mia, edizione, presente: edizione !== 'ed-2027' })),
     canzoni: Object.fromEntries(['ed-2027', ...serate.map((s) => s.id)].map((id) => [id, CANZONI])),
     ufficiali: Object.fromEntries(serate.map(({ id }) => [id, UFFICIALE])),
     voti: Object.fromEntries(serate.map(({ id }, i) => [id, voto(0, i)])),
     votiAltrui: Object.fromEntries(serate.map(({ id }, giro) => [id, Object.fromEntries(persone.map((p, i) => [p.id, voto(i, giro)]))])),
-    risultati,
+    risultati, piatti: cena.piatti, risposte: cena.risposte,
     foto: Object.fromEntries(serate.map(({ id, scatti }) => [id, scatti])),
-    file: Object.assign({}, file, ...serate.map((s) => s.file)),
+    file: Object.assign({}, file, cena.file, ...serate.map((s) => s.file)),
     generale: persone.slice(0, -1).map((_, i): RigaGenerale => {
       // Pina è quinta.
       const p = persone[i === 4 ? 0 : i < 4 ? i + 1 : i]!
@@ -250,6 +252,18 @@ function conAnni(quanti: number): Partial<StatoFinto> {
       }
     }),
   }
+}
+
+/** I risultati di un anno con in più i punti dei piatti; come nel database, il posto della serata è dei soli presenti. */
+function coiPiatti(risultati: Risultato[], piatti: PiattoFinto[], risposte: Record<string, Risposte>): Risultato[] {
+  const righe = risultati.map((r): Risultato => {
+    const nome_gioco2 = 'Ingrediente misterioso'
+    if (!r.presente) return { ...r, nome_gioco2 }
+    const punti_gioco2 = piatti.filter((p) => risposte[r.persona]?.[p.id] === p.giusta).length
+    const punti_top5 = r.punti_top5 ?? 0
+    return { ...r, nome_gioco2, punti_gioco2, punti_top5, totale: punti_top5 + punti_gioco2 }
+  })
+  return righe.map((r) => ({ ...r, posto: r.totale === null ? null : 1 + righe.filter((a) => a.totale !== null && a.totale > r.totale!).length }))
 }
 
 /** Come conShow, con due serate alle spalle: qualcuno è alla prima volta e una persona stavolta non c'è. */

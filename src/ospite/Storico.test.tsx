@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
 import type { Risultato } from '../api/tipi'
@@ -66,8 +66,8 @@ it('ha il podio Eurovision con i punti e i pari merito, senza chi non è in clas
   await apri()
   await screen.findByRole('list', { name: 'Podio Eurovision' })
   expect(righe('Podio Eurovision')).toEqual(['1°Ada20 punti', '1°Pinatu20 punti', '3°Lia12 punti'])
-  // Il gioco dell'anno arriva con la seconda fase.
-  expect(document.body.textContent).not.toMatch(/podio della serata|ingrediente/i)
+  // Senza il gioco dei piatti non se ne parla.
+  expect(document.body.textContent).not.toMatch(/podio della serata|ingrediente|piatti/i)
 })
 
 it('mostra il risultato ufficiale e quali miei pronostici erano giusti', async () => {
@@ -89,6 +89,46 @@ it.each([
   await apri({ voti: voto ? { 'ed-2027': voto } : {}, risultati: { 'ed-2027': [riga('Pina', null, null), riga('Lia', 12, 1)] } })
   await screen.findByText(testo)
   expect(righe('Il risultato ufficiale')[0]).toBe(prima)
+})
+
+describe('con il gioco dei piatti', () => {
+  const conPiatti = (r: Risultato, piatti: number | null, posto: number | null): Risultato => ({
+    ...r, nome_gioco2: 'Ingrediente misterioso', punti_gioco2: piatti, posto, totale: piatti === null ? null : (r.punti_top5 ?? 0) + piatti,
+  })
+  const acceso = { piatti_esclusa: false }
+  const titoli = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+
+  it('dopo il podio Eurovision c’è quello della serata, con i punti dei due giochi; chi era da casa è solo nel primo', async () => {
+    await apri({
+      edizioni: [edizione(2027, acceso)],
+      risultati: { 'ed-2027': [
+        conPiatti(riga('Ugo', 0, null), 12, 4), conPiatti(riga('Lia', 12, 3), 3, 3), conPiatti({ ...riga('Gino', 43, 1), presente: false }, null, null),
+        conPiatti(riga('Pina', 20, 2), 0, 1), conPiatti(riga('Ada', 9, 4), 11, 1),
+      ] },
+    })
+    await screen.findByRole('list', { name: 'Podio della serata' })
+    expect(titoli()).toEqual(['Podio Eurovision', 'Podio della serata', 'Il risultato ufficiale', 'Le foto'])
+    expect(righe('Podio della serata')).toEqual([
+      '1°Ada20 punti9 Eurovision + 11 piatti', '1°Pinatu20 punti20 Eurovision + 0 piatti',
+      '3°Lia15 punti12 Eurovision + 3 piatti', '4°Ugo12 punti0 Eurovision + 12 piatti',
+    ])
+    expect(righe('Podio Eurovision')).toEqual(['1°Gino43 punti', '2°Pinatu20 punti', '3°Lia12 punti', '4°Ada9 punti'])
+  })
+
+  it.each([
+    ['senza voti', {}],
+    ['con i voti dati prima di spegnerlo', FINALE.voti],
+  ])('senza il gioco Eurovision c’è solo il podio della serata, e del voto non si parla: %s', async (_caso, voti) => {
+    await apri({
+      edizioni: [edizione(2027, { ...acceso, top5_esclusa: true })], voti,
+      risultati: { 'ed-2027': [conPiatti(riga('Pina', null, null), 3, 2), conPiatti(riga('Lia', null, null), 5, 1)] },
+    })
+    await screen.findByRole('list', { name: 'Podio della serata' })
+    expect(titoli()).toEqual(['Podio della serata', 'Il risultato ufficiale', 'Le foto'])
+    expect(righe('Podio della serata')).toEqual(['1°Lia5 punti5 piatti', '2°Pinatu3 punti3 piatti'])
+    expect(righe('Il risultato ufficiale')[0]).toBe('1ItaliaArtista 1, Titolo 1')
+    expect(screen.getByRole('main').textContent).not.toMatch(/voto|votato|indovinat|scelto/i)
+  })
 })
 
 it('l’ultimo anno è aperto; gli altri si leggono solo aprendoli, e restano aperti alle riletture', async () => {
