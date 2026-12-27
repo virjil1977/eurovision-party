@@ -1,9 +1,9 @@
 import { ErroreApi } from '../lib/errori'
-import { PUNTI } from '../lib/punti'
+import { POSTI, PUNTI } from '../lib/punti'
 import type { StatoFinto } from './finta'
 import type { AzioneShow, InClassifica, Mini, VistaShow, Voto } from './tipi'
 
-// Lo show della top 5 in memoria, come in 003_show.sql: stesse azioni permesse, versioni, punti e parità.
+// Lo show della top 7 in memoria, come in 003_show.sql: stesse azioni permesse, versioni, punti e parità.
 // tests/sql/finta.test.ts lo confronta con il database. Piatti e finale non ci sono: qui nessuno vota i piatti.
 
 export interface ShowFinto {
@@ -31,7 +31,7 @@ function puntiTop5(stato: StatoFinto, ed: string): Map<string, number> {
   const punti = new Map<string, number>()
   for (const { edizione, persona } of stato.partecipazioni) {
     const voto = votoDi(stato, ed, persona)
-    if (edizione !== ed || voto.filter(Boolean).length !== 5) continue
+    if (edizione !== ed || voto.filter(Boolean).length !== POSTI) continue
     punti.set(persona, voto.reduce((somma, canzone, i) => somma + puntiPosto(stato, ed, i + 1, canzone), 0))
   }
   return punti

@@ -1,5 +1,6 @@
 import type { Api, Voto } from '../api/tipi'
 import { codiceDi } from '../lib/errori'
+import { PUNTI } from '../lib/punti'
 
 export type StatoPosto = 'salvo' | 'salvato' | 'non_salvato'
 
@@ -41,7 +42,7 @@ const POSTO_RIFIUTATO = new Set(['non_autorizzato', 'dati_non_validi'])
 const ATTESE = [3000, 6000, 12_000, 15_000]
 
 export const VOTO_IGNOTO: StatoVoto = {
-  salvato: null, scelte: null, posti: [null, null, null, null, null], errore: null, rifiuto: null,
+  salvato: null, scelte: null, posti: PUNTI.map(() => null), errore: null, rifiuto: null,
 }
 
 export function creaVoti(api: Api): Voti {

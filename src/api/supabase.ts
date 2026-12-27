@@ -1,6 +1,7 @@
 import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
 import { dallaPiuRecente } from '../lib/edizioni'
 import { codiceDi, ErroreApi } from '../lib/errori'
+import { votoVuoto } from '../lib/punti'
 import { segui } from './diretta'
 import { traduci, unaAllaVolta, type Diagnosi } from './guasti'
 import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Risultato, Segreti, Spazio } from './tipi'
@@ -155,7 +156,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       const scelte = await dati<{ posto: number; canzone: string }[]>(
         sb.from('voti_top5').select('posto, canzone').eq('edizione', edizione),
       )
-      return [1, 2, 3, 4, 5].map((posto) => scelte.find((s) => s.posto === posto)?.canzone ?? null)
+      return votoVuoto().map((_, i) => scelte.find((s) => s.posto === i + 1)?.canzone ?? null)
     },
     async mieNote(edizione) {
       const note = await dati<{ canzone: string; testo: string }[]>(

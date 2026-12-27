@@ -1,5 +1,5 @@
 import type { Api, Voto } from '../api/tipi'
-import { PUNTI } from '../lib/punti'
+import { PUNTI, votoVuoto } from '../lib/punti'
 import { Attesa } from '../ui/Attesa'
 import { inOrdineDiPaese, Posto, restano } from '../ui/Posto'
 import { Conferma } from './Conferma'
@@ -14,9 +14,9 @@ async function leggi(api: Api, edizione: string) {
   return { canzoni, salvato: risultato }
 }
 
-const VUOTO: Voto = [null, null, null, null, null]
+const VUOTO = votoVuoto()
 
-/** I primi cinque veri della finale. Lo show è un'altra cosa: qui non si svela nulla. */
+/** I primi sette veri della finale. Lo show è un'altra cosa: qui non si svela nulla. */
 export function Risultato(schermata: Schermata) {
   const { api, edizione } = schermata
   const { dati, errore, rileggi } = useDati(schermata, leggi)
@@ -41,13 +41,13 @@ export function Risultato(schermata: Schermata) {
       <h1>Risultato della finale</h1>
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <p>
-        Scrivi qui i primi 5 veri, quando la finale in TV è finita. Non è lo show: gli ospiti non vedono nulla
+        Scrivi qui i primi 7 veri, quando la finale in TV è finita. Non è lo show: gli ospiti non vedono nulla
         {conclusa ? ' finché non salvi.' : '.'}
       </p>
       {canzoni.length < CANZONI_MINIME ? (
         <p>Prima servono almeno {CANZONI_MINIME} canzoni, in <a href="#/regia/prepara">Prepara</a>.</p>
       ) : (
-        <section className="scheda" aria-label="I primi 5 della finale">
+        <section className="scheda" aria-label="I primi 7 della finale">
           <div className="posti">
             {scelte.map((scelta, i) => (
               <Posto
@@ -60,7 +60,7 @@ export function Risultato(schermata: Schermata) {
           {azione.errore && !uguale && (
             <p className="errore" role="alert">
               {spiega(azione.errore)}.
-              {azione.errore === 'show_iniziato' && ' Per cambiare il risultato, torna indietro nello show a prima della top 5.'}
+              {azione.errore === 'show_iniziato' && ' Per cambiare il risultato, torna indietro nello show a prima della top 7.'}
             </p>
           )}
           {conclusa ? (

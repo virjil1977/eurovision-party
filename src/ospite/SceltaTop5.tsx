@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Canzone } from '../api/tipi'
 import { messaggio } from '../lib/errori'
-import { PUNTI } from '../lib/punti'
+import { POSTI, PUNTI } from '../lib/punti'
 import { inOrdineDiPaese, Posto, restano } from '../ui/Posto'
 import { SceltaInAttesa } from './AvvisoVoto'
 import { ChiudiVoto } from './ChiudiVoto'
@@ -29,12 +29,12 @@ interface Proprieta {
   rileggi: () => void
 }
 
-/** I cinque posti da riempire e, sotto, la chiusura. */
+/** I sette posti da riempire e, sotto, la chiusura. */
 export function SceltaTop5({ canzoni, note, voto, archivio, errore, chiudi, chiusa, rileggi }: Proprieta) {
   const [chiudendo, setChiudendo] = useState(false)
   const scelte = voto.scelte ?? []
   const perPaese = inOrdineDiPaese(canzoni)
-  const manca = 5 - quanteScelte(scelte)
+  const manca = POSTI - quanteScelte(scelte)
   const inViaggio = voto.posti.some((stato) => stato === 'salvo' || stato === 'non_salvato')
 
   return (
@@ -57,7 +57,7 @@ export function SceltaTop5({ canzoni, note, voto, archivio, errore, chiudi, chiu
         nota={
           manca ? restano(manca)
           : inViaggio ? 'Aspetta che tutte le scelte siano salvate.'
-          : 'Hai scelto tutti e 5 i posti.'
+          : 'Hai scelto tutti e 7 i posti.'
         }
         occupato={chiudendo} occupa={setChiudendo} ricontrolla={archivio.ricontrolla} chiudi={chiudi} chiusa={chiusa} rileggi={rileggi}
       />

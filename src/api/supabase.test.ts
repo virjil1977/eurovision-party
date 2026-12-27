@@ -268,9 +268,9 @@ describe('letture', () => {
     expect(c.rpc).toHaveBeenLastCalledWith('rinomina_persona', { p_persona: 'p', p_nickname: 'Pina' })
   })
 
-  it('mette nel voto cinque posti, vuoti dove manca la scelta', async () => {
+  it('mette nel voto sette posti, vuoti dove manca la scelta', async () => {
     c.risposte.voti_top5 = [ok([{ posto: 4, canzone: 'd' }, { posto: 1, canzone: 'a' }])]
-    expect(await api().mioVoto('e')).toEqual(['a', null, null, 'd', null])
+    expect(await api().mioVoto('e')).toEqual(['a', null, null, 'd', null, null, null])
   })
 
   it('dà le note per canzone, solo quelle dell’edizione', async () => {

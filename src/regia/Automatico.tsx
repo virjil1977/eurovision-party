@@ -1,12 +1,13 @@
 import { useEffect, useReducer, useState } from 'react'
 import type { AzioneShow, VistaShow } from '../api/tipi'
+import { POSTI } from '../lib/punti'
 import { TEMPI } from '../tv/audio/passi'
 import { useSchermoAcceso } from '../tv/useSchermoAcceso'
 
 /** Le attese, in secondi. La prima lascia finire lo stacco d'apertura. */
 const DALL_AVVIO = 5
 /** Quando in TV c'è anche la prima nazione, e il tempo di leggerla; poi otto secondi per guardare la classifica intera. */
-const CLASSIFICA_INTERA = TEMPI.primaNazione + 4 * TEMPI.fraLeNazioni + 1
+const CLASSIFICA_INTERA = TEMPI.primaNazione + (POSTI - 1) * TEMPI.fraLeNazioni + 1
 const PRIMA_DEI_PUNTI = CLASSIFICA_INTERA + 8
 /** I punti, il nome che va al suo posto e il tempo di leggere il commento. */
 const PRIMA_DEL_PROSSIMO = TEMPI.riga + 8

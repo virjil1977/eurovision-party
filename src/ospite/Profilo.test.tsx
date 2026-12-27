@@ -145,37 +145,37 @@ describe('foto', () => {
   })
 })
 
-describe('top 5 e avvisi', () => {
+describe('top 7 e avvisi', () => {
   const SVELATA: VistaShow = { versione: 3, fase: 'top5', azioni: [], top5Finito: true, piattiFinito: false }
-  const voto = (n: number) => ({ voti: { 'ed-2027': [1, 2, 3, 4, 5].map((p) => (p <= n ? `c${p}` : null)) } })
+  const voto = (n: number) => ({ voti: { 'ed-2027': [1, 2, 3, 4, 5, 6, 7].map((p) => (p <= n ? `c${p}` : null)) } })
   const chiusa = { partecipazioni: [{ ...mia, top5_chiuso: true }] }
 
   it.each<[string, Partial<Edizione>, Partial<StatoFinto>, string]>([
-    ['aperta, senza scelte', { top5_aperta: true }, {}, 'Ascolta le canzoni e indovina i primi 5 posti della finale.'],
-    ['aperta, una scelta', { top5_aperta: true }, voto(1), 'Hai scelto 1 posto su 5. Puoi cambiarlo finché non chiudi la votazione.'],
-    ['aperta, tre scelte', { top5_aperta: true }, voto(3), 'Hai scelto 3 posti su 5. Puoi cambiarli finché non chiudi la votazione.'],
-    ['chiusa da me', { top5_aperta: true }, { ...voto(5), ...chiusa }, 'La tua votazione è chiusa. Ora aspetta la rivelazione dei punti.'],
-    ['chiusa dalla regia, completa', {}, voto(5), 'La votazione è chiusa e il tuo voto è completo. Ora aspetta la rivelazione dei punti.'],
-    ['chiusa dalla regia, incompleta', {}, voto(4), 'In questo momento la votazione è chiusa. Hai scelto 4 posti su 5: per giocare servono tutti.'],
+    ['aperta, senza scelte', { top5_aperta: true }, {}, 'Ascolta le canzoni e indovina i primi 7 posti della finale.'],
+    ['aperta, una scelta', { top5_aperta: true }, voto(1), 'Hai scelto 1 posto su 7. Puoi cambiarlo finché non chiudi la votazione.'],
+    ['aperta, tre scelte', { top5_aperta: true }, voto(3), 'Hai scelto 3 posti su 7. Puoi cambiarli finché non chiudi la votazione.'],
+    ['chiusa da me', { top5_aperta: true }, { ...voto(7), ...chiusa }, 'La tua votazione è chiusa. Ora aspetta la rivelazione dei punti.'],
+    ['chiusa dalla regia, completa', {}, voto(7), 'La votazione è chiusa e il tuo voto è completo. Ora aspetta la rivelazione dei punti.'],
+    ['chiusa dalla regia, incompleta', {}, voto(6), 'In questo momento la votazione è chiusa. Hai scelto 6 posti su 7: per giocare servono tutti.'],
     ['non ancora aperta', {}, {}, 'In questo momento la votazione è chiusa. La apre la regia.'],
-    ['si sta svelando', { in_rivelazione: 'top5' }, voto(5), 'La regia sta svelando i punti della top 5.'],
-    ['svelata', {}, { ...voto(5), ...chiusa, viste: { 'ed-2027': SVELATA } }, 'I punti della top 5 sono stati svelati.'],
-    ['esclusa', { top5_esclusa: true }, {}, 'Questa volta la top 5 non si gioca.'],
+    ['si sta svelando', { in_rivelazione: 'top5' }, voto(7), 'La regia sta svelando i punti della top 7.'],
+    ['svelata', {}, { ...voto(7), ...chiusa, viste: { 'ed-2027': SVELATA } }, 'I punti della top 7 sono stati svelati.'],
+    ['esclusa', { top5_esclusa: true }, {}, 'Questa volta la top 7 non si gioca.'],
     ['serata rimessa in preparazione', { stato: 'preparazione', top5_aperta: true }, {}, 'La serata del 2027 non è in corso. Aspetta la regia.'],
-    ['serata conclusa', { stato: 'conclusa' }, voto(5), 'La serata del 2027 è conclusa.'],
+    ['serata conclusa', { stato: 'conclusa' }, voto(7), 'La serata del 2027 è conclusa.'],
   ])('%s', async (_caso, edizione, stato, testo) => {
     await apri(stato, edizione)
     screen.getByText(testo)
   })
 
   it.each<[string, Partial<Edizione>, Partial<StatoFinto>, string | null]>([
-    ['aperta, senza scelte', { top5_aperta: true }, {}, 'Vota i primi 5'],
+    ['aperta, senza scelte', { top5_aperta: true }, {}, 'Vota i primi 7'],
     ['aperta, tre scelte', { top5_aperta: true }, voto(3), 'Continua a votare'],
-    ['chiusa da me', { top5_aperta: true }, { ...voto(5), ...chiusa }, 'Rivedi il tuo voto'],
-    ['chiusa dalla regia, con un voto', {}, voto(4), 'Rivedi il tuo voto'],
+    ['chiusa da me', { top5_aperta: true }, { ...voto(7), ...chiusa }, 'Rivedi il tuo voto'],
+    ['chiusa dalla regia, con un voto', {}, voto(6), 'Rivedi il tuo voto'],
     ['non ancora aperta', {}, {}, null],
-    ['si sta svelando', { in_rivelazione: 'top5' }, voto(5), null],
-    ['esclusa', { top5_esclusa: true }, voto(5), null],
+    ['si sta svelando', { in_rivelazione: 'top5' }, voto(7), null],
+    ['esclusa', { top5_esclusa: true }, voto(7), null],
   ])('%s: porta al voto e alle canzoni', async (_caso, edizione, stato, testo) => {
     await apri(stato, edizione)
     const link = [...document.querySelectorAll('main a')].map((a) => [a.textContent, a.getAttribute('href')])
@@ -216,7 +216,7 @@ describe('diretta', () => {
     expect(api.seguaci()).toBe(1)
     api.stato.edizioni[0]!.top5_aperta = true
     act(() => api.avvisa())
-    await screen.findByText('Ascolta le canzoni e indovina i primi 5 posti della finale.')
+    await screen.findByText('Ascolta le canzoni e indovina i primi 7 posti della finale.')
     unmount()
     expect(api.seguaci()).toBe(0)
   })

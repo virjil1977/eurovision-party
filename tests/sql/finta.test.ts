@@ -16,8 +16,8 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
     await chiama(REGIA, 'imposta_canzoni', id, righe(8))
     await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
     const c = await canzoni(REGIA, id)
-    // Anna 43, Bruno e Carla pari a 12, Dario 0, Elsa incompleta.
-    const scelte = [[1, 2, 3, 4, 5], [1, 6, 7, 8, 2], [1, 7, 6, 8, 3], [2, 3, 4, 5, 1], [1, 2, 3]]
+    // Anna 52, Bruno e Carla pari a 12, Dario 0, Elsa incompleta.
+    const scelte = [[1, 2, 3, 4, 5, 6, 7], [1, 6, 7, 8, 2, 3, 4], [1, 7, 6, 8, 3, 2, 4], [2, 3, 4, 5, 1, 7, 6], [1, 2, 3]]
     const persone: string[] = []
     for (const [i, nome] of ['Anna', 'Bruno', 'Carla', 'Dario', 'Elsa'].entries()) {
       persone.push(await entra(TELEFONI[i]!, id, nome, i === 1 ? 'casa' : 'festa'))
@@ -36,7 +36,7 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
       voti: { [id]: scelte[0]!.map((n) => c[n - 1]!) },
       votiAltrui: {
         [id]: Object.fromEntries(persone.slice(1).map((p, i) =>
-          [p, [0, 1, 2, 3, 4].map((n) => c[(scelte[i + 1]![n] ?? 0) - 1] ?? null)])),
+          [p, [0, 1, 2, 3, 4, 5, 6].map((n) => c[(scelte[i + 1]![n] ?? 0) - 1] ?? null)])),
       },
     })
     const regia = regiaFinta(ospite)
@@ -64,8 +64,8 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
     const [anna, bruno, carla, dario, elsa] = persone as [string, string, string, string, string]
 
     expect(await passo('avvia_top5')).toEqual({ rifiuto: 'azione_non_permessa' })
-    await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 5))
-    await regia.impostaRisultato(id, c.slice(0, 5))
+    await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 7))
+    await regia.impostaRisultato(id, c.slice(0, 7))
     await passo('avvia_top5')
     expect(await passo('mostra')).toEqual({ rifiuto: 'azione_non_permessa' })
     expect(await passo('scegli', elsa)).toEqual({ rifiuto: 'dati_non_validi' })

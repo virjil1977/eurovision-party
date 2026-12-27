@@ -110,7 +110,7 @@ it('prima della prima serata niente elenco, ma la regola si legge', async () => 
 
 it('chi non è ancora in classifica sa perché', async () => {
   await apri({ generale: GENERALE.filter((r) => r.persona !== 'pina') })
-  screen.getByText('Tu non ci sei ancora: si entra con la prima serata in cui il voto della top 5 è completo.')
+  screen.getByText('Tu non ci sei ancora: si entra con la prima serata in cui il voto della top 7 è completo.')
 })
 
 it('spiega il calcolo, con gli esempi', async () => {

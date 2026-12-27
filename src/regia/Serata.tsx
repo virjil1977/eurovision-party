@@ -58,7 +58,7 @@ function conteggio(ospiti: StatoOspite[]): string {
 
 type ProprietaVotazione = Schermata & { ospiti: StatoOspite[]; canzoni: number; showIniziato: boolean; rileggi: () => Promise<void> }
 
-/** Un passo indietro alla volta fino a prima della top 5: a show avviato il database non riapre la votazione. */
+/** Un passo indietro alla volta fino a prima della top 7: a show avviato il database non riapre la votazione. */
 async function annullaLoShow(api: Api, edizione: string) {
   let vista = await api.showVista(edizione)
   while (vista.fase !== 'fermo' && vista.azioni.includes('indietro')) {
@@ -82,8 +82,8 @@ function Votazione({ api, edizione, ospiti, canzoni, showIniziato, rileggi }: Pr
     : canzoni < CANZONI_MINIME ? `Prima servono almeno ${CANZONI_MINIME} canzoni`
     : null
   return (
-    <section className="scheda" aria-label="Votazione della top 5">
-      <h2>Votazione della top 5</h2>
+    <section className="scheda" aria-label="Votazione della top 7">
+      <h2>Votazione della top 7</h2>
       {stato === 'conclusa' ? <p>La serata è conclusa: non si vota più.</p> : aperta ? (
         <>
           <p>È aperta. Chiudila prima che in TV inizino i punteggi della finale.</p>
@@ -113,7 +113,7 @@ function Votazione({ api, edizione, ospiti, canzoni, showIniziato, rileggi }: Pr
           {manca && <p className="nota">{manca}, in <a href="#/regia/prepara">Prepara</a>.</p>}
           <Conferma
             testo="Apri la votazione" si="Sì, apri" aspetto="bottone largo" disabled={manca !== null}
-            chiede="Vuoi aprire la votazione? Da subito tutti gli ospiti possono scegliere i loro primi 5."
+            chiede="Vuoi aprire la votazione? Da subito tutti gli ospiti possono scegliere i loro primi 7."
             {...imposta(true)}
           />
         </>

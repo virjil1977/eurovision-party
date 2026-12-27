@@ -80,11 +80,11 @@ describe('imposta_nickname', () => {
 it('arriva ovunque si nomina qualcuno, senza che resti traccia di nome e cognome, e a nessun altro', async () => {
   await db.prova(async () => {
     const { id, entra } = await serata()
-    await chiama(REGIA, 'imposta_canzoni', id, righe(6))
+    await chiama(REGIA, 'imposta_canzoni', id, righe(8))
     await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
     const mario = (await entra(T1, 'Ciccio')).persona
     const anna = (await entra(T2, 'Nina')).persona
-    const c = (await canzoni(REGIA, id)).slice(0, 5)
+    const c = (await canzoni(REGIA, id)).slice(0, 7)
     for (const tel of [T1, T2]) await votaTop5(tel, id, c)
     await chiama(REGIA, 'imposta_risultato', id, c)
 

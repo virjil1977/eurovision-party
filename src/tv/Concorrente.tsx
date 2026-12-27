@@ -8,7 +8,7 @@ import { larghezza } from './larghezza'
 type Top5 = NonNullable<VistaShow['top5']>
 
 /**
- * Chi è in scena: prima i soli numeri, poi le nazioni che ha scelto, una alla volta dalla quinta alla prima (i tempi
+ * Chi è in scena: prima i soli numeri, poi le nazioni che ha scelto, una alla volta dalla settima alla prima (i tempi
  * sono in tv.css), e quando la regia li svela i punti. Se la regia ha fretta le nazioni che mancano compaiono con i punti.
  */
 export function Concorrente({ api, corrente, classifica }: { api: Api; corrente: NonNullable<Top5['corrente']>; classifica: Top5['classifica'] }) {

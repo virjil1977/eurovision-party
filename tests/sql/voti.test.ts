@@ -14,11 +14,11 @@ const segreto = async (p: string) =>
     )
   )[0]?.testo
 
-/** Edizione in corso con 6 canzoni, 2 piatti, gli ospiti A e B, votazioni aperte. */
+/** Edizione in corso con 8 canzoni, 2 piatti, gli ospiti A e B, votazioni aperte. */
 async function serata(anno = 2027) {
   const id = await creaConPiatti(anno)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
-  await chiama(REGIA, 'imposta_canzoni', id, righe(6))
+  await chiama(REGIA, 'imposta_canzoni', id, righe(8))
   const p1 = await chiama<string>(REGIA, 'salva_piatto', id, piatto(1))
   const p2 = await chiama<string>(REGIA, 'salva_piatto', id, piatto(2))
   await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
@@ -34,14 +34,14 @@ describe('voto top 5', () => {
     await db.prova(async () => {
       const { id, canzoni: c } = await serata()
       await chiama(A, 'vota_top5', id, 1, c[0])
-      await chiama(A, 'vota_top5', id, 5, c[1])
+      await chiama(A, 'vota_top5', id, 7, c[1])
       await chiama(A, 'vota_top5', id, 1, c[2])
       await chiama(A, 'vota_top5', id, 1, c[2])
       expect(await miaTop5(A)).toEqual([
         { posto: 1, canzone: c[2] },
-        { posto: 5, canzone: c[1] },
+        { posto: 7, canzone: c[1] },
       ])
-      await chiama(A, 'vota_top5', id, 5, null)
+      await chiama(A, 'vota_top5', id, 7, null)
       expect(await miaTop5(A)).toEqual([{ posto: 1, canzone: c[2] }])
     })
   })
@@ -65,7 +65,7 @@ describe('voto top 5', () => {
       const [estranea] = await canzoni(REGIA, altra)
       await expect(chiama(A, 'vota_top5', id, 1, estranea)).rejects.toThrow('non_autorizzato')
       await expect(chiama(A, 'vota_top5', id, 1, uid(99))).rejects.toThrow('non_autorizzato')
-      for (const posto of [0, 6, null]) {
+      for (const posto of [0, 8, null]) {
         await expect(chiama(A, 'vota_top5', id, posto, c[0])).rejects.toThrow('dati_non_validi')
         await expect(chiama(A, 'vota_top5', id, posto, null)).rejects.toThrow('dati_non_validi')
       }
@@ -153,12 +153,12 @@ describe('quando si può votare', () => {
     })
   })
 
-  it('chiudi_voto top5: serve la cinquina intera, poi voto_gia_chiuso anche se la regia riapre', async () => {
+  it('chiudi_voto top5: serve il voto intero, poi voto_gia_chiuso anche se la regia riapre', async () => {
     await db.prova(async () => {
       const s = await serata()
-      await votaTop5(A, s.id, s.canzoni.slice(0, 4))
+      await votaTop5(A, s.id, s.canzoni.slice(0, 6))
       await expect(chiama(A, 'chiudi_voto', s.id, 'top5')).rejects.toThrow('voto_incompleto')
-      await chiama(A, 'vota_top5', s.id, 5, s.canzoni[4])
+      await chiama(A, 'vota_top5', s.id, 7, s.canzoni[6])
       await chiama(A, 'chiudi_voto', s.id, 'top5')
       expect(await leggi(A, 'select top5_chiuso, piatti_chiuso from partecipazioni')).toEqual([
         { top5_chiuso: true, piatti_chiuso: false },
@@ -167,7 +167,7 @@ describe('quando si può votare', () => {
       await chiama(REGIA, 'imposta_votazione', s.id, 'top5', false)
       await chiama(REGIA, 'imposta_votazione', s.id, 'top5', true)
       for (const t of await tentativi(A, s, 'top5')) await expect(t()).rejects.toThrow('voto_gia_chiuso')
-      expect(await miaTop5(A)).toHaveLength(5)
+      expect(await miaTop5(A)).toHaveLength(7)
       // Il secondo gioco e gli altri ospiti restano aperti.
       await (await tentativi(A, s, 'piatti'))[0]()
       await (await tentativi(B, s, 'top5'))[0]()
@@ -203,9 +203,9 @@ describe('chi legge che cosa', () => {
   it('i voti li legge solo chi li ha dati, nemmeno la regia', async () => {
     await db.prova(async () => {
       const s = await serata()
-      await votaTop5(A, s.id, s.canzoni.slice(0, 5))
+      await votaTop5(A, s.id, s.canzoni.slice(0, 7))
       await chiama(A, 'vota_piatto', s.p1, (await opzioni(A, s.p1))[0].id)
-      for (const [t, sue] of [['voti_top5', 5], ['voti_piatti', 1]] as const) {
+      for (const [t, sue] of [['voti_top5', 7], ['voti_piatti', 1]] as const) {
         expect(await leggi(A, `select * from ${t}`)).toHaveLength(sue)
         for (const chi of [B, C, REGIA]) expect(await leggi(chi, `select * from ${t}`), t).toEqual([])
       }
@@ -259,8 +259,8 @@ describe('chi legge che cosa', () => {
         for (const t of ['canzoni', 'piatti', 'piatti_opzioni']) n.push((await leggi(chi, `select * from ${t}`)).length)
         return n
       }
-      expect(await conta(A)).toEqual([6, 2, 10])
-      expect(await conta(REGIA)).toEqual([6, 2, 10])
+      expect(await conta(A)).toEqual([8, 2, 10])
+      expect(await conta(REGIA)).toEqual([8, 2, 10])
       expect(await conta(C)).toEqual([0, 0, 0])
       expect(await conta(ESTRANEO)).toEqual([0, 0, 0])
     })
@@ -282,7 +282,7 @@ describe('chi legge che cosa', () => {
         ['salva_piatto', s.id, piatto(3)],
         ['elimina_piatto', s.p1],
         ['elimina_piatto', uid(99)],
-        ['imposta_risultato', s.id, s.canzoni.slice(0, 5)],
+        ['imposta_risultato', s.id, s.canzoni.slice(0, 7)],
         ['stato_serata', s.id],
       ]
       for (const chi of [A, ESTRANEO]) {
@@ -297,7 +297,7 @@ describe('chi legge che cosa', () => {
     await db.prova(async () => {
       const s = await serata()
       const c = await entra(C, s.id, 'Carla', 'casa')
-      await votaTop5(B, s.id, s.canzoni.slice(0, 5))
+      await votaTop5(B, s.id, s.canzoni.slice(0, 7))
       await chiama(B, 'chiudi_voto', s.id, 'top5')
       await chiama(B, 'vota_piatto', s.p1, (await opzioni(B, s.p1))[0].id)
       const vuoto = {
@@ -306,7 +306,7 @@ describe('chi legge che cosa', () => {
       }
       expect(await chiama(REGIA, 'stato_serata', s.id)).toEqual([
         { ...vuoto, persona: s.persone.a, nome: 'Anna' },
-        { ...vuoto, persona: s.persone.b, nome: 'Bruno', top5_scelti: 5, top5_chiuso: true, piatti_scelti: 1 },
+        { ...vuoto, persona: s.persone.b, nome: 'Bruno', top5_scelti: 7, top5_chiuso: true, piatti_scelti: 1 },
         { ...vuoto, persona: c, nome: 'Carla', presente: false },
       ])
       const altra = await chiama<string>(REGIA, 'crea_edizione', 2028, false)
@@ -347,7 +347,7 @@ describe('canzoni', () => {
       const senza = (n: number) => prima.filter((_, i) => i !== n)
       await votaTop5(A, id, [c[5]])
       await expect(chiama(REGIA, 'imposta_canzoni', id, senza(5))).rejects.toThrow('canzone_votata')
-      await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 5))
+      await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 7))
       await expect(chiama(REGIA, 'imposta_canzoni', id, senza(0))).rejects.toThrow('canzone_nel_risultato')
       expect(await elenco(id)).toEqual(prima)
     })
@@ -385,27 +385,27 @@ describe('canzoni', () => {
 })
 
 describe('risultato', () => {
-  it('cinque canzoni diverse di quell’edizione, mai leggibili dagli ospiti', async () => {
+  it('sette canzoni diverse di quell’edizione, mai leggibili dagli ospiti', async () => {
     await db.prova(async () => {
       const { id, canzoni: c } = await serata()
       const altra = await chiama<string>(REGIA, 'crea_edizione', 2028, false)
       await chiama(REGIA, 'imposta_canzoni', altra, righe(1))
       const [estranea] = await canzoni(REGIA, altra)
-      const quattro = c.slice(0, 4)
-      for (const r of [null, [], quattro, c, [...quattro, c[0]], [...quattro, null], [...quattro, estranea]]) {
+      const sei = c.slice(0, 6)
+      for (const r of [null, [], sei, c, [...sei, c[0]], [...sei, null], [...sei, estranea]]) {
         await expect(chiama(REGIA, 'imposta_risultato', id, r)).rejects.toThrow('dati_non_validi')
       }
-      await expect(chiama(REGIA, 'imposta_risultato', uid(99), c.slice(0, 5))).rejects.toThrow('dati_non_validi')
+      await expect(chiama(REGIA, 'imposta_risultato', uid(99), c.slice(0, 7))).rejects.toThrow('dati_non_validi')
 
-      const scelto = [c[4], c[0], c[5], c[1], c[2]]
+      const scelto = [c[4], c[0], c[5], c[1], c[2], c[7], c[3]]
       await chiama(REGIA, 'imposta_risultato', id, scelto)
       const sql = 'select risultato from edizioni_segreti where edizione = $1'
       expect(await leggi(REGIA, sql, [id])).toEqual([{ risultato: scelto }])
       expect(await leggi(A, sql, [id])).toEqual([])
       // Si può correggere anche dopo, a edizione conclusa.
       await concludi(id)
-      await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 5))
-      expect(await leggi(REGIA, sql, [id])).toEqual([{ risultato: c.slice(0, 5) }])
+      await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 7))
+      expect(await leggi(REGIA, sql, [id])).toEqual([{ risultato: c.slice(0, 7) }])
       expect(await leggi(A, sql, [id])).toEqual([])
     })
   })
@@ -592,7 +592,7 @@ describe('fine e rimozioni', () => {
     await db.prova(async () => {
       const { id, p1 } = await serata()
       await concludi(id)
-      await expect(chiama(REGIA, 'imposta_canzoni', id, righe(6))).rejects.toThrow('edizione_conclusa')
+      await expect(chiama(REGIA, 'imposta_canzoni', id, righe(8))).rejects.toThrow('edizione_conclusa')
       await expect(chiama(REGIA, 'salva_piatto', id, piatto(1, { id: p1 }))).rejects.toThrow('edizione_conclusa')
       await expect(chiama(REGIA, 'elimina_piatto', p1)).rejects.toThrow('edizione_conclusa')
     })
@@ -602,7 +602,7 @@ describe('fine e rimozioni', () => {
     await db.prova(async () => {
       const s = await serata()
       for (const chi of [A, B]) {
-        await votaTop5(chi, s.id, s.canzoni.slice(0, 5))
+        await votaTop5(chi, s.id, s.canzoni.slice(0, 7))
         await chiama(chi, 'vota_piatto', s.p1, (await opzioni(chi, s.p1))[0].id)
       }
       await chiama(REGIA, 'rimuovi_partecipante', s.id, s.persone.a)

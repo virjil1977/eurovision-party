@@ -13,7 +13,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5']
+const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 /** Gino segue da casa; lo show è avviato. */
 async function apri(stato: Partial<StatoFinto> = {}) {
   const api = apiFinta({
@@ -45,7 +45,7 @@ it('vede la stessa scena della TV, mai i nomi ancora da svelare', async () => {
   await screen.findByRole('heading', { name: 'Pina' })
   expect(testo()).not.toMatch(/Lia|Gino|\d+ punti/)
   await passo('mostra')
-  await screen.findByText('43 punti')
+  await screen.findByText('52 punti')
   await screen.findByText('Apre la classifica.')
   within(screen.getByRole('list', { name: 'Classifica' })).getByText('Pina')
   expect(testo()).not.toMatch(/Lia|Gino/)

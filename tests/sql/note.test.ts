@@ -9,7 +9,7 @@ const { db, chiama, leggi, concludi, entra, canzoni, votaTop5 } = await apriFest
 async function serata(prova = false) {
   const id = await chiama<string>(REGIA, 'crea_edizione', 2027, prova)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
-  await chiama(REGIA, 'imposta_canzoni', id, righe(6))
+  await chiama(REGIA, 'imposta_canzoni', id, righe(8))
   const persone = { a: await entra(A, id, 'Anna'), b: await entra(B, id, 'Bruno', 'casa') }
   return { id, persone, canzoni: await canzoni(REGIA, id) }
 }
@@ -59,7 +59,7 @@ describe('annota_canzone', () => {
       const { id, canzoni: c } = await serata()
       await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
       await annota(A, c[0], 'aperto')
-      await votaTop5(A, id, c.slice(0, 5))
+      await votaTop5(A, id, c.slice(0, 7))
       await chiama(A, 'chiudi_voto', id, 'top5')
       await annota(A, c[1], 'chiuso')
       await concludi(id)
@@ -175,14 +175,14 @@ describe('il video di una canzone', () => {
   it('è facoltativo: assente, vuoto o null vale nessun video, e lo legge anche l’ospite', async () => {
     await db.prova(async () => {
       const { id } = await serata()
-      expect(await video(A, id)).toEqual([null, null, null, null, null, null])
+      expect(await video(A, id)).toEqual(Array(8).fill(null))
       const c = await canzoni(REGIA, id)
       const valori = [{ video: VIDEO }, {}, { video: '' }, { video: ' ' }, { video: null }, { video: ` ${VIDEO} ` }]
       await chiama(REGIA, 'imposta_canzoni', id, valori.map((v, i) => ({ ...riga(i + 1), id: c[i], ...v })))
       expect(await video(A, id)).toEqual([VIDEO, null, null, null, null, VIDEO])
       // Anche per una canzone nuova; e senza la chiave si toglie.
       await chiama(REGIA, 'imposta_canzoni', id, [
-        ...c.map((canzone, i) => ({ ...riga(i + 1), id: canzone })), { ...riga(7), video: VIDEO },
+        ...c.slice(0, 6).map((canzone, i) => ({ ...riga(i + 1), id: canzone })), { ...riga(7), video: VIDEO },
       ])
       expect(await video(A, id)).toEqual([null, null, null, null, null, null, VIDEO])
     })
@@ -197,7 +197,7 @@ describe('il video di una canzone', () => {
         await expect(chiama(REGIA, 'imposta_canzoni', id, [{ ...riga(1), video: sbagliato }]), sbagliato)
           .rejects.toThrow('dati_non_validi')
       }
-      expect(await canzoni(REGIA, id)).toHaveLength(6)
+      expect(await canzoni(REGIA, id)).toHaveLength(8)
     })
   })
 
@@ -205,14 +205,14 @@ describe('il video di una canzone', () => {
     await db.prova(async () => {
       const { id, canzoni: c } = await serata()
       await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
-      await votaTop5(A, id, c.slice(0, 5))
+      await votaTop5(A, id, c.slice(0, 7))
       await annota(A, c[0], 'resta')
       await chiama(REGIA, 'imposta_canzoni', id, c.map((canzone, i) => ({ ...riga(i + 1), id: canzone, video: VIDEO })))
       expect(await video(A, id)).toEqual(c.map(() => VIDEO))
       expect(await canzoni(REGIA, id)).toEqual(c)
       expect(await note(A)).toEqual(['resta'])
       expect((await leggi<{ canzone: string }>(A, 'select canzone from voti_top5 order by posto')).map((r) => r.canzone))
-        .toEqual(c.slice(0, 5))
+        .toEqual(c.slice(0, 7))
     })
   })
 })

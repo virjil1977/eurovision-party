@@ -14,7 +14,7 @@ interface Proprieta {
   scegli: (canzone: string | null) => void
 }
 
-/** Uno dei cinque posti, con il menu delle canzoni ancora libere. */
+/** Uno dei sette posti, con il menu delle canzoni ancora libere. */
 export function Posto({ numero, nota, scelta, canzoni, disabled, detto, stato, scegli }: Proprieta) {
   const id = useId()
   const scelto = canzoni.some((c) => c.id === scelta)

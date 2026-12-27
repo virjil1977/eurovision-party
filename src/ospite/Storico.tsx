@@ -112,7 +112,7 @@ function Ufficiale({ ufficiale, canzoni, voto, mio }: ProprietaUfficiale) {
     <section className="scheda">
       <h3>Il risultato ufficiale</h3>
       <p>
-        {mio ? `Hai indovinato ${giusti} ${giusti === 1 ? 'posto' : 'posti'} su 5: ${mio.punti_top5} punti, ${mio.posto_top5}° posto.`
+        {mio ? `Hai indovinato ${giusti} ${giusti === 1 ? 'posto' : 'posti'} su 7: ${mio.punti_top5} punti, ${mio.posto_top5}° posto.`
           : quanteScelte(voto) ? 'Il tuo voto non era completo: non è entrato in classifica.'
           : 'Quell’anno non avevi votato.'}
       </p>

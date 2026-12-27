@@ -1,5 +1,6 @@
 import { dallaPiuRecente } from '../lib/edizioni'
 import { ErroreApi } from '../lib/errori'
+import { POSTI } from '../lib/punti'
 import { CODICE_VIDEO } from '../lib/youtube'
 import { edizioneFinta, nicknameFinto, type ApiFinta } from './finta'
 import { azioneFinta, puntiPosto, salvaFinta, togliPassi, top5Iniziata as avviata, vistaFinta, votoDi } from './fintaShow'
@@ -151,7 +152,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     async impostaRisultato(ed, canzoni) {
       if (edizione(ed).stato !== 'conclusa' && top5Iniziata(ed)) no('show_iniziato')
       const buone = new Set(canzoni.filter((id) => stato.canzoni[ed]?.some((c) => c.id === id)))
-      if (canzoni.length !== 5 || buone.size !== 5) no('dati_non_validi')
+      if (canzoni.length !== POSTI || buone.size !== POSTI) no('dati_non_validi')
       stato.ufficiali[ed] = [...canzoni]
     },
     async statoSerata(ed) {

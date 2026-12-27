@@ -9,7 +9,7 @@ const { db, chiama, leggi, concludi, creaConPiatti, entra, opzioni, canzoni, vot
 async function serata() {
   const id = await creaConPiatti(2027)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
-  await chiama(REGIA, 'imposta_canzoni', id, righe(6))
+  await chiama(REGIA, 'imposta_canzoni', id, righe(8))
   const p = await chiama<string>(REGIA, 'salva_piatto', id, piatto(1))
   await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
   await chiama(REGIA, 'imposta_votazione', id, 'piatti', true)
@@ -18,7 +18,7 @@ async function serata() {
     a: await entra(A, id, 'Anna'), b: await entra(B, id, 'Bruno', 'casa'), c: await entra(C, id, 'Carla'),
   }
   for (const chi of [A, B]) {
-    await votaTop5(chi, id, c.slice(0, 5))
+    await votaTop5(chi, id, c.slice(0, 7))
     await chiama(chi, 'vota_piatto', p, (await opzioni(chi, p))[0]!.id)
     await chiama(chi, 'chiudi_voto', id, 'top5')
     await chiama(chi, 'chiudi_voto', id, 'piatti')
@@ -48,18 +48,18 @@ describe('la regia riapre il voto di un ospite', () => {
     async (_dove, tel, chi, nome) => {
       await db.prova(async () => {
         const s = await serata()
-        await expect(chiama(tel, 'vota_top5', s.id, 5, s.canzoni[5])).rejects.toThrow('voto_gia_chiuso')
+        await expect(chiama(tel, 'vota_top5', s.id, 7, s.canzoni[7])).rejects.toThrow('voto_gia_chiuso')
         const tutti = { Anna: [true, true], Bruno: [true, true], Carla: [false, false] }
         expect(await chiusure(s.id)).toEqual(tutti)
 
         await riapri(s.id, s.persone[chi])
         expect(await chiusure(s.id)).toEqual({ ...tutti, [nome]: [false, true] })
-        expect(await voto(tel)).toEqual(s.canzoni.slice(0, 5))
-        await chiama(tel, 'vota_top5', s.id, 5, s.canzoni[5])
+        expect(await voto(tel)).toEqual(s.canzoni.slice(0, 7))
+        await chiama(tel, 'vota_top5', s.id, 7, s.canzoni[7])
         await chiama(tel, 'chiudi_voto', s.id, 'top5')
-        expect(await voto(tel)).toEqual([...s.canzoni.slice(0, 4), s.canzoni[5]])
+        expect(await voto(tel)).toEqual([...s.canzoni.slice(0, 6), s.canzoni[7]])
         expect(await chiusure(s.id)).toEqual(tutti)
-        expect(await voto(tel === A ? B : A)).toEqual(s.canzoni.slice(0, 5))
+        expect(await voto(tel === A ? B : A)).toEqual(s.canzoni.slice(0, 7))
       })
     },
   )
@@ -127,7 +127,7 @@ describe('non si riapre', () => {
   it('a show di quel gioco avviato, anche finito; annullato l’avvio e riaperta la votazione, sì', async () => {
     await db.prova(async () => {
       const s = await serata()
-      await chiama(REGIA, 'imposta_risultato', s.id, s.canzoni.slice(0, 5))
+      await chiama(REGIA, 'imposta_risultato', s.id, s.canzoni.slice(0, 7))
       const passo = async (azione: string, persona: string | null = null) => {
         const { versione } = await chiama<{ versione: number }>(REGIA, 'show_vista', s.id)
         return chiama<{ top5Finito: boolean }>(REGIA, 'show_azione', s.id, versione, azione, persona)

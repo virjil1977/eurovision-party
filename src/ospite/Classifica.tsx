@@ -54,7 +54,7 @@ export function Classifica(schermata: Schermata) {
             ))}
           </ol>
           {!righe.some((r) => r.persona === io) && (
-            <p className="nota">Tu non ci sei ancora: si entra con la prima serata in cui il voto della top 5 è completo.</p>
+            <p className="nota">Tu non ci sei ancora: si entra con la prima serata in cui il voto della top 7 è completo.</p>
           )}
         </>
       ) : <p>Si parte tutti da {PARTENZA}: la classifica arriva dopo la prima serata.</p>}

@@ -96,7 +96,7 @@ function classifica({ edizione, persone }: CopiaSerata): Cella[][] {
   const inOrdine = [...persone].sort((a, b) => (posto(a) === posto(b) ? 0 : posto(a) - posto(b)))
   return [
     [
-      ...(top5 ? ['Posto Eurovision'] : []), 'Nickname', 'Presenza', ...(top5 ? ['Punti top 5'] : []),
+      ...(top5 ? ['Posto Eurovision'] : []), 'Nickname', 'Presenza', ...(top5 ? ['Punti top 7'] : []),
       ...(gioco2 ? [`Punti ${nomeGioco2}`, 'Totale della serata', 'Posto della serata'] : []),
     ],
     ...inOrdine.map((p) => [
@@ -116,7 +116,7 @@ function voti({ persone, voti_top5, voti_piatti }: CopiaSerata): Cella[][] {
       // Un voto incompleto, o in un gioco escluso, non dà punti.
       const vale = chi.get(v.persona)?.posto_top5 != null
       return [
-        nome(v.persona), 'Top 5', v.posto, v.paese, v.artista, v.titolo, vale ? giusta(v.punti > 0) : null, vale ? v.punti : null,
+        nome(v.persona), 'Top 7', v.posto, v.paese, v.artista, v.titolo, vale ? giusta(v.punti > 0) : null, vale ? v.punti : null,
       ]
     }),
     ...voti_piatti.map((v) => [

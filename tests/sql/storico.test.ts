@@ -18,14 +18,14 @@ type Generale = {
 
 const nessuno: DaCancellare = { foto: [], profili: [], piatti: [] }
 
-/** Edizione in corso con 8 canzoni, top 5 aperta e il risultato ufficiale: canzoni da 1 a 5. */
+/** Edizione in corso con 8 canzoni, top 5 aperta e il risultato ufficiale: canzoni da 1 a 7. */
 async function serata(anno = 2027, prova = false) {
   const id = await chiama<string>(REGIA, 'crea_edizione', anno, prova)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
   await chiama(REGIA, 'imposta_canzoni', id, righe(8))
   await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
   const c = await canzoni(REGIA, id)
-  await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 5))
+  await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 7))
   /** I pronostici per numero di canzone. */
   const top5 = (chi: string, ...numeri: number[]) => votaTop5(chi, id, numeri.map((n) => c[n - 1]))
   return { id, c, top5 }
@@ -46,14 +46,14 @@ async function svelaTutti(id: string) {
   }
 }
 
-/** Serata 2027 salvata: Anna alla festa 12 punti, Bruno da casa 43, Carla alla festa senza voto. */
+/** Serata 2027 salvata: Anna alla festa 12 punti, Bruno da casa 52, Carla alla festa senza voto. */
 async function salvata(anno = 2027, prova = false) {
   const f = await serata(anno, prova)
   const a = await entra(A, f.id, 'Anna')
   const b = await entra(B, f.id, 'Bruno', 'casa')
   const carla = await entra(C, f.id, 'Carla')
-  await f.top5(A, 1, 6, 7, 8, 2)
-  await f.top5(B, 1, 2, 3, 4, 5)
+  await f.top5(A, 1, 6, 7, 8, 2, 3, 4)
+  await f.top5(B, 1, 2, 3, 4, 5, 6, 7)
   await svelaTutti(f.id)
   await chiama(REGIA, 'salva_edizione', f.id)
   return { ...f, a, b, carla }
@@ -110,8 +110,8 @@ describe('salvataggio con la sola top 5', () => {
       const a = await entra(A, f.id, 'Anna')
       await entra(B, f.id, 'Bruno', 'casa')
       await entra(C, f.id, 'Carla')
-      await f.top5(A, 1, 6, 7, 8, 2)
-      await f.top5(B, 1, 2, 3, 4, 5)
+      await f.top5(A, 1, 6, 7, 8, 2, 3, 4)
+      await f.top5(B, 1, 2, 3, 4, 5, 6, 7)
       const nonFinito = () => expect(chiama(REGIA, 'salva_edizione', f.id)).rejects.toThrow('show_non_finito')
       await nonFinito()
       await fai(f.id, 'avvia_top5')
@@ -128,7 +128,7 @@ describe('salvataggio con la sola top 5', () => {
       ])
       expect(await risultati(REGIA, f.id)).toEqual([
         { nome: 'Anna', presente: true, punti_top5: 12, posto_top5: 2, ...soloTop5 },
-        { nome: 'Bruno', presente: false, punti_top5: 43, posto_top5: 1, ...soloTop5 },
+        { nome: 'Bruno', presente: false, punti_top5: 52, posto_top5: 1, ...soloTop5 },
         { nome: 'Carla', presente: true, punti_top5: null, posto_top5: null, ...soloTop5 },
       ])
       await expect(chiama(REGIA, 'salva_edizione', f.id)).rejects.toThrow('edizione_conclusa')
@@ -145,10 +145,10 @@ describe('salvataggio con la sola top 5', () => {
       await entra(D, altra.id, 'Dario')
       for (const chi of [A, B, C]) {
         expect(await risultati(chi, f.id)).toHaveLength(3)
-        expect(await chiama(chi, 'risultato_ufficiale', f.id)).toEqual(f.c.slice(0, 5))
+        expect(await chiama(chi, 'risultato_ufficiale', f.id)).toEqual(f.c.slice(0, 7))
         expect(await leggi(chi, 'select * from edizioni_segreti')).toEqual([])
       }
-      expect(await leggi(A, 'select posto, canzone from voti_top5 order by posto')).toHaveLength(5)
+      expect(await leggi(A, 'select posto, canzone from voti_top5 order by posto')).toHaveLength(7)
       for (const chi of [D, ESTRANEO]) {
         expect(await leggi(chi, 'select * from risultati')).toEqual([])
         await expect(chiama(chi, 'risultato_ufficiale', f.id)).rejects.toThrow('non_autorizzato')
@@ -156,7 +156,7 @@ describe('salvataggio con la sola top 5', () => {
       // A serata in corso il risultato non esce, nemmeno per chi partecipa.
       await expect(chiama(D, 'risultato_ufficiale', altra.id)).rejects.toThrow('non_autorizzato')
       await expect(chiama(A, 'risultato_ufficiale', null)).rejects.toThrow('non_autorizzato')
-      expect(await chiama(REGIA, 'risultato_ufficiale', f.id)).toEqual(f.c.slice(0, 5))
+      expect(await chiama(REGIA, 'risultato_ufficiale', f.id)).toEqual(f.c.slice(0, 7))
     })
   })
 
@@ -167,9 +167,9 @@ describe('salvataggio con la sola top 5', () => {
         Object.fromEntries((await chiama<Generale[]>(A, 'classifica_generale')).map((r) => [r.nome, r.punteggio]))
       expect(await punteggi()).toEqual({ Bruno: 70, Anna: 30 })
       const { c } = f
-      await chiama(REGIA, 'imposta_risultato', f.id, [c[0], c[5], c[6], c[7], c[1]])
+      await chiama(REGIA, 'imposta_risultato', f.id, [c[0], c[5], c[6], c[7], c[1], c[2], c[3]])
       expect(await risultati(A, f.id)).toMatchObject([
-        { nome: 'Anna', punti_top5: 43, posto_top5: 1 },
+        { nome: 'Anna', punti_top5: 52, posto_top5: 1 },
         { nome: 'Bruno', punti_top5: 12, posto_top5: 2 },
         { nome: 'Carla', punti_top5: null, posto_top5: null },
       ])
@@ -536,7 +536,7 @@ describe('eliminare', () => {
       const f = await serata(2028)
       await entra(A, f.id, 'Anna')
       const b = await entra(B, f.id, 'Bruno')
-      await f.top5(A, 1, 2, 3, 4, 5)
+      await f.top5(A, 1, 2, 3, 4, 5, 6, 7)
       const mia = await scatta(A, f.id, vecchia.a)
       const sua = await scatta(B, f.id, b)
       // Caricato ma mai registrato: va cancellato anche questo.
@@ -551,7 +551,7 @@ describe('eliminare', () => {
       expect(await leggi(REGIA, 'select id from foto order by creata, id')).toHaveLength(2)
       expect((await leggi(B, 'select id from foto')).map((r) => r.id).sort()).toEqual([ricordo.id, sua.id].sort())
       expect(await risultati(A, vecchia.id)).toHaveLength(3)
-      expect(await leggi(A, 'select 1 from voti_top5')).toHaveLength(5)
+      expect(await leggi(A, 'select 1 from voti_top5')).toHaveLength(7)
     })
   })
 
@@ -560,8 +560,8 @@ describe('eliminare', () => {
       const f = await serata()
       const a = await entra(A, f.id, 'Anna')
       const b = await entra(B, f.id, 'Bruno')
-      await f.top5(A, 1, 2, 3, 4, 5)
-      await f.top5(B, 1, 2, 3, 4, 5)
+      await f.top5(A, 1, 2, 3, 4, 5, 6, 7)
+      await f.top5(B, 1, 2, 3, 4, 5, 6, 7)
       const foto = await scatta(A, f.id, a)
       const profilo = await ritratto(A, a)
       await fai(f.id, 'avvia_top5')
@@ -615,7 +615,7 @@ describe('eliminare', () => {
       const vecchia = await salvata()
       const f = await serata(2028)
       await entra(A, f.id, 'Anna')
-      await f.top5(A, 1, 2, 3, 4, 5)
+      await f.top5(A, 1, 2, 3, 4, 5, 6, 7)
       await scatta(A, f.id, vecchia.a)
       await fai(f.id, 'avvia_top5')
       await fai(f.id, 'scegli', vecchia.a)
@@ -642,7 +642,7 @@ describe('eliminare', () => {
       await chiama(REGIA, 'imposta_votazione', p.id, 'piatti', true)
       await entra(A, p.id, 'Anna')
       const finto = await entra(D, p.id, 'Finto')
-      await p.top5(D, 1, 2, 3, 4, 5)
+      await p.top5(D, 1, 2, 3, 4, 5, 6, 7)
       await chiama(D, 'vota_piatto', pasta, (await opzioni(D, pasta))[0].id)
       const foto = await scatta(D, p.id, finto)
       const profilo = await ritratto(D, finto)
@@ -693,16 +693,16 @@ describe('copia della serata', () => {
       const copia = await chiama<Record<string, unknown[]>>(REGIA, 'copia_serata', f.id)
       expect(copia).toMatchObject({
         edizione: { anno: 2027, prova: false, top5_esclusa: false, piatti_esclusa: true },
-        risultato: righe(5).map(({ ordine, ...canzone }) => ({ posto: ordine, ...canzone })),
+        risultato: righe(7).map(({ ordine, ...canzone }) => ({ posto: ordine, ...canzone })),
         voti_piatti: [],
         foto: [{ id: foto, autore: f.a, percorso: file[0], miniatura: file[1], creata: expect.any(String) }],
       })
       expect(copia.persone).toEqual([
         { persona: f.a, nome: 'Anna', presente: true, punti_top5: 12, posto_top5: 2, ...soloTop5 },
-        { persona: f.b, nome: 'Bruno', presente: false, punti_top5: 43, posto_top5: 1, ...soloTop5 },
+        { persona: f.b, nome: 'Bruno', presente: false, punti_top5: 52, posto_top5: 1, ...soloTop5 },
         { persona: f.carla, nome: 'Carla', presente: true, punti_top5: null, posto_top5: null, ...soloTop5 },
       ])
-      expect(copia.voti_top5).toHaveLength(10)
+      expect(copia.voti_top5).toHaveLength(14)
       expect(copia.voti_top5[1]).toEqual({
         persona: f.a, posto: 2, paese: 'Paese 6', artista: 'Artista 6', titolo: 'Titolo 6', punti: 0,
       })

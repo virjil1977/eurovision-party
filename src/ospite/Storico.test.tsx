@@ -18,7 +18,7 @@ const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '1234' }
 const partecipa = (anno: number) =>
   ({ edizione: `ed-${anno}`, persona: 'pina', presente: true, top5_chiuso: true, piatti_chiuso: false })
 const edizione = (anno: number, altro = {}) => edizioneFinta({ id: `ed-${anno}`, anno, stato: 'conclusa', ...altro })
-const canzoni = ['Italia', 'Svezia', 'Cipro', 'Grecia', 'Irlanda', 'Norvegia'].map((paese, i) =>
+const canzoni = ['Italia', 'Svezia', 'Cipro', 'Grecia', 'Irlanda', 'Norvegia', 'Malta'].map((paese, i) =>
   ({ id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null }))
 const riga = (nome: string, punti: number | null, posto: number | null): Risultato => ({
   persona: nome.toLowerCase(), nome, foto: null, presente: true, punti_top5: punti, posto_top5: posto,
@@ -26,8 +26,8 @@ const riga = (nome: string, punti: number | null, posto: number | null): Risulta
 })
 const FINALE = {
   canzoni: { 'ed-2027': canzoni },
-  ufficiali: { 'ed-2027': ['c1', 'c2', 'c3', 'c4', 'c5'] },
-  voti: { 'ed-2027': ['c1', 'c3', 'c6', 'c4', 'c2'] },
+  ufficiali: { 'ed-2027': ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'] },
+  voti: { 'ed-2027': ['c1', 'c3', 'c6', 'c4', 'c2', 'c7', 'c5'] },
   risultati: { 'ed-2027': [riga('Ugo', null, null), riga('Lia', 12, 3), riga('Pina', 20, 1), riga('Ada', 20, 1)] },
 }
 
@@ -76,13 +76,14 @@ it('mostra il risultato ufficiale e quali miei pronostici erano giusti', async (
   expect(righe('Il risultato ufficiale')).toEqual([
     '1ItaliaArtista 1, Titolo 1Indovinato: 12 punti', '2SveziaArtista 2, Titolo 2Avevi scelto: Cipro',
     '3CiproArtista 3, Titolo 3Avevi scelto: Norvegia', '4GreciaArtista 4, Titolo 4Indovinato: 7 punti',
-    '5IrlandaArtista 5, Titolo 5Avevi scelto: Svezia',
+    '5IrlandaArtista 5, Titolo 5Avevi scelto: Svezia', '6NorvegiaArtista 6, Titolo 6Avevi scelto: Malta',
+    '7MaltaArtista 7, Titolo 7Avevi scelto: Irlanda',
   ])
-  screen.getByText('Hai indovinato 2 posti su 5: 20 punti, 1° posto.')
+  screen.getByText('Hai indovinato 2 posti su 7: 20 punti, 1° posto.')
 })
 
 it.each([
-  ['voto incompleto', ['c1', null, null, null, null], 'Il tuo voto non era completo: non è entrato in classifica.', '1ItaliaArtista 1, Titolo 1Indovinato, ma senza punti'],
+  ['voto incompleto', ['c1', null, null, null, null, null, null], 'Il tuo voto non era completo: non è entrato in classifica.', '1ItaliaArtista 1, Titolo 1Indovinato, ma senza punti'],
   ['nessun voto', undefined, 'Quell’anno non avevi votato.', '1ItaliaArtista 1, Titolo 1'],
 ])('%s: lo dice, e non inventa punti', async (_caso, voto, testo, prima) => {
   await apri({ voti: voto ? { 'ed-2027': voto } : {}, risultati: { 'ed-2027': [riga('Pina', null, null), riga('Lia', 12, 1)] } })

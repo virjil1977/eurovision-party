@@ -6,14 +6,14 @@ const ED = 'ed-2027'
 const persona = (id: string) => ({ id, nome: id, foto: null, pin: '1234' })
 const parte = (id: string, altro = {}) =>
   ({ edizione: ED, persona: id, presente: true, top5_chiuso: false, piatti_chiuso: false, ...altro })
-const canzoni = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null }))
+const canzoni = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null }))
 const crea = (stato: Partial<StatoFinto> = {}) => {
   const ospite = apiFinta({
     regiaDentro: true,
     persone: [persona('pina'), persona('gino')],
     partecipazioni: [parte('pina'), parte('gino')],
     canzoni: { [ED]: canzoni },
-    votiAltrui: { [ED]: { gino: ['a', 'b', null, null, null] } },
+    votiAltrui: { [ED]: { gino: ['a', 'b', null, null, null, null, null] } },
     ...stato,
   })
   return { ospite, regia: regiaFinta(ospite) }
@@ -54,10 +54,10 @@ describe('come il database', () => {
   it('le canzoni con id restano, e una votata non si toglie', async () => {
     const { regia } = crea()
     await rifiuta(regia.impostaCanzoni(ED, canzoni.slice(1)), 'canzone_votata')
-    await regia.impostaCanzoni(ED, [...canzoni.slice(0, 5), { ordine: 6, paese: 'x', artista: 'x', titolo: 'x' }])
-    expect((await regia.canzoni(ED)).slice(0, 5).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
-    await regia.impostaRisultato(ED, ['a', 'b', 'c', 'd', 'e'])
-    await rifiuta(regia.impostaCanzoni(ED, canzoni.filter((c) => c.id !== 'e' && c.id !== 'f')), 'canzone_nel_risultato')
+    await regia.impostaCanzoni(ED, [...canzoni.slice(0, 7), { ordine: 8, paese: 'x', artista: 'x', titolo: 'x' }])
+    expect((await regia.canzoni(ED)).slice(0, 7).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g'])
+    await regia.impostaRisultato(ED, ['a', 'b', 'c', 'd', 'e', 'f', 'g'])
+    await rifiuta(regia.impostaCanzoni(ED, canzoni.filter((c) => c.id !== 'e')), 'canzone_nel_risultato')
   })
 
   it('il video è facoltativo; se non è un codice si rifiuta tutto', async () => {
@@ -92,7 +92,7 @@ describe('come il database', () => {
   it('a show iniziato non si riapre il voto e non si cambia il risultato', async () => {
     const { regia } = crea({ edizioni: [edizioneFinta({ in_rivelazione: 'top5' })] })
     await rifiuta(regia.impostaVotazione(ED, 'top5', true), 'show_iniziato')
-    await rifiuta(regia.impostaRisultato(ED, ['a', 'b', 'c', 'd', 'e']), 'show_iniziato')
+    await rifiuta(regia.impostaRisultato(ED, ['a', 'b', 'c', 'd', 'e', 'f', 'g']), 'show_iniziato')
   })
 
   it('riapre il voto di un ospite solo a votazione aperta e prima dello show', async () => {

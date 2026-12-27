@@ -13,11 +13,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const TUTTI = ['c1', 'c2', 'c3', 'c4', 'c5']
+const TUTTI = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 const ospiti: Partial<StatoFinto> = {
   persone: [persona('pina', 'Pina'), persona('gino', 'Gino'), persona('lia', 'Lia')],
   partecipazioni: [parte('pina', { top5_chiuso: true }), parte('gino', { presente: false }), parte('lia')],
-  votiAltrui: { [ED]: { pina: TUTTI, gino: TUTTI, lia: ['c1', 'c2', null, null, null] } },
+  votiAltrui: { [ED]: { pina: TUTTI, gino: TUTTI, lia: ['c1', 'c2', null, null, null, null, null] } },
 }
 const apriSerata = async (edizione: Partial<Edizione> = { top5_aperta: true }, stato = ospiti) => {
   const aperta = apri('serata', structuredClone(stato), edizione)
@@ -33,7 +33,7 @@ describe('ospiti', () => {
     await apriSerata()
     expect(riga('Pina').textContent).toContain('Presente, voto completo e chiuso')
     expect(riga('Gino').textContent).toContain('Da casa, voto completo')
-    expect(riga('Lia').textContent).toContain('Presente, 2 scelte su 5')
+    expect(riga('Lia').textContent).toContain('Presente, 2 scelte su 7')
     screen.getByText('3 ospiti, 2 con il voto completo.')
     expect(document.body.textContent).not.toMatch(/Malta|Islanda|Artista|Titolo \d/)
   })
@@ -239,14 +239,14 @@ describe('votazione', () => {
     expect(api.stato.edizioni[0]!.top5_aperta).toBe(true)
   })
 
-  it('non si apre in preparazione né con meno di cinque canzoni, e dice perché', async () => {
+  it('non si apre in preparazione né con meno di sette canzoni, e dice perché', async () => {
     await apriSerata({ stato: 'preparazione' })
     expect(bottone('Apri la votazione').disabled).toBe(true)
     screen.getByText(/Prima metti la serata in corso/)
     cleanup()
     await apriSerata({}, { ...ospiti, canzoni: {} })
     expect(bottone('Apri la votazione').disabled).toBe(true)
-    screen.getByText(/Prima servono almeno 5 canzoni/)
+    screen.getByText(/Prima servono almeno 7 canzoni/)
   })
 
   it('a show iniziato il database rifiuta e qui si legge perché', async () => {

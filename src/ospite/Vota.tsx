@@ -31,12 +31,12 @@ export function Vota(schermata: Schermata) {
 
   return (
     <main className="colonna stretta">
-      <h1>La tua top 5</h1>
+      <h1>La tua top 7</h1>
       {fase === 'aperta' ? (
         <>
           <SceltaRifiutata voto={voto} archivio={archivio} />
           <p>
-            Chi arriverà nei primi 5 posti della finale? Prendi i punti solo se indovini il posto esatto. Puoi cambiare
+            Chi arriverà nei primi 7 posti della finale? Prendi i punti solo se indovini il posto esatto. Puoi cambiare
             idea finché non chiudi la votazione.
           </p>
           {canzoni.length ? (
@@ -50,7 +50,7 @@ export function Vota(schermata: Schermata) {
               rileggi={() => void rileggi()}
             />
           ) : (
-            <p>Le canzoni non ci sono ancora. Appena la regia le inserisce, scegli qui i tuoi primi 5.</p>
+            <p>Le canzoni non ci sono ancora. Appena la regia le inserisce, scegli qui i tuoi primi 7.</p>
           )}
         </>
       ) : (

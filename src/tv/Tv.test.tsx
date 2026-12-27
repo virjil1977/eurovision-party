@@ -33,12 +33,12 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'animate')
 })
 
-const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5']
+const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 const festa: Partial<StatoFinto> = {
   persone: [persona('pina', 'Pina'), persona('gino', 'Gino'), persona('lia', 'Lia')],
   partecipazioni: [parte('pina'), parte('gino', { presente: false }), parte('lia')],
-  // Pina 43, Gino 12, Lia 12.
-  votiAltrui: { [ED]: { pina: GIUSTO, gino: ['c1', 'c6', 'c2', 'c3', 'c4'], lia: ['c1', 'c6', 'c2', 'c5', 'c4'] } },
+  // Pina 52, Gino 12, Lia 12.
+  votiAltrui: { [ED]: { pina: GIUSTO, gino: ['c1', 'c6', 'c2', 'c3', 'c4', 'c5', 'c8'], lia: ['c1', 'c6', 'c2', 'c5', 'c4', 'c3', 'c8'] } },
   ufficiali: { [ED]: GIUSTO },
 }
 
@@ -70,7 +70,7 @@ const conVista = (vista: VistaShow) => apri({ viste: { [ED]: vista } })
 const classifica = () => screen.getByRole('list', { name: 'Classifica' })
 const righe = () => within(classifica()).getAllByRole('listitem').map((r) => r.textContent)
 const testo = () => document.body.textContent!
-const finisceIlPodio = () => act(() => vi.advanceTimersByTimeAsync(18_000))
+const finisceIlPodio = () => act(() => vi.advanceTimersByTimeAsync(20_000))
 
 describe('accesso', () => {
   it("senza la regia chiede l'accesso, poi apre la TV", async () => {
@@ -170,7 +170,7 @@ describe('prima dello show', () => {
     const { api } = apri({ edizioni: [] })
     await screen.findByRole('heading', { name: 'Eurovision Party' })
     api.stato.edizioni.push(edizioneFinta())
-    await act(() => vi.advanceTimersByTimeAsync(18_000))
+    await act(() => vi.advanceTimersByTimeAsync(20_000))
     await screen.findByText('CASA2345')
   })
 })
@@ -384,7 +384,7 @@ describe('chi è arrivato', () => {
   })
 })
 
-describe('top 5', () => {
+describe('top 7', () => {
   it('segue lo show passo per passo e non dice mai chi manca', async () => {
     const { api } = apri()
     await screen.findByText('CASA2345')
@@ -395,7 +395,7 @@ describe('top 5', () => {
     await passo(api, 'scegli', 'gino')
     await screen.findByRole('heading', { name: /Gino/ })
     const pronostici = within(screen.getByRole('list', { name: 'I suoi pronostici' })).getAllByRole('listitem')
-    expect(pronostici.map((p) => p.textContent)).toEqual(['1Malta', '2Belgio', '3Islanda', '4Albania', '5Cipro'])
+    expect(pronostici.map((p) => p.textContent)).toEqual(['1Malta', '2Belgio', '3Islanda', '4Albania', '5Cipro', '6Norvegia', '7Svezia'])
     expect(document.querySelector('.concorrente.scopre')).not.toBeNull()
     expect(testo()).not.toMatch(/Pina|Lia|punti\b(?! vanno)/)
 
@@ -471,12 +471,12 @@ describe('top 5', () => {
     await passo(api, 'avvia_top5')
     await svela(api, 'gino')
     await svela(api, 'pina')
-    await screen.findByText('43 punti')
+    await screen.findByText('52 punti')
     // Con l'ultimo da svelare il podio arriva da solo: qui ne manca ancora uno.
     const prima = document.querySelector('.tv')!.textContent
     unmount()
     monta()
-    await screen.findByText('43 punti')
+    await screen.findByText('52 punti')
     expect(document.querySelector('.tv')!.textContent).toBe(prima)
   })
 
@@ -507,7 +507,7 @@ describe('podio', () => {
     await svela(api, 'gino')
     await svela(api, 'lia')
     await svela(api, 'pina')
-    await screen.findByText('43 punti')
+    await screen.findByText('52 punti')
     expect(screen.queryByText('Vince Pina!')).toBeNull()
     await finisceIlPodio()
     screen.getByRole('heading', { name: 'Vince Pina!' })
@@ -519,7 +519,7 @@ describe('podio', () => {
   })
 
   it('aperta a gioco finito lo mostra subito, e resta anche a serata salvata', async () => {
-    const { api } = conVista(finita(riga('Ada', 1, 43), riga('Gino', 2, 30), riga('Lia', 3, 12), riga('Ugo', 4, 0)))
+    const { api } = conVista(finita(riga('Ada', 1, 52), riga('Gino', 2, 30), riga('Lia', 3, 12), riga('Ugo', 4, 0)))
     await screen.findByRole('heading', { name: 'Vince Ada!' })
     expect(gradini()).toEqual([['2', ['Gino']], ['1', ['Ada']], ['3', ['Lia']]])
     expect(righe()).toEqual(['4Ugo0 punti'])
@@ -545,7 +545,7 @@ describe('podio', () => {
 it.each<[string, VistaShow]>([
   ['piatti', { versione: 1, fase: 'piatti', azioni: [], top5Finito: true, piattiFinito: false }],
   ['finale', { versione: 1, fase: 'finale', azioni: [], top5Finito: true, piattiFinito: true }],
-  ['top 5 senza nessuno', vistaTop5([], { top5Finito: true })],
+  ['top 7 senza nessuno', vistaTop5([], { top5Finito: true })],
 ])('in una fase che non sa disegnare (%s) mostra comunque qualcosa', async (_caso, vista) => {
   conVista(vista)
   await screen.findByText('Lo show continua fra poco.')

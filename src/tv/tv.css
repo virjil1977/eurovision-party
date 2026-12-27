@@ -126,22 +126,22 @@
   font-weight: 800;
 }
 
-/* Le nazioni scelte compaiono una alla volta, dal quinto posto al primo: vedi audio/passi.ts. */
+/* Le nazioni scelte compaiono una alla volta, dal settimo posto al primo: vedi audio/passi.ts. */
 .scopre .pronostici .paese {
-  animation: nazione 0.5s calc(5.4s + (5 - var(--n)) * 3.2s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation: nazione 0.5s calc(5.4s + (7 - var(--n)) * 3.2s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
 
 /* Non è un ornamento: senza, chi ha chiesto meno animazioni vedrebbe tutto subito. Compaiono, ma non si muovono. */
 @media (prefers-reduced-motion: reduce) {
   .scopre .pronostici .paese {
-    animation: compare 0.01s calc(5.4s + (5 - var(--n)) * 3.2s) backwards !important;
+    animation: compare 0.01s calc(5.4s + (7 - var(--n)) * 3.2s) backwards !important;
   }
 }
 
-/* I punti arrivano dal quinto posto al primo, poi il totale, poi si muove la classifica. I suoni della TV seguono
+/* I punti arrivano dal settimo posto al primo, poi il totale, poi si muove la classifica. I suoni della TV seguono
    questi tempi e quelli del podio: vedi audio/passi.ts. */
 .svelato .pronostici li {
-  --quando: calc(0.3s + (5 - var(--n)) * 1.2s);
+  --quando: calc(0.3s + (7 - var(--n)) * 1.2s);
   animation: spegni 0.4s var(--quando) backwards;
 }
 
@@ -150,11 +150,11 @@
 }
 
 .svelato .totale strong {
-  animation: scatto 0.5s 6.3s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  animation: scatto 0.5s 8.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
 .svelato .totale > span {
-  animation: compare 0.5s 7.4s ease-out backwards;
+  animation: compare 0.5s 9.8s ease-out backwards;
 }
 
 /* Classifica */
@@ -192,11 +192,11 @@
 }
 
 .svelato ~ .classifica li {
-  transition-delay: 7.3s;
+  transition-delay: 9.7s;
 }
 
 .svelato ~ .classifica .evidenza {
-  animation-delay: 7.4s;
+  animation-delay: 9.8s;
 }
 
 .classifica .posizione {
@@ -1019,8 +1019,8 @@
   }
 
   .tv .pronostici li {
-    min-height: calc(3.4 * var(--u));
-    font-size: calc(2.5 * var(--u));
+    min-height: calc(3.1 * var(--u));
+    font-size: calc(2.3 * var(--u));
   }
 
   .tv .pronostici .vale {

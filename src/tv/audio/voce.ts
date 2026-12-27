@@ -1,9 +1,9 @@
 // Il presentatore: frasi in inglese già registrate con una voce sintetica (Chatterbox, licenza MIT, sul timbro `bm_george` di Kokoro, Apache 2.0), non di una persona vera.
 
 /**
- * Le frasi per nome: `posto-1`…`posto-5`, `paese-<nome>`, `punti-<n>` per ogni punteggio possibile e `vincitore`.
- * Con loro gli stacchi, `apertura` e `ingresso-1`…: non stanno nel repository, che è pubblico, perché sono registrazioni
- * altrui. Dove mancano suonano quelli fatti in suoni.ts.
+ * Le frasi per nome: `posto-1`…`posto-7`, `paese-<nome>`, `punti-<n>` per ogni punteggio possibile e `vincitore`.
+ * Con loro gli stacchi, `apertura` e `ingresso-1`…, scelti dalla regia. Dove manca un file suona quello fatto in
+ * suoni.ts.
  */
 export type Voci = Record<string, AudioBuffer | undefined>
 

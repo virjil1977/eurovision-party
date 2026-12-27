@@ -39,10 +39,10 @@ it('ognuna si cerca su YouTube in una scheda nuova, senza dire da dove si arriva
 })
 
 it('segna quelle nel proprio voto, con il posto', async () => {
-  const api = await apri({ voti: { [ED]: ['c3', null, null, 'c1', null] } })
+  const api = await apri({ voti: { [ED]: ['c3', null, null, 'c1', null, null, null] } })
   const segni = () => screen.getAllByRole('listitem').map((v) => /Nel tuo voto: \d° posto/.exec(v.textContent!)?.[0])
   expect(segni()).toEqual(['Nel tuo voto: 4° posto', undefined, 'Nel tuo voto: 1° posto'])
-  api.stato.voti[ED] = [null, 'c2', null, null, null]
+  api.stato.voti[ED] = [null, 'c2', null, null, null, null, null]
   act(() => api.avvisa())
   await screen.findByText('Nel tuo voto: 2° posto')
   expect(segni()).toEqual([undefined, 'Nel tuo voto: 2° posto', undefined])

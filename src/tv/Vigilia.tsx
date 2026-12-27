@@ -56,7 +56,7 @@ export function Vigilia({ api, edizione, dati, conto }: {
             <p className="codice">Da casa: codice <strong>{codiceCasa}</strong></p>
           </div>
         </div>
-        {edizione.top5_aperta && <p className="avviso-voto">La votazione è aperta: indovina i primi 5!</p>}
+        {edizione.top5_aperta && <p className="avviso-voto">La votazione è aperta: indovina i primi 7!</p>}
       </div>
       {conto}
       {foto.length ? <FotoCheScorrono api={api} foto={foto} /> : <Raggiera />}

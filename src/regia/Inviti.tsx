@@ -65,7 +65,7 @@ function LinkDaCasa({ anno, codice }: { anno: number; codice: string }) {
     setEsito(null)
     try {
       await navigator.share({
-        title: `Eurovision Party ${anno}`, text: `Segui da casa l'Eurovision Party ${anno} e vota i primi 5:`, url: indirizzo,
+        title: `Eurovision Party ${anno}`, text: `Segui da casa l'Eurovision Party ${anno} e vota i primi 7:`, url: indirizzo,
       })
     } catch (e) {
       // Chi chiude il pannello senza scegliere non ha sbagliato nulla.
@@ -81,7 +81,7 @@ function LinkDaCasa({ anno, codice }: { anno: number; codice: string }) {
       </div>
       <p className="codice-casa">Oppure il codice da scrivere: <b>{codice}</b></p>
       <p className="nota">
-        Link e codice sono solo per chi segue da casa sua: vota la top 5, ma non risulta alla festa. Il codice si legge
+        Link e codice sono solo per chi segue da casa sua: vota la top 7, ma non risulta alla festa. Il codice si legge
         anche in TV.
       </p>
       <div className="scelta">

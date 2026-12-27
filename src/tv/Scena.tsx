@@ -8,7 +8,7 @@ import { Podio } from './Podio'
 import './tv.css'
 
 /** Quanto restano in scena i punti dell'ultimo concorrente prima che arrivi il podio: i punti, poi l'annuncio e il rullo. */
-export const ULTIMI_PUNTI = 17_000
+export const ULTIMI_PUNTI = 19_400
 
 interface Proprieta {
   api: Api

@@ -128,7 +128,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
       <div className="presentazione">
         <Logo lato={72} />
         <h1 className="titolone festa">Eurovision Party</h1>
-        <p>Scegli un nickname, ascolta le canzoni e indovina i primi 5 della finale.</p>
+        <p>Scegli un nickname, ascolta le canzoni e indovina i primi 7 della finale.</p>
       </div>
       <div className="palco">
         <Raggiera />

@@ -57,7 +57,7 @@ describe('canzoni', () => {
     expect(api.impostaCanzoni).not.toHaveBeenCalled()
 
     incolla([`${prima}; https://youtu.be/aB3_-x9ZkQ0?si=x`, ...altre].join('\n'))
-    screen.getByText('6 canzoni: 1 corretta.')
+    screen.getByText('8 canzoni: 1 corretta.')
     premi('Salva le canzoni')
     await screen.findByRole('button', { name: "Modifica l'elenco" })
     expect(api.stato.canzoni[ED]!.map((c) => [c.id, c.video]).slice(0, 2)).toEqual([['c1', 'aB3_-x9ZkQ0'], ['c2', null]])
@@ -75,14 +75,14 @@ describe('canzoni', () => {
     premi("Modifica l'elenco")
     const righe = testo().value.split('\n')
     expect(righe[0]).toBe('Malta; Artista 1; Titolo 1')
-    screen.getByText('6 canzoni, come quelle già salvate.')
+    screen.getByText('8 canzoni, come quelle già salvate.')
     expect(bottone('Salva le canzoni').disabled).toBe(true)
-    incolla([righe[1], 'Malta; Artista 1; Titolo giusto', ...righe.slice(2), 'Grecia; X; Y'].join('\n'))
-    screen.getByText('7 canzoni: 1 nuova, 1 corretta, ordine cambiato.')
+    incolla([righe[1], 'Malta; Artista 1; Titolo giusto', ...righe.slice(2), 'Lettonia; X; Y'].join('\n'))
+    screen.getByText('9 canzoni: 1 nuova, 1 corretta, ordine cambiato.')
     premi('Salva le canzoni')
     await screen.findByRole('button', { name: "Modifica l'elenco" })
     expect(vi.mocked(api.impostaCanzoni).mock.calls[0]![1].map((r) => r.id))
-      .toEqual(['c2', 'c1', 'c3', 'c4', 'c5', 'c6', undefined])
+      .toEqual(['c2', 'c1', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', undefined])
   })
 
   it('prima di togliere una canzone chiede conferma e dice quale', async () => {
@@ -92,18 +92,18 @@ describe('canzoni', () => {
     incolla(testo().value.split('\n').slice(1).join('\n'))
     premi('Salva le canzoni')
     expect(avvisi()[0]).toContain('Togli Malta')
-    expect(api.stato.canzoni[ED]).toHaveLength(6)
+    expect(api.stato.canzoni[ED]).toHaveLength(8)
     premi('Annulla')
     premi('Salva le canzoni')
     premi('Sì, togli e salva')
     await screen.findByRole('button', { name: "Modifica l'elenco" })
-    expect(api.stato.canzoni[ED]!.map((c) => c.id)).toEqual(['c2', 'c3', 'c4', 'c5', 'c6'])
+    expect(api.stato.canzoni[ED]!.map((c) => c.id)).toEqual(['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'])
   })
 
   it('una canzone votata non si toglie: lo dice e il testo resta', async () => {
     const { api } = apri('prepara', {
       persone: [persona('gino', 'Gino')], partecipazioni: [parte('gino')],
-      votiAltrui: { [ED]: { gino: ['c1', null, null, null, null] } },
+      votiAltrui: { [ED]: { gino: ['c1', null, null, null, null, null, null] } },
     })
     await pronta()
     premi("Modifica l'elenco")
@@ -113,7 +113,7 @@ describe('canzoni', () => {
     premi('Sì, togli e salva')
     await screen.findByText('Non puoi togliere una canzone che qualcuno ha già votato.')
     expect(testo().value).toBe(corto)
-    expect(api.stato.canzoni[ED]).toHaveLength(6)
+    expect(api.stato.canzoni[ED]).toHaveLength(8)
   })
 
   it('un aggiornamento in arrivo non copre ciò che si sta scrivendo', async () => {
@@ -387,10 +387,10 @@ describe('risposte perse', () => {
     const { api } = apri('prepara')
     await pronta()
     premi("Modifica l'elenco")
-    incolla(`${testo().value}\nGrecia; X; Y`)
+    incolla(`${testo().value}\nLettonia; X; Y`)
     rispostaPersa(api, 'impostaCanzoni')
     premi('Salva le canzoni')
-    await screen.findByText('7 canzoni, come quelle già salvate.')
+    await screen.findByText('9 canzoni, come quelle già salvate.')
     await waitFor(() => expect(screen.queryByText('Salvo…')).toBeNull())
     expect(screen.queryByText(/Manca il collegamento/)).toBeNull()
   })
@@ -421,7 +421,7 @@ describe('bozza e domande delle canzoni', () => {
     premi("Modifica l'elenco")
     incolla(testo().value.split('\n').slice(1).join('\n'))
     premi('Salva le canzoni')
-    api.stato.canzoni[ED]!.push({ id: 'c7', ordine: 7, paese: 'Grecia', artista: 'X', titolo: 'Y', video: null })
+    api.stato.canzoni[ED]!.push({ id: 'c9', ordine: 9, paese: 'Lettonia', artista: 'X', titolo: 'Y', video: null })
     await act(async () => api.avvisa())
     await screen.findByText(/2 da togliere/)
     expect(screen.queryByRole('button', { name: 'Sì, togli e salva' })).toBeNull()
@@ -430,7 +430,7 @@ describe('bozza e domande delle canzoni', () => {
   it('se fra più canzoni tolte una è votata, suggerisce di toglierle una alla volta', async () => {
     apri('prepara', {
       persone: [persona('gino', 'Gino')], partecipazioni: [parte('gino')],
-      votiAltrui: { [ED]: { gino: ['c1', null, null, null, null] } },
+      votiAltrui: { [ED]: { gino: ['c1', null, null, null, null, null, null] } },
     })
     await pronta()
     premi("Modifica l'elenco")

@@ -10,11 +10,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5']
+const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 const festa: Partial<StatoFinto> = {
   persone: [persona('pina', 'Pina'), persona('gino', 'Gino'), persona('lia', 'Lia')],
   partecipazioni: [parte('pina'), parte('gino', { presente: false }), parte('lia')],
-  votiAltrui: { [ED]: { pina: GIUSTO, gino: ['c1', 'c6', 'c2', 'c3', 'c4'], lia: ['c1', 'c2', null, null, null] } },
+  votiAltrui: { [ED]: { pina: GIUSTO, gino: ['c1', 'c6', 'c2', 'c3', 'c4', 'c5', 'c8'], lia: ['c1', 'c2', null, null, null, null, null] } },
   ufficiali: { [ED]: GIUSTO },
 }
 const apriShow = async (stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {}) => {
@@ -47,7 +47,7 @@ describe('prima di partire', () => {
   })
 
   it.each<[string, Partial<StatoFinto>, Partial<Edizione>, RegExp]>([
-    ['senza risultato', { ufficiali: {} }, {}, /Inserisci i primi 5 della finale/],
+    ['senza risultato', { ufficiali: {} }, {}, /Inserisci i primi 7 della finale/],
     ['senza voti completi', { votiAltrui: {} }, {}, /Nessuno ha ancora un voto completo/],
     ['in preparazione', {}, { stato: 'preparazione' }, /Metti la serata in corso/],
   ])('%s non parte e dice che cosa manca', async (_caso, stato, edizione, testo) => {
@@ -65,7 +65,7 @@ describe('prima di partire', () => {
       'Aprilo a inizio serata, dal computer collegato alla TV e con questo stesso accesso. Mostra il codice per entrare ' +
       'e le foto della festa; quando avvii lo show passa da solo ai punti.',
     )
-    const quando = 'Premilo a fine serata, quando l\'Eurovision è finito, hai salvato i primi 5 ufficiali in Risultato e tutti sono davanti alla TV.'
+    const quando = 'Premilo a fine serata, quando l\'Eurovision è finito, hai salvato i primi 7 ufficiali in Risultato e tutti sono davanti alla TV.'
     expect(nota(avvia)).toBe(quando)
     const manca = screen.getByRole('heading', { name: 'Prima di partire' })
     expect(tv.compareDocumentPosition(manca)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
@@ -130,7 +130,7 @@ describe('telecomando', () => {
       await screen.findByRole('button', { name: 'Mostra i punti' })
       return api
     }
-    const DI_GINO = [['1', 'Malta'], ['2', 'Belgio'], ['3', 'Islanda'], ['4', 'Albania'], ['5', 'Cipro']]
+    const DI_GINO = [['1', 'Malta'], ['2', 'Belgio'], ['3', 'Islanda'], ['4', 'Albania'], ['5', 'Cipro'], ['6', 'Norvegia'], ['7', 'Svezia']]
 
     it('scelto l’ospite sono senza punti; mostrati, ognuno ha i suoi; «Indietro» li toglie', async () => {
       const api = await inScena('gino')
@@ -149,15 +149,15 @@ describe('telecomando', () => {
     it('chi li ha indovinati tutti ha i punti di ogni posto', async () => {
       await inScena('pina')
       await tocca('Mostra i punti')
-      await screen.findByText(/^43 punti/)
-      expect(pronostici().map((r) => r[2])).toEqual(['+12', '+10', '+8', '+7', '+6'])
+      await screen.findByText(/^52 punti/)
+      expect(pronostici().map((r) => r[2])).toEqual(['+12', '+10', '+8', '+7', '+6', '+5', '+4'])
     })
 
-    it('chi non ne ha indovinato nessuno vede cinque zeri', async () => {
-      await inScena('gino', { votiAltrui: { [ED]: { gino: ['c2', 'c3', 'c4', 'c5', 'c6'] } } })
+    it('chi non ne ha indovinato nessuno vede solo zeri', async () => {
+      await inScena('gino', { votiAltrui: { [ED]: { gino: ['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] } } })
       await tocca('Mostra i punti')
       await screen.findByText(/^0 punti/)
-      expect(pronostici().map((r) => r[2])).toEqual(['0', '0', '0', '0', '0'])
+      expect(pronostici().map((r) => r[2])).toEqual(Array(7).fill('0'))
     })
 
     it('vengono solo dalla vista: nessun’altra lettura', async () => {
@@ -357,15 +357,15 @@ describe('in automatico', () => {
     await passano(6)
     expect(passi()).toHaveLength(1)
     const primo = passi()[0]!
-    // In TV la prima nazione compare dopo 18,2 secondi.
-    await passano(25)
+    // In TV la prima nazione compare dopo 24,6 secondi.
+    await passano(31)
     expect(passi()).toHaveLength(1)
-    await passano(3)
+    await passano(4)
     expect(passi()).toEqual([primo, 'mostra'])
-    await passano(16)
+    await passano(18)
     expect(passi()).toHaveLength(3)
     expect(new Set([primo, passi()[2]])).toEqual(new Set(['scegli pina', 'scegli gino']))
-    await passano(29)
+    await passano(36)
     screen.getByText(/Vince Pina!/)
     await passano(60)
     expect(passi()).toHaveLength(4)

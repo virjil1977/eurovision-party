@@ -87,24 +87,21 @@ export function NoteNonLette({ note }: { note: StatoNote }) {
   return <p className="errore" role="status">Le tue note non si leggono ancora. Riprovo da solo.</p>
 }
 
-/** Da rileggere mentre si vota. C'è sempre, e parte chiuso: se comparisse dopo sposterebbe i menu sotto il dito. */
+/** Da rileggere mentre si vota: solo le canzoni annotate. Parte aperto, si può chiudere; senza note non c'è. */
 export function TueNote({ note, canzoni }: { note: StatoNote; canzoni: Canzone[] }) {
   const annotate = canzoni.filter((c) => note.testi?.[c.id])
+  if (!annotate.length) return <NoteNonLette note={note} />
   return (
-    <details className="tue-note">
-      <summary>Le tue note{annotate.length > 0 && ` (${annotate.length})`}</summary>
-      <NoteNonLette note={note} />
-      {note.testi && !annotate.length && <p className="nota">Non ne hai ancora scritte. Si aggiungono in Canzoni.</p>}
-      {annotate.length > 0 && (
-        <ul tabIndex={0} aria-label="Le tue note">
-          {annotate.map((c) => (
-            <li key={c.id}>
-              <strong>{c.paese}</strong>, {c.artista}
-              <p className="testo-nota">{note.testi![c.id]}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+    <details className="tue-note" open>
+      <summary>Le tue note ({annotate.length})</summary>
+      <ul tabIndex={0} aria-label="Le tue note">
+        {annotate.map((c) => (
+          <li key={c.id}>
+            <strong>{c.paese}</strong>, {c.artista}
+            <p className="testo-nota">{note.testi![c.id]}</p>
+          </li>
+        ))}
+      </ul>
     </details>
   )
 }

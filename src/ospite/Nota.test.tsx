@@ -365,9 +365,9 @@ describe('in Vota', () => {
     history.replaceState(null, '', '/#/vota')
     const api = crea({ note })
     render(<App api={api} />)
-    await titolo('La tua top 5')
+    await titolo('La tua top 7')
     fireEvent.change(screen.getByLabelText(/^1° posto/), { target: { value: 'c1' } })
-    fireEvent.click(await screen.findByText('Le tue note (2)'))
+    expect((await screen.findByText('Le tue note (2)')).closest('details')!.open).toBe(true)
     const elenco = within(await screen.findByRole('list', { name: 'Le tue note' }))
     expect(elenco.getAllByRole('listitem').map((v) => v.textContent)).toEqual([
       'Islanda, Artista 2Che voce', 'Cipro, Artista 4Ritornello\nche resta',
@@ -376,24 +376,27 @@ describe('in Vota', () => {
     await waitFor(() => expect(api.stato.voti[ED]![0]).toBe('c1'))
   })
 
-  it('arrivando dopo i menu non li spostano: il riquadro c’è da subito, chiuso', async () => {
+  it('chiuse a mano restano chiuse anche se una nota cambia', async () => {
     history.replaceState(null, '', '/#/vota')
     const api = crea({ note })
-    let arrivano = () => {}
-    vi.spyOn(api, 'mieNote').mockImplementation(() => new Promise((si) => (arrivano = () => si(note.pina))))
     render(<App api={api} />)
-    const riquadro = (await screen.findByText('Le tue note')).closest('details')!
-    screen.getByLabelText(/^1° posto/)
-    expect(riquadro.open).toBe(false)
-    await act(async () => arrivano())
-    expect(screen.getByText('Le tue note (2)').closest('details')).toBe(riquadro)
+    const riquadro = (await screen.findByText('Le tue note (2)')).closest('details')!
+    riquadro.open = false
+    api.stato.note = { pina: { c4: 'Altra' } }
+    await act(async () => api.avvisa())
+    fireEvent.change(screen.getByLabelText(/^1° posto/), { target: { value: 'c1' } })
+    expect(riquadro.isConnected).toBe(true)
     expect(riquadro.open).toBe(false)
   })
 
-  it('chi non ne ha scritte legge dove si aggiungono', async () => {
+  it('chi non ne ha scritte non vede il riquadro', async () => {
     history.replaceState(null, '', '/#/vota')
-    render(<App api={crea()} />)
-    fireEvent.click(await screen.findByText('Le tue note'))
-    await screen.findByText('Non ne hai ancora scritte. Si aggiungono in Canzoni.')
+    const api = crea()
+    const lettura = vi.spyOn(api, 'mieNote')
+    render(<App api={api} />)
+    await screen.findByLabelText(/^1° posto/)
+    await waitFor(() => expect(lettura).toHaveBeenCalled())
+    await act(async () => {})
+    expect(screen.queryByText(/Le tue note/)).toBeNull()
   })
 })

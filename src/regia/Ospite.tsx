@@ -1,26 +1,27 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { Api, MiaEdizione, StatoOspite } from '../api/tipi'
 import { erroreNickname } from '../lib/nomi'
+import { POSTI } from '../lib/punti'
 import { Campo } from '../ui/Campo'
 import { Ritratto } from '../ui/Ritratto'
 import { Conferma } from './Conferma'
 import { spiega } from './testi'
 import { useAzione } from './useAzione'
 
-export const votoCompleto = ({ top5_scelti }: StatoOspite) => top5_scelti === 5
+export const votoCompleto = ({ top5_scelti }: StatoOspite) => top5_scelti === POSTI
 
 function statoDelVoto(ospite: StatoOspite): string {
   if (ospite.top5_chiuso) return 'voto completo e chiuso'
   if (votoCompleto(ospite)) return 'voto completo'
   const { top5_scelti: n } = ospite
-  return n ? `${n} ${n === 1 ? 'scelta' : 'scelte'} su 5` : 'nessuna scelta'
+  return n ? `${n} ${n === 1 ? 'scelta' : 'scelte'} su 7` : 'nessuna scelta'
 }
 
 interface Proprieta {
   api: Api
   edizione: MiaEdizione
   ospite: StatoOspite
-  /** Vero da quando si svelano i punti della top 5, anche a punti finiti. */
+  /** Vero da quando si svelano i punti della top 7, anche a punti finiti. */
   showIniziato: boolean
   rileggi: () => Promise<void>
 }
@@ -126,6 +127,6 @@ export function chiRestaFuori(ospiti: StatoOspite[]): string {
   const incompleti = ospiti.filter((o) => !votoCompleto(o)).map((o) => o.nome)
   if (!ospiti.length) return 'Non è ancora entrato nessuno.'
   if (!incompleti.length) return 'Tutti hanno un voto completo.'
-  if (incompleti.length === 1) return `${incompleti[0]} non ha un voto completo: resterebbe fuori dalla top 5.`
-  return `Non hanno un voto completo e resterebbero fuori dalla top 5: ${incompleti.join(', ')}.`
+  if (incompleti.length === 1) return `${incompleti[0]} non ha un voto completo: resterebbe fuori dalla top 7.`
+  return `Non hanno un voto completo e resterebbero fuori dalla top 7: ${incompleti.join(', ')}.`
 }

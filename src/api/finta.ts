@@ -2,11 +2,12 @@ import { dallaPiuRecente } from '../lib/edizioni'
 import { ErroreApi } from '../lib/errori'
 import { erroreNickname, pulisciNickname } from '../lib/nomi'
 import { NOTA_MASSIMA, quantiCaratteri } from '../lib/nota'
+import { POSTI, votoVuoto } from '../lib/punti'
 import { vistaOspiteFinta, type ShowFinto } from './fintaShow'
 import type { Api, Canzone, Edizione, Foto, Gioco, MiaEdizione, Partecipazione, Persona, RigaGenerale, Risultato, VistaShow, Voto } from './tipi'
 
 // Un'Api in memoria per i test e per guardare le schermate senza database. Non ripete le regole del
-// database: simula l'ingresso, le letture, il voto e lo show della top 5, il resto cambia solo lo stato. La regia sullo
+// database: simula l'ingresso, le letture, il voto e lo show della top 7, il resto cambia solo lo stato. La regia sullo
 // stesso stato è regiaFinta().
 
 export interface StatoFinto {
@@ -198,7 +199,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     mieEdizioni: async () => mie(),
     edizioneInCorso: async () => mie().find((e) => e.stato === 'in_corso') ?? null,
     canzoni: async (ed) => stato.canzoni[ed] ?? [],
-    mioVoto: async (ed) => [...(stato.voti[ed] ?? [null, null, null, null, null])],
+    mioVoto: async (ed) => [...(stato.voti[ed] ?? votoVuoto())],
     async mieNote(ed) {
       const mie = (stato.io && stato.note[stato.io]) || {}
       return Object.fromEntries((stato.canzoni[ed] ?? []).flatMap(({ id }) => (mie[id] ? [[id, mie[id]]] : [])))
@@ -226,9 +227,9 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
 
     async votaTop5(ed, posto, canzone) {
       esigiVotoAperto(ed, 'top5')
-      if (![1, 2, 3, 4, 5].includes(posto)) throw new ErroreApi('dati_non_validi')
+      if (posto < 1 || posto > POSTI) throw new ErroreApi('dati_non_validi')
       if (canzone && !stato.canzoni[ed]?.some((c) => c.id === canzone)) throw new ErroreApi('non_autorizzato')
-      const voto = [...(stato.voti[ed] ?? [null, null, null, null, null])]
+      const voto = [...(stato.voti[ed] ?? votoVuoto())]
       if (canzone && voto.some((c, i) => c === canzone && i !== posto - 1)) throw new ErroreApi('canzone_gia_scelta')
       voto[posto - 1] = canzone
       // Senza avvisa(): anche nel database i voti non passano dalla diretta.
@@ -236,7 +237,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     },
     async chiudiVoto(ed, gioco) {
       const mia = esigiVotoAperto(ed, gioco)
-      if (gioco === 'top5' && (stato.voti[ed] ?? []).filter(Boolean).length !== 5) throw new ErroreApi('voto_incompleto')
+      if (gioco === 'top5' && (stato.voti[ed] ?? []).filter(Boolean).length !== POSTI) throw new ErroreApi('voto_incompleto')
       if (gioco === 'top5') mia.top5_chiuso = true
       else mia.piatti_chiuso = true
       avvisa()

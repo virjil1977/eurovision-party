@@ -9,10 +9,10 @@ const { db, chiama, leggi, concludi, entra, canzoni, votaTop5 } = await apriFest
 async function serata() {
   const id = await chiama<string>(REGIA, 'crea_edizione', 2027, false)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
-  await chiama(REGIA, 'imposta_canzoni', id, righe(6))
+  await chiama(REGIA, 'imposta_canzoni', id, righe(8))
   await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
   await entra(A, id, 'Anna')
-  const c = (await canzoni(REGIA, id)).slice(0, 5)
+  const c = (await canzoni(REGIA, id)).slice(0, 7)
   await votaTop5(A, id, c)
   await chiama(REGIA, 'imposta_risultato', id, c)
   return id

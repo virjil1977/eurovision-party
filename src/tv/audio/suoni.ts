@@ -26,8 +26,8 @@ export interface BancoEffetti extends Banco {
   voci: Voci
 }
 
-/** Dal quinto posto al primo si sale. */
-const SCALA = [84, 81, 79, 77, 72]
+/** Dal settimo posto al primo si sale. */
+const SCALA = [84, 81, 79, 77, 72, 69, 65]
 
 /** Una registrazione, con la sala attorno; se non è arrivata, silenzio. */
 function parla(b: BancoEffetti, quando: number, frase: AudioBuffer | undefined, sala: number) {
@@ -73,8 +73,8 @@ export const SUONI = {
   },
   /** Compare una nazione scelta: un colpo sordo e una nota, più forti a ogni posto; il primo è il più atteso. */
   nazione(b: BancoEffetti, quando: number, posto = 1) {
-    const forza = 1 - (posto - 1) * 0.13
-    const n = [74, 70, 69, 65, 62][posto - 1]!
+    const forza = 1 - (posto - 1) * 0.11
+    const n = [74, 70, 69, 65, 62, 58, 57][posto - 1]!
     tamburo(b, quando, 130, 46, { vol: 0.5 * forza, cala: 0.2, eco: 0.35 })
     soffio(b, quando, 'lowpass', 1600, { vol: 0.14 * forza, attacco: 0.002, cala: 0.04, eco: 0.5 })
     campana(b, quando, n, { vol: 0.2 * forza, cala: 0.35, eco: 0.6 }, 0.7)

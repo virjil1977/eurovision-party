@@ -1,6 +1,7 @@
 import type { Api, MiaEdizione, VistaShow, Voto } from '../api/tipi'
+import { POSTI } from '../lib/punti'
 
-/** A che punto è la top 5 per chi guarda. `chiusa`: dalla regia, non ancora aperta o già finita. */
+/** A che punto è la top 7 per chi guarda. `chiusa`: dalla regia, non ancora aperta o già finita. */
 export type FaseTop5 =
   | 'conclusa' | 'esclusa' | 'rivelazione' | 'svelata' | 'chiusa_da_me' | 'non_in_corso' | 'aperta' | 'chiusa'
 
@@ -23,19 +24,19 @@ export const quanteScelte = (voto: Voto) => voto.filter((canzone) => canzone !==
 
 /** In una o due frasi. */
 export function statoTop5(fase: FaseTop5, anno: number, scelti: number): string {
-  const quanti = `Hai scelto ${scelti} ${scelti === 1 ? 'posto' : 'posti'} su 5`
+  const quanti = `Hai scelto ${scelti} ${scelti === 1 ? 'posto' : 'posti'} su 7`
   switch (fase) {
     case 'conclusa': return `La serata del ${anno} è conclusa.`
-    case 'esclusa': return 'Questa volta la top 5 non si gioca.'
-    case 'rivelazione': return 'La regia sta svelando i punti della top 5.'
-    case 'svelata': return 'I punti della top 5 sono stati svelati.'
+    case 'esclusa': return 'Questa volta la top 7 non si gioca.'
+    case 'rivelazione': return 'La regia sta svelando i punti della top 7.'
+    case 'svelata': return 'I punti della top 7 sono stati svelati.'
     case 'chiusa_da_me': return 'La tua votazione è chiusa. Ora aspetta la rivelazione dei punti.'
     case 'non_in_corso': return `La serata del ${anno} non è in corso. Aspetta la regia.`
     case 'aperta':
-      if (!scelti) return 'Ascolta le canzoni e indovina i primi 5 posti della finale.'
+      if (!scelti) return 'Ascolta le canzoni e indovina i primi 7 posti della finale.'
       return `${quanti}. Puoi ${scelti === 1 ? 'cambiarlo' : 'cambiarli'} finché non chiudi la votazione.`
     case 'chiusa':
-      if (scelti === 5) return 'La votazione è chiusa e il tuo voto è completo. Ora aspetta la rivelazione dei punti.'
+      if (scelti === POSTI) return 'La votazione è chiusa e il tuo voto è completo. Ora aspetta la rivelazione dei punti.'
       if (scelti) return `In questo momento la votazione è chiusa. ${quanti}: per giocare servono tutti.`
       return 'In questo momento la votazione è chiusa. La apre la regia.'
   }
@@ -44,8 +45,8 @@ export function statoTop5(fase: FaseTop5, anno: number, scelti: number): string 
 /** Per chi stava scegliendo quando la regia ha chiuso. */
 export function appenaChiusa(scelti: number): string {
   const seguito =
-    scelti === 5 ? 'Il tuo voto è completo. Ora aspetta la rivelazione dei punti.'
-    : scelti ? `Hai scelto ${scelti} ${scelti === 1 ? 'posto' : 'posti'} su 5: per giocare servono tutti.`
+    scelti === POSTI ? 'Il tuo voto è completo. Ora aspetta la rivelazione dei punti.'
+    : scelti ? `Hai scelto ${scelti} ${scelti === 1 ? 'posto' : 'posti'} su 7: per giocare servono tutti.`
     : 'Non avevi ancora scelto nessun posto.'
   return `La regia ha chiuso la votazione. ${seguito}`
 }
@@ -58,6 +59,6 @@ export function invitoAlloShow(fase: FaseTop5, edizione: MiaEdizione): string | 
 
 /** Il testo del pulsante che porta a Vota; null se lì non c'è nulla da fare né da rivedere. */
 export function invitoAlVoto(fase: FaseTop5, scelti: number): string | null {
-  if (fase === 'aperta') return scelti ? 'Continua a votare' : 'Vota i primi 5'
+  if (fase === 'aperta') return scelti ? 'Continua a votare' : 'Vota i primi 7'
   return scelti && fase !== 'esclusa' && fase !== 'rivelazione' ? 'Rivedi il tuo voto' : null
 }

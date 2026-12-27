@@ -40,7 +40,7 @@ describe('voto, come vota_top5 e chiudi_voto', () => {
     persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '1234' }],
     edizioni: [edizioneFinta({ top5_aperta: true, ...campi })],
     partecipazioni: [{ edizione: ED, persona: 'pina', presente: true, top5_chiuso, piatti_chiuso: false }],
-    canzoni: { [ED]: ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null })) },
+    canzoni: { [ED]: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null })) },
   })
   const rifiuta = (cosa: Promise<void>, codice: string) => expect(cosa).rejects.toMatchObject({ codice })
 
@@ -50,11 +50,11 @@ describe('voto, come vota_top5 e chiudi_voto', () => {
     await rifiuta(api.votaTop5(ED, 2, 'a'), 'canzone_gia_scelta')
     await api.votaTop5(ED, 1, null)
     await api.votaTop5(ED, 2, 'a')
-    expect(await api.mioVoto(ED)).toEqual([null, 'a', null, null, null])
+    expect(await api.mioVoto(ED)).toEqual([null, 'a', null, null, null, null, null])
   })
 
   it('rifiuta posti e canzoni che non esistono', async () => {
-    await rifiuta(conCanzoni().votaTop5(ED, 6, 'a'), 'dati_non_validi')
+    await rifiuta(conCanzoni().votaTop5(ED, 8, 'a'), 'dati_non_validi')
     await rifiuta(conCanzoni().votaTop5(ED, 1, 'z'), 'non_autorizzato')
   })
 
@@ -68,11 +68,11 @@ describe('voto, come vota_top5 e chiudi_voto', () => {
     await rifiuta(conCanzoni(campi, mia).chiudiVoto(ED, 'top5'), codice)
   })
 
-  it('si chiude solo con cinque scelte', async () => {
+  it('si chiude solo con sette scelte', async () => {
     const api = conCanzoni()
-    for (const [i, id] of ['a', 'b', 'c', 'd'].entries()) await api.votaTop5(ED, i + 1, id)
+    for (const [i, id] of ['a', 'b', 'c', 'd', 'e', 'f'].entries()) await api.votaTop5(ED, i + 1, id)
     await rifiuta(api.chiudiVoto(ED, 'top5'), 'voto_incompleto')
-    await api.votaTop5(ED, 5, 'e')
+    await api.votaTop5(ED, 7, 'g')
     await api.chiudiVoto(ED, 'top5')
     expect(api.stato.partecipazioni[0]!.top5_chiuso).toBe(true)
   })

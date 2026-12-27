@@ -1,5 +1,6 @@
 import type { VistaShow } from '../../api/tipi'
 import { comEra, type Cambio } from '../../lib/punteggio'
+import { POSTI } from '../../lib/punti'
 import { fraseDelPaese } from './paesi'
 import type { Suono } from './suoni'
 
@@ -14,24 +15,24 @@ export interface Evento {
 
 /** I tempi delle animazioni in tv.css: se cambiano lì, cambiano qui. */
 export const TEMPI = {
-  /** Dopo lo stacco d'ingresso, le nazioni scelte, dal quinto posto al primo: valgono anche con le animazioni ridotte, perché sono l'attesa. */
+  /** Dopo lo stacco d'ingresso, le nazioni scelte, dal settimo posto al primo: valgono anche con le animazioni ridotte, perché sono l'attesa. */
   primaNazione: 5.4,
   fraLeNazioni: 3.2,
   /** Quanto prima della nazione il presentatore ne annuncia il posto. */
   annuncio: 1.6,
-  /** I punti dei pronostici, dal quinto posto al primo. */
+  /** I punti dei pronostici, dal settimo posto al primo. */
   primoPunto: 0.3,
   /** Il tempo di leggerli, uno alla volta. */
   fraIPunti: 1.2,
   /** Quanto dopo il suo tocco si legge una nazione, o i punti di un pronostico. */
   voce: 0.12,
-  totale: 6.3,
+  totale: 8.7,
   /** La riga entra in classifica. */
-  riga: 7.4,
+  riga: 9.8,
 }
 /** Gli stacchi d'ingresso, `ingresso-1`…: a ogni concorrente tocca il successivo. */
 const INGRESSI = 4
-/** Con le animazioni ridotte compare tutto insieme: i cinque tocchi si sgranano appena, per distinguerli, e si legge solo il totale. */
+/** Con le animazioni ridotte compare tutto insieme: i sette tocchi si sgranano appena, per distinguerli, e si legge solo il totale. */
 const RIDOTTI: typeof TEMPI = { ...TEMPI, primoPunto: 0, fraIPunti: 0.06, totale: 0.4, riga: 0 }
 
 /** I tempi della classifica complessiva accanto al podio: li usa anche la scena (Complessiva.tsx). */
@@ -85,7 +86,7 @@ export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte 
     return [
       { suono: 'chiamata', tra: 0, frase: `ingresso-${(dopo.top5!.classifica.length % INGRESSI) + 1}` },
       ...corrente.pronostici.flatMap(({ posto, paese }): Evento[] => {
-        const tra = TEMPI.primaNazione + (5 - posto) * TEMPI.fraLeNazioni
+        const tra = TEMPI.primaNazione + (POSTI - posto) * TEMPI.fraLeNazioni
         const frase = fraseDelPaese(paese)
         return [
           { suono: 'annuncio', posto, tra: tra - TEMPI.annuncio }, { suono: 'nazione', posto, tra },
@@ -97,7 +98,7 @@ export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte 
 
   const { primoPunto, fraIPunti, voce, totale, riga } = ridotte ? RIDOTTI : TEMPI
   const suoni = corrente.pronostici.flatMap(({ posto, punti }): Evento[] => {
-    const tra = primoPunto + (5 - posto) * fraIPunti
+    const tra = primoPunto + (POSTI - posto) * fraIPunti
     if (!punti) return [{ suono: 'sbagliato', posto, tra }]
     const tocco: Evento = { suono: 'giusto', posto, tra }
     return ridotte ? [tocco] : [tocco, { suono: 'legge', frase: `punti-${punti}`, tra: tra + voce }]

@@ -100,7 +100,7 @@ export function Show(schermata: Schermata) {
         </button>
       )}
       {azioni.includes('mostra') && (
-        <p className="nota">In TV le nazioni compaiono da sole, dalla quinta alla prima, in circa 20 secondi. Se premi prima si vedono subito tutte.</p>
+        <p className="nota">In TV le nazioni compaiono da sole, dalla settima alla prima, in circa 25 secondi. Se premi prima si vedono subito tutte.</p>
       )}
       {top5 && !top5Finito && (
         <Automatico vista={vista} acceso={automatico} cambia={setAutomatico} occupato={occupato} premi={premi} />
@@ -209,7 +209,7 @@ function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: 
               <strong>{corrente.nome}{!corrente.presente && <> <DaCasa /></>}</strong>
               <span>
                 {corrente.totale === null
-                  ? 'I suoi 5 pronostici'
+                  ? 'I suoi 7 pronostici'
                   : `${corrente.totale} punti. ${commento(top5.classifica, corrente.id)}`}
               </span>
             </div>
@@ -242,7 +242,7 @@ function Avvio({ edizione, ospiti, conRisultato, pronto, avvia }: ProprietaAvvio
   const manca = [
     edizione.stato !== 'in_corso' && <>Metti la serata in corso, in <a href="#/regia/prepara">Prepara</a>.</>,
     !ospiti.some(votoCompleto) && <>Nessuno ha ancora un voto completo: controlla in <a href="#/regia/serata">Serata</a>.</>,
-    !conRisultato && <>Inserisci i primi 5 della finale, in <a href="#/regia/risultato">Risultato</a>.</>,
+    !conRisultato && <>Inserisci i primi 7 della finale, in <a href="#/regia/risultato">Risultato</a>.</>,
   ].filter(Boolean)
   return (
     <section className="scheda" aria-label="Avvio">
@@ -269,7 +269,7 @@ function Avvio({ edizione, ospiti, conRisultato, pronto, avvia }: ProprietaAvvio
           {...avvia}
         />
         <p id={`${id}-avvia`} className="nota">
-          Premilo a fine serata, quando l'Eurovision è finito, hai salvato i primi 5 ufficiali in Risultato e tutti sono
+          Premilo a fine serata, quando l'Eurovision è finito, hai salvato i primi 7 ufficiali in Risultato e tutti sono
           davanti alla TV.
         </p>
       </div>

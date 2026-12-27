@@ -68,7 +68,7 @@ export interface Canzone {
 /** Senza id è una canzone nuova; senza video non ne ha. */
 export type RigaCanzone = Omit<Canzone, 'id' | 'video'> & { id?: string; video?: string | null }
 
-/** Le canzoni dal 1° al 5° posto, sempre cinque valori; null dove manca la scelta. */
+/** Le canzoni dal 1° al 7° posto, sempre sette valori; null dove manca la scelta. */
 export type Voto = (string | null)[]
 
 export interface StatoOspite {
@@ -88,7 +88,7 @@ export interface Segreti {
   codice: string
   /** Del link da inviare: fa entrare come da casa. */
   codice_casa: string
-  /** Le canzoni dal 1° al 5° posto della finale; null finché non si inserisce. */
+  /** Le canzoni dal 1° al 7° posto della finale; null finché non si inserisce. */
   risultato: string[] | null
 }
 

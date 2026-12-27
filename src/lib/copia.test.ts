@@ -45,7 +45,7 @@ describe('copia della serata', () => {
     const file = await apri(await creaCopia(dati(), scarica))
     expect(Object.keys(file).sort()).toEqual(['classifica.csv', 'serata.json', 'voti.csv'])
     expect(righe(file['classifica.csv']!)).toEqual([
-      'Posto Eurovision;Nickname;Presenza;Punti top 5',
+      'Posto Eurovision;Nickname;Presenza;Punti top 7',
       '1;Zoé 🎤;da casa;12',
       '2;Lia D’Època;alla festa;0',
       ';Ugo Àncora;alla festa;',
@@ -53,9 +53,9 @@ describe('copia della serata', () => {
     // Il voto di Ugo non era completo: i suoi punti non contano, quindi non si scrivono.
     expect(righe(file['voti.csv']!)).toEqual([
       'Nickname;Gioco;Posto o piatto;Scelta;Artista;Titolo;Giusta;Punti',
-      'Ugo Àncora;Top 5;1;Svezia;Åse Ünal;Così è;;',
-      'Lia D’Època;Top 5;1;Malta;Åse Ünal;Così è;no;0',
-      'Zoé 🎤;Top 5;1;Svezia;Åse Ünal;Così è;sì;12',
+      'Ugo Àncora;Top 7;1;Svezia;Åse Ünal;Così è;;',
+      'Lia D’Època;Top 7;1;Malta;Åse Ünal;Così è;no;0',
+      'Zoé 🎤;Top 7;1;Svezia;Åse Ünal;Così è;sì;12',
     ])
   })
 
@@ -71,14 +71,14 @@ describe('copia della serata', () => {
       voti_piatti: [{ persona: 'lia', piatto: 'Tiramisù', risposta: 'Caffè', giusta: true }],
     }), scarica))
     expect(righe(file['classifica.csv']!)).toEqual([
-      'Posto Eurovision;Nickname;Presenza;Punti top 5;Punti Ingrediente misterioso;Totale della serata;Posto della serata',
+      'Posto Eurovision;Nickname;Presenza;Punti top 7;Punti Ingrediente misterioso;Totale della serata;Posto della serata',
       '1;Zoë;da casa;12;;;',
       '2;Lia;alla festa;0;20;20;1',
     ])
     expect(righe(file['voti.csv']!)[1]).toBe('Lia;Ingrediente misterioso;Tiramisù;Caffè;;;sì;')
   })
 
-  it("se la top 5 è esclusa la classifica è quella del gioco dell'anno", async () => {
+  it("se la top 7 è esclusa la classifica è quella del gioco dell'anno", async () => {
     const file = await apri(await creaCopia(dati({
       edizione: { id: 'e', anno: 2028, prova: false, top5_esclusa: true, piatti_esclusa: false },
       persone: [
@@ -111,7 +111,7 @@ describe('copia della serata', () => {
       voti_top5: [voto('zoe', 1, 'Svezia', 12)],
     }), scarica))
     expect(righe(file['classifica.csv']!)[1]).toContain(`"'=1+1;""x""";alla festa;`)
-    expect(righe(file['voti.csv']!)[1]).toContain(`"'=1+1;""x""";Top 5;`)
+    expect(righe(file['voti.csv']!)[1]).toContain(`"'=1+1;""x""";Top 7;`)
   })
 
   it('i nomi delle foto vanno bene su Windows e non si confondono', async () => {

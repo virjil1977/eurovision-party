@@ -1,5 +1,6 @@
 import type { MiaEdizione } from '../api/tipi'
 import { messaggio } from '../lib/errori'
+import { POSTI } from '../lib/punti'
 
 /** Come messaggio(), ma per chi la regia la fa. Senza punto finale. */
 export const spiega = (codice: string) =>
@@ -11,4 +12,4 @@ export const nomeEdizione = ({ anno, prova }: MiaEdizione) => (prova ? `Prova ${
 export const etichettaEdizione = (edizione: MiaEdizione) => `${nomeEdizione(edizione)}, ${STATO[edizione.stato]}`
 
 /** Con meno non si può votare né inserire il risultato. */
-export const CANZONI_MINIME = 5
+export const CANZONI_MINIME = POSTI
