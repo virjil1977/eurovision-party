@@ -29,7 +29,7 @@ interface Proprieta {
   rileggi: () => void
 }
 
-/** I sette posti da riempire e, sotto, la chiusura. */
+/** Le proprie note in un riquadro a parte e, sotto, i sette posti da riempire e la chiusura. */
 export function SceltaTop5({ canzoni, note, voto, archivio, errore, chiudi, chiusa, rileggi }: Proprieta) {
   const [chiudendo, setChiudendo] = useState(false)
   const scelte = voto.scelte ?? []
@@ -38,29 +38,31 @@ export function SceltaTop5({ canzoni, note, voto, archivio, errore, chiudi, chiu
   const inViaggio = voto.posti.some((stato) => stato === 'salvo' || stato === 'non_salvato')
 
   return (
-    <section className="scheda" aria-label="Il tuo voto">
+    <>
       <TueNote note={note} canzoni={canzoni} />
-      <div className="posti">
-        {scelte.map((scelta, i) => (
-          <Posto
-            key={i} numero={i + 1} nota={`vale ${PUNTI[i]} punti`} scelta={scelta} disabled={chiudendo}
-            canzoni={perPaese.filter((c) => c.id === scelta || !scelte.includes(c.id))}
-            scegli={(canzone) => archivio.scegli(i, canzone)} {...dettoDi(voto.posti[i] ?? null)}
-          />
-        ))}
-      </div>
-      <SceltaInAttesa voto={voto} />
-      {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}
-      {manca === 0 && <p className="nota">Per scambiare due canzoni, libera prima uno dei due posti.</p>}
-      <ChiudiVoto
-        pronto={manca === 0 && !inViaggio} scelte={scelte}
-        nota={
-          manca ? restano(manca)
-          : inViaggio ? 'Aspetta che tutte le scelte siano salvate.'
-          : 'Hai scelto tutti e 7 i posti.'
-        }
-        occupato={chiudendo} occupa={setChiudendo} ricontrolla={archivio.ricontrolla} chiudi={chiudi} chiusa={chiusa} rileggi={rileggi}
-      />
-    </section>
+      <section className="scheda" aria-label="Il tuo voto">
+        <div className="posti">
+          {scelte.map((scelta, i) => (
+            <Posto
+              key={i} numero={i + 1} nota={`vale ${PUNTI[i]} punti`} scelta={scelta} disabled={chiudendo}
+              canzoni={perPaese.filter((c) => c.id === scelta || !scelte.includes(c.id))}
+              scegli={(canzone) => archivio.scegli(i, canzone)} {...dettoDi(voto.posti[i] ?? null)}
+            />
+          ))}
+        </div>
+        <SceltaInAttesa voto={voto} />
+        {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}
+        {manca === 0 && <p className="nota">Per scambiare due canzoni, libera prima uno dei due posti.</p>}
+        <ChiudiVoto
+          pronto={manca === 0 && !inViaggio} scelte={scelte}
+          nota={
+            manca ? restano(manca)
+            : inViaggio ? 'Aspetta che tutte le scelte siano salvate.'
+            : 'Hai scelto tutti e 7 i posti.'
+          }
+          occupato={chiudendo} occupa={setChiudendo} ricontrolla={archivio.ricontrolla} chiudi={chiudi} chiusa={chiusa} rileggi={rileggi}
+        />
+      </section>
+    </>
   )
 }

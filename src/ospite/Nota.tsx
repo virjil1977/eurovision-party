@@ -92,7 +92,7 @@ export function TueNote({ note, canzoni }: { note: StatoNote; canzoni: Canzone[]
   const annotate = canzoni.filter((c) => note.testi?.[c.id])
   if (!annotate.length) return <NoteNonLette note={note} />
   return (
-    <details className="tue-note" open>
+    <details className="scheda tue-note" open>
       <summary>Le tue note ({annotate.length})</summary>
       <ul tabIndex={0} aria-label="Le tue note">
         {annotate.map((c) => (

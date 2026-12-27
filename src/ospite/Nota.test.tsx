@@ -381,6 +381,7 @@ describe('in Vota', () => {
     const api = crea({ note })
     render(<App api={api} />)
     const riquadro = (await screen.findByText('Le tue note (2)')).closest('details')!
+    expect(screen.getByRole('region', { name: 'Il tuo voto' }).contains(riquadro)).toBe(false)
     riquadro.open = false
     api.stato.note = { pina: { c4: 'Altra' } }
     await act(async () => api.avvisa())

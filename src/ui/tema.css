@@ -521,6 +521,10 @@ label.bottone:focus-within {
   color: var(--rosa);
 }
 
+.scheda.tue-note {
+  display: block;
+}
+
 /* Scorre da solo: i posti da scegliere restano vicini. */
 .tue-note ul {
   max-height: 34vh;
