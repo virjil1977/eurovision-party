@@ -5,9 +5,12 @@ import { erroreNickname } from '../lib/nomi'
 import { Campo, CampoPin } from '../ui/Campo'
 import { Raggiera } from '../ui/Raggiera'
 import { Logo } from '../ui/Simbolo'
+import { haFotocamera, Scansione } from './Scansione'
 
 type Nome = 'codice' | 'nome' | 'cognome' | 'nickname' | 'pin' | 'ripetuto'
 type Errori = Partial<Record<Nome | 'generale', string>>
+/** Nell'ordine in cui stanno sulla pagina. */
+const CAMPI = ['codice', 'nome', 'cognome', 'nickname', 'pin', 'ripetuto'] as const satisfies Nome[]
 
 interface Proprieta {
   api: Api
@@ -32,8 +35,11 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
   const [attesa, setAttesa] = useState(false)
   const inCorso = useRef(false)
 
-  const campi = useRef<Partial<Record<Nome, HTMLInputElement | null>>>({})
-  const [fuoco, setFuoco] = useState<{ su: Nome } | null>(null)
+  const [scansiona, setScansiona] = useState(false)
+  const [guasto, setGuasto] = useState<string | null>(null)
+
+  const campi = useRef<Partial<Record<Nome | 'scansiona' | 'entra', HTMLElement | null>>>({})
+  const [fuoco, setFuoco] = useState<{ su: keyof typeof campi.current } | null>(null)
   useEffect(() => {
     if (fuoco) campi.current[fuoco.su]?.focus()
   }, [fuoco])
@@ -55,9 +61,21 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
     setValori((v) => ({ ...v, pin: '', ripetuto: '' }))
   }
 
+  function chiudiScansione(su: keyof typeof campi.current) {
+    setScansiona(false)
+    setFuoco({ su })
+  }
+
+  function letto(codice: string) {
+    campo('codice').cambia(codice)
+    // Il PIN c'è solo se è già stato chiesto.
+    const presenti = CAMPI.filter((nome) => nome !== 'codice' && (nome === 'pin' ? pin : nome === 'ripetuto' ? pin === 'nuovo' : true))
+    chiudiScansione(presenti.find((nome) => !valori[nome].trim()) ?? 'entra')
+  }
+
   function mostraErrori(nuovi: Errori) {
     setErrori(nuovi)
-    const primo = (['codice', 'nome', 'cognome', 'nickname', 'pin', 'ripetuto'] as const).find((nome) => nuovi[nome])
+    const primo = CAMPI.find((nome) => nuovi[nome])
     if (primo) setFuoco({ su: primo })
   }
 
@@ -76,6 +94,8 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
   async function invia(evento: FormEvent) {
     evento.preventDefault()
     if (inCorso.current) return
+    setScansiona(false)
+    setGuasto(null)
     const sbagliati = controlla()
     mostraErrori(sbagliati)
     if (Object.keys(sbagliati).length) return
@@ -121,10 +141,35 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
         <form className="scheda" noValidate onSubmit={invia}>
           <h2>Entra alla festa</h2>
           {chiedeCodice && (
-            <Campo
-              {...campo('codice')} etichetta="Codice della festa" autoComplete="off" autoCapitalize="characters"
-              autoCorrect="off" spellCheck={false} maxLength={20}
-            />
+            <div className="codice-o-qr">
+              <Campo
+                {...campo('codice')} etichetta="Codice della festa" autoComplete="off" autoCapitalize="characters"
+                autoCorrect="off" spellCheck={false} maxLength={20}
+              />
+              {scansiona && (
+                <Scansione
+                  letto={letto} annulla={() => chiudiScansione('scansiona')}
+                  guasta={(spiegazione) => {
+                    setGuasto(spiegazione)
+                    chiudiScansione('codice')
+                  }}
+                />
+              )}
+              {!scansiona && haFotocamera() && (
+                <button
+                  type="button" className="bottone contorno" aria-disabled={attesa}
+                  ref={(elemento) => void (campi.current.scansiona = elemento)}
+                  onClick={() => {
+                    if (inCorso.current) return
+                    setGuasto(null)
+                    setScansiona(true)
+                  }}
+                >
+                  Scansiona il QR
+                </button>
+              )}
+              {guasto && <p className="errore" role="alert">{guasto}</p>}
+            </div>
           )}
           <Campo {...campo('nome')} etichetta="Nome" autoComplete="given-name" autoCapitalize="words" maxLength={40} />
           <Campo
@@ -141,7 +186,12 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
             </>
           )}
           {errori.generale && <p className="errore" role="alert">{errori.generale}</p>}
-          <button type="submit" className="bottone" aria-disabled={attesa}>{attesa ? 'Un momento…' : 'Entra'}</button>
+          <button
+            type="submit" className="bottone" aria-disabled={attesa}
+            ref={(elemento) => void (campi.current.entra = elemento)}
+          >
+            {attesa ? 'Un momento…' : 'Entra'}
+          </button>
           {persona && <button type="button" className="bottone testo" onClick={rimanda}>Non ora</button>}
           <p className="nota">
             Foto e classifica le vede solo chi partecipa alla serata; nella classifica generale compaiono nome,
