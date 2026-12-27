@@ -60,36 +60,56 @@ const VIGILIA: Brano = {
   },
 }
 
-/** Ogni accordo dura due battute, sopra un re che non si muove mai. */
+/** Il basso di ogni coppia di battute: scende, e alla fine resta sospeso su un la che vuole tornare a re. */
+const DISCESA = [38, 38, 34, 34, 31, 31, 33, 33]
+/** Le note tenute sopra: ogni giro stringe di più. */
 const TENSIONE = [
-  [53, 57, 64], [53, 58, 62], [55, 58, 64], [55, 57, 64],
-  [53, 57, 60], [53, 58, 62], [55, 58, 62], [55, 61, 64],
+  [50, 57, 62], [50, 57, 65], [50, 58, 65], [53, 58, 64],
+  [50, 58, 67], [51, 58, 67], [49, 57, 67], [49, 58, 67],
 ]
+/** Gli archi che corrono: di quanto salgono, a ogni sedicesimo, sopra il basso dell'accordo. */
+const CORSA = [0, 0, 12, 0, 0, 13, 0, 12, 0, 0, 15, 0, 0, 13, 12, 13]
 
 const SHOW: Brano = {
-  battito: 60 / 84,
+  battito: 60 / 116,
   battute: 16,
-  volume: 0.55,
+  volume: 0.62,
   scrivi(b, i, da) {
     const a = (quale: number) => da + quale * SHOW.battito
+    const coppia = Math.floor(i / 2)
+    const basso = DISCESA[coppia]!
+    // Ogni otto battute si carica da capo: da 0 a 1.
+    const carica = (i % 8) / 7
+    const ultima = i % 8 === 7
     if (i % 2 === 0) {
-      const note = TENSIONE[i / 2]!
-      accordo(b, a(0), note, 1100, { vol: 0.034, attacco: 1.4, tiene: 2.6, cala: 0.5, eco: 0.6 })
-      tono(b, a(0), nota(38), { vol: 0.035, attacco: 0.8, tiene: 3.6, cala: 0.4 })
-      // Una luce lontana, sempre in un punto diverso della battuta.
-      campana(b, a(2.5 + (i % 8) / 4), note[2]! + 12, { vol: 0.045, attacco: 0.01, cala: 0.6, eco: 1, lato: i % 4 ? 0.4 : -0.4 }, 0.4)
-      campana(b, a(5 + (i % 3) / 2), note[1]! + 24, { vol: 0.03, attacco: 0.01, cala: 0.6, eco: 1, lato: i % 4 ? -0.4 : 0.4 }, 0.4)
+      const note = TENSIONE[coppia]!
+      accordo(b, a(0), note, 1300 + 900 * carica, { vol: 0.026 + 0.014 * carica, attacco: 1.2, tiene: 2.2, cala: 0.35, eco: 0.6 })
+      // Un colpo di ottoni bassi, come nelle anteprime dei film.
+      accordo(b, a(0), [basso, basso + 7, basso + 12], 900, { vol: 0.075, attacco: 0.03, tiene: 0.5, cala: 0.5, eco: 0.7 })
+      tamburo(b, a(0), 110, 40, { vol: 0.4, cala: 0.3, eco: 0.5 })
+      tono(b, a(0), nota(basso), { vol: 0.1, attacco: 0.05, tiene: 3.2, cala: 0.3 })
     }
-    // Il cuore che batte.
-    tamburo(b, a(0), 95, 52, { vol: 0.12, cala: 0.08, eco: 0.15 })
-    tamburo(b, a(0.42), 88, 50, { vol: 0.07, cala: 0.08, eco: 0.15 })
-    // Il re ripetuto cresce e torna indietro ogni quattro battute.
+    for (let k = 0; k < 16; k++) {
+      // Nell'ultimo quarto prima di ricominciare il fiato si ferma.
+      if (ultima && k >= 14) continue
+      const n = basso + 12 + CORSA[k]!
+      const forza = (k % 4 === 0 ? 1 : 0.62) * (0.7 + 0.5 * carica)
+      accordo(b, a(k / 4), [n], 2400, { vol: 0.075 * forza, attacco: 0.006, tiene: 0.03, cala: 0.035, eco: 0.25, lato: k % 2 ? 0.25 : -0.25 })
+    }
+    // Il cuore che batte, sempre più fitto.
+    for (const quando of carica > 0.5 ? [0, 0.5, 2, 2.5] : [0, 0.5]) {
+      tamburo(b, a(quando), 100, 48, { vol: quando % 1 ? 0.17 : 0.27, cala: 0.09, eco: 0.2 })
+    }
+    // L'orologio.
     for (let k = 0; k < 8; k++) {
-      const onda = 0.65 + 0.35 * Math.sin((2 * Math.PI * (i * 8 + k)) / 32)
-      const n = k === 7 && i % 2 ? 48 : 50
-      campana(b, a(k / 2), n, { vol: 0.08 * onda * (k % 2 ? 0.7 : 1), attacco: 0.008, cala: 0.09, eco: 0.2, lato: k % 2 ? 0.2 : -0.2 }, 1)
+      soffio(b, a(k / 2), 'bandpass', k % 2 ? 3400 : 4300, { vol: 0.09, attacco: 0.002, cala: 0.012, eco: 0.4, lato: k % 2 ? 0.4 : -0.4 }, { q: 4 })
     }
-    for (const quando of [1, 3]) soffio(b, a(quando), 'bandpass', 2600, { vol: 0.035, attacco: 0.003, cala: 0.018, eco: 0.5, lato: 0.3 })
+    if (i % 8 === 6) {
+      soffio(b, a(0), 'bandpass', 300, { vol: 0.13, attacco: 7.2 * SHOW.battito, cala: 0.05, eco: 0.4 }, { a: 4200, durante: 7.2 * SHOW.battito })
+    }
+    if (ultima) {
+      for (let k = 0; k < 14; k++) tamburo(b, a(k / 4), 150, 72, { vol: 0.08 + 0.2 * (k / 14) ** 2, cala: 0.05, eco: 0.3 })
+    }
   },
 }
 

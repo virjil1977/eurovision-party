@@ -7,9 +7,15 @@ export const RULLO = 3.2
 /** Quando sale ogni gradino del podio, dal terzo posto al primo; come in tv.css. */
 export const GRADINI = { 3: 0.2, 2: 0.9, 1: 1.7 }
 
+/**
+ * Quanto dura folla.mp3; gli applausi di riserva sono più corti. È montato da tre registrazioni di Freesound, tutte
+ * CC0 (pubblico dominio): 480691 di craigsmith, 764273 di ShangusBurger, 397434 di FoolBoyMedia.
+ */
+const FOLLA = 11.5
 const APPLAUSO = 6.5
 
 export interface BancoEffetti extends Banco {
+  /** Il pubblico vero, folla.mp3; finché non è arrivato, o se non arriva, gli applausi fatti qui. */
   applauso: AudioBuffer
 }
 
@@ -23,6 +29,17 @@ export const SUONI = {
     soffio(b, quando, 'bandpass', 500, { vol: 0.08, attacco: 0.4, cala: 0.12, eco: 0.5 }, { a: 2200, durante: 0.5 })
     ;[53, 60, 65, 69, 72, 77].forEach((n, i) =>
       campana(b, quando + 0.08 + i * 0.075, n, { vol: 0.13 + i * 0.012, cala: 0.4, eco: 0.5, lato: (i - 2.5) / 5 }, 0.5))
+  },
+  /** Compare una nazione scelta: un colpo sordo e una nota, più forti a ogni posto; il primo è il più atteso. */
+  nazione(b: BancoEffetti, quando: number, posto = 1) {
+    const forza = 1 - (posto - 1) * 0.13
+    const n = [74, 70, 69, 65, 62][posto - 1]!
+    tamburo(b, quando, 130, 46, { vol: 0.5 * forza, cala: 0.2, eco: 0.35 })
+    soffio(b, quando, 'lowpass', 1600, { vol: 0.14 * forza, attacco: 0.002, cala: 0.04, eco: 0.5 })
+    campana(b, quando, n, { vol: 0.2 * forza, cala: 0.35, eco: 0.6 }, 0.7)
+    accordo(b, quando, posto === 1 ? [38, 50, 57, 62, 65] : [38, 50, n - 12], 1500, {
+      vol: 0.07 * forza, attacco: 0.02, tiene: posto === 1 ? 0.6 : 0.15, cala: 0.22, eco: 0.5,
+    })
   },
   /** Un pronostico giusto. */
   giusto(b: BancoEffetti, quando: number, posto = 1) {
@@ -68,7 +85,7 @@ export const SUONI = {
       if (i % 2 === 0) tamburo(b, t, 105, 87, { vol: 0.24 * cresce, cala: 0.05, eco: 0.15 })
     }
   },
-  /** Un accordo per ogni gradino che sale, poi gli applausi. */
+  /** Un accordo per ogni gradino che sale, poi il pubblico: applausi, fischi e urla. */
   podio(b: BancoEffetti, quando: number) {
     const [terzo, secondo, primo] = [quando + GRADINI[3], quando + GRADINI[2], quando + GRADINI[1]]
     accordo(b, terzo, [46, 58, 62, 65], 1500, { vol: 0.07, attacco: 0.05, tiene: 0.32, cala: 0.1, eco: 0.5 })
@@ -84,18 +101,20 @@ export const SUONI = {
 
     const applauso = b.ctx.createBufferSource()
     applauso.buffer = b.applauso
-    applauso.connect(b.uscita)
-    applauso.start(primo + 0.2)
+    const volume = b.ctx.createGain()
+    volume.gain.value = 1.25
+    applauso.connect(volume).connect(b.uscita)
+    applauso.start(primo + 0.1)
   },
 }
 export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  chiamata: 1.6, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.2 + APPLAUSO,
+  chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
-/** Una quarantina di persone che battono le mani, ognuna al suo ritmo; alla fine smettono una alla volta. */
+/** La riserva se folla.mp3 non si carica: una quarantina di persone che battono le mani, ognuna al suo ritmo; alla fine smettono una alla volta. */
 export function creaApplauso(ctx: BaseAudioContext): AudioBuffer {
   const sr = ctx.sampleRate
   const buffer = ctx.createBuffer(2, APPLAUSO * sr, sr)

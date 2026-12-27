@@ -403,12 +403,20 @@ describe('top 5', () => {
     await screen.findByRole('heading', { name: /Gino Finta/ })
     const pronostici = within(screen.getByRole('list', { name: 'I suoi pronostici' })).getAllByRole('listitem')
     expect(pronostici.map((p) => p.textContent)).toEqual(['1Malta', '2Belgio', '3Islanda', '4Albania', '5Cipro'])
+    expect(document.querySelector('.concorrente.scopre')).not.toBeNull()
     expect(testo()).not.toMatch(/Pina|Lia|punti\b(?! vanno)/)
 
     await passo(api, 'mostra')
     await screen.findByText('12 punti')
     screen.getByText('Apre la classifica.')
     expect(pronostici[0]!.textContent).toBe('1Malta+12')
+    // Le nazioni si scoprono solo la prima volta: non più tornando indietro dai punti.
+    expect(document.querySelector('.scopre')).toBeNull()
+    await passo(api, 'indietro')
+    await waitFor(() => expect(screen.queryByText('12 punti')).toBeNull())
+    expect(document.querySelector('.scopre')).toBeNull()
+    await passo(api, 'mostra')
+    await screen.findByText('12 punti')
     expect(pronostici[1]!.textContent).toBe('2Belgio0')
 
     await svela(api, 'lia')

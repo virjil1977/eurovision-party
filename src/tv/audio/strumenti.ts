@@ -1,4 +1,4 @@
-// Gli strumenti con cui sono fatti effetti e musica: tutto è sintetizzato qui, nessun file registrato da altri.
+// Gli strumenti con cui sono fatti effetti e musica: tutto è sintetizzato qui. Di registrato c'è solo il pubblico: vedi folla.mp3 in suoni.ts.
 
 /** Dove suona una nota, e ciò che le serve. Vale sia dal vivo sia per preparare un brano in anticipo. */
 export interface Banco {

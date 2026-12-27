@@ -20,13 +20,22 @@ function vista(chi: string | null, punti: number[] | null, classifica: Riga[] = 
   }
 }
 const fermo: VistaShow = { versione: 0, fase: 'fermo', azioni: [], top5Finito: false, piattiFinito: false }
+const ENTRA = ['chiamata', ...Array(5).fill('nazione')]
 const PUNTI = [12, 0, 8, 0, 0]
 const suoni = (prima: VistaShow | null, dopo: VistaShow) => suoniDelPasso(prima, dopo).map((e) => e.suono)
 
 it('chi entra in scena si sente una volta', () => {
-  expect(suoni(vista(null, null), vista('ada', null))).toEqual(['chiamata'])
-  expect(suoni(vista('ada', PUNTI, [['ada', 1]]), vista('ugo', null, [['ada', 1]]))).toEqual(['chiamata'])
+  expect(suoni(vista(null, null), vista('ada', null))).toEqual(ENTRA)
+  expect(suoni(vista('ada', PUNTI, [['ada', 1]]), vista('ugo', null, [['ada', 1]]))).toEqual(ENTRA)
   expect(suoni(fermo, vista(null, null))).toEqual([])
+})
+
+it('le nazioni compaiono dalla quinta alla prima, anche con le animazioni ridotte', () => {
+  for (const ridotte of [false, true]) {
+    const nazioni = suoniDelPasso(vista(null, null), vista('ada', null), ridotte).filter((e) => e.suono === 'nazione')
+    expect(nazioni.sort((a, b) => a.tra - b.tra).map((e) => e.posto)).toEqual([5, 4, 3, 2, 1])
+    expect(nazioni.map((e) => e.tra)).toEqual([1.4, 3.2, 5, 6.8, 8.6].map((t) => expect.closeTo(t)))
+  }
 })
 
 it('i punti suonano dal quinto posto al primo, poi il nome arriva in classifica', () => {
@@ -77,6 +86,8 @@ it('con le animazioni ridotte tutto sta in un attimo, nello stesso ordine', () =
 it('i tempi sono quelli delle animazioni in tv.css', () => {
   const css = readFileSync('src/tv/tv.css', 'utf8')
   expect(css).toContain(`--quando: calc(${TEMPI.primoPunto}s + (5 - var(--n)) * ${TEMPI.fraIPunti}s)`)
+  // Una volta con il movimento e una senza.
+  expect(css.split(`calc(${TEMPI.primaNazione}s + (5 - var(--n)) * ${TEMPI.fraLeNazioni}s)`)).toHaveLength(3)
   expect(css).toMatch(new RegExp(`\\.svelato ~ \\.classifica \\.evidenza \\{\\s*animation-delay: ${TEMPI.riga}s`))
   for (const [posto, quando] of Object.entries(GRADINI)) {
     expect(css).toMatch(new RegExp(`\\.posto-${posto} \\{\\s*animation-delay: ${quando}s`))

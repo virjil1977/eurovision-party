@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
 import { regiaFinta } from '../api/fintaRegia'
 import type { AzioneShow, Edizione } from '../api/tipi'
@@ -69,6 +69,8 @@ async function accendi() {
   return altoparlanti.at(-1)!
 }
 const nomi = () => suonati.map(([suono]) => suono)
+/** Un concorrente in scena, poi le sue cinque nazioni. */
+const ENTRA = ['chiamata', ...Array(5).fill('nazione')]
 const daCapo = () => void (suonati = [])
 
 it('prima del clic non suona nulla e lo show va avanti; quello che è già passato non suona nemmeno dopo', async () => {
@@ -81,7 +83,7 @@ it('prima del clic non suona nulla e lo show va avanti; quello che è già passa
   await passano(10)
   expect(nomi()).toEqual([])
   await passo('scegli', 'lia')
-  expect(nomi()).toEqual(['chiamata'])
+  expect(nomi()).toEqual(ENTRA)
 })
 
 it('il pulsante sparisce dopo il clic e torna se il browser sospende l’audio', async () => {
@@ -103,7 +105,7 @@ it('ogni passo suona una volta sola, anche se la vista si rilegge, e segue le an
   await passo('scegli', 'gino')
   await act(async () => api.avvisa())
   await passano(9)
-  expect(suonati).toEqual([['chiamata', 0]])
+  expect(suonati).toEqual([['chiamata', 0], ['nazione', 8.6], ['nazione', 6.8], ['nazione', 5], ['nazione', 3.2], ['nazione', 1.4]])
   daCapo()
   await passo('mostra')
   await act(async () => api.avvisa())
@@ -286,7 +288,7 @@ it('«Effetti» spento: tace subito, anche a metà, e la musica resta', async ()
   await passano(5)
   expect(nomi()).toEqual([])
   await passo('scegli', 'pina')
-  expect(nomi()).toEqual(['chiamata'])
+  expect(nomi()).toEqual(ENTRA)
 })
 
 it('«Musica» spenta: tace subito, gli effetti restano, e riaccesa torna', async () => {
@@ -296,7 +298,7 @@ it('«Musica» spenta: tace subito, gli effetti restano, e riaccesa torna', asyn
   expect(tv.musica()).toEqual([])
   await passo('avvia_top5')
   await passo('scegli', 'gino')
-  expect(nomi()).toEqual(['chiamata'])
+  expect(nomi()).toEqual(ENTRA)
   expect(tv.musica()).toEqual([])
   await audio(true, true)
   expect(tv.musica()).toHaveLength(1)
@@ -385,7 +387,7 @@ it('per quante volte si ripetano, gli effetti finiti non restano attaccati', asy
     await passano(8)
     await passo('indietro')
   }
-  expect(nomi()).toHaveLength(20)
+  expect(nomi()).toHaveLength(20 * ENTRA.length)
   await passano(8)
   expect(collegati()).toBe(prima)
 })
@@ -420,7 +422,7 @@ it('se la musica non si riesce a preparare restano gli effetti', async () => {
   expect(tv.musica()).toEqual([])
   await passo('avvia_top5')
   await passo('scegli', 'gino')
-  expect(nomi()).toEqual(['chiamata'])
+  expect(nomi()).toEqual(ENTRA)
 })
 
 it('il telefono di chi è a casa vede la stessa scena ma non suona e non ha il pulsante', async () => {
@@ -432,4 +434,46 @@ it('il telefono di chi è a casa vede la stessa scena ma non suona e non ha il p
   expect(document.querySelector('.podio')).not.toBeNull()
   expect(altoparlanti).toEqual([])
   expect(nomi()).toEqual([])
+})
+
+it('se la regia ha fretta, i suoni delle nazioni che mancano si fermano', async () => {
+  const { passo } = await apri()
+  const tv = await accendi()
+  await passo('avvia_top5')
+  await passo('scegli', 'gino')
+  await passano(3)
+  const inProgramma = tv.effetti()
+  expect(inProgramma.length).toBeGreaterThan(0)
+  await passo('mostra')
+  await passano(1)
+  expect(inProgramma.filter((n) => tv.siSente(n))).toEqual([])
+})
+
+describe('il pubblico del podio', () => {
+  const alPodio = async () => {
+    const { passo, svela } = await apri()
+    const tv = await accendi()
+    await passo('avvia_top5')
+    for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
+    await passano(12)
+    expect(nomi()).toContain('podio')
+    return tv.nodi.map((n) => n.buffer)
+  }
+  const vera = { length: 1150, sampleRate: 100, numberOfChannels: 2 }
+  beforeEach(() => void Object.assign(AltoparlantiFinti.prototype, { decodeAudioData: async () => vera }))
+  afterEach(() => void Reflect.deleteProperty(AltoparlantiFinti.prototype, 'decodeAudioData'))
+
+  it('è quello registrato', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new ArrayBuffer(8))))
+    expect(await alPodio()).toContain(vera)
+  })
+  it.each([
+    ['non si scarica', async () => Promise.reject(new TypeError('rete'))],
+    ['non c’è', async () => new Response('', { status: 404 })],
+  ])('se %s ci sono gli applausi di riserva', async (_caso, rete) => {
+    vi.stubGlobal('fetch', vi.fn(rete))
+    const suonati = await alPodio()
+    expect(suonati).not.toContain(vera)
+    expect(suonati.some((b) => b?.length === 650)).toBe(true)
+  })
 })

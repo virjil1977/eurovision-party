@@ -10,6 +10,9 @@ export interface Evento {
 
 /** I tempi delle animazioni in tv.css: se cambiano lì, cambiano qui. */
 export const TEMPI = {
+  /** Le nazioni scelte, dal quinto posto al primo: valgono anche con le animazioni ridotte, perché sono l'attesa. */
+  primaNazione: 1.4,
+  fraLeNazioni: 1.8,
   /** I punti dei pronostici, dal quinto posto al primo. */
   primoPunto: 0.3,
   fraIPunti: 0.45,
@@ -17,7 +20,7 @@ export const TEMPI = {
   riga: 3.1,
 }
 /** Con le animazioni ridotte compare tutto insieme: i cinque tocchi si sgranano appena, per distinguerli. */
-const RIDOTTI: typeof TEMPI = { primoPunto: 0, fraIPunti: 0.06, riga: 0 }
+const RIDOTTI: typeof TEMPI = { ...TEMPI, primoPunto: 0, fraIPunti: 0.06, riga: 0 }
 
 /** Se cambia, la scena di prima non c'è più: i suoi effetti si fermano. */
 export function scena({ fase, top5 }: VistaShow): string {
@@ -35,7 +38,15 @@ export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte 
   if (!prima || !corrente) return []
   // Chi era già in classifica può tornare in scena solo con «Indietro».
   if (prima.top5?.classifica.some((r) => r.id === corrente.id)) return []
-  if (corrente.totale === null) return prima.top5?.corrente?.id === corrente.id ? [] : [{ suono: 'chiamata', tra: 0 }]
+  if (corrente.totale === null) {
+    if (prima.top5?.corrente?.id === corrente.id) return []
+    return [
+      { suono: 'chiamata', tra: 0 },
+      ...corrente.pronostici.map(({ posto }): Evento => ({
+        suono: 'nazione', posto, tra: TEMPI.primaNazione + (5 - posto) * TEMPI.fraLeNazioni,
+      })),
+    ]
+  }
 
   const { primoPunto, fraIPunti, riga } = ridotte ? RIDOTTI : TEMPI
   const suoni: Evento[] = corrente.pronostici.map(({ posto, punti }) => ({

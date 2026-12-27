@@ -1,13 +1,16 @@
+import folla from './folla.mp3'
 import { preparaBase, type Base } from './musica'
 import type { Evento } from './passi'
 import { creaRiverbero, creaRumore, creaSala } from './strumenti'
-import { creaApplauso, DURATA, SUONI } from './suoni'
+import { creaApplauso, DURATA, SUONI, type Suono } from './suoni'
 
 /** Quanto si abbassa la musica sotto un effetto. */
 const SOTTO = 0.3
 // Costanti di tempo, in secondi: dopo tre volte tanto il cambiamento è quasi finito.
 const SUBITO = 0.05
 const PIANO = 0.7
+/** Questi non coprono la musica: sotto le nazioni che compaiono la tensione deve restare. */
+const SOPRA_LA_MUSICA: Suono[] = ['nazione']
 /** Un attimo di margine, perché la prima nota non cominci nel passato. */
 const PRONTI = 0.03
 
@@ -62,6 +65,7 @@ export class Impianto {
       this.ctx.close().catch(() => {})
       throw errore
     }
+    void this.caricaFolla()
     this.ctx.onstatechange = () => {
       // Al risveglio non devono ripartire effetti di passi ormai vecchi.
       if (!this.acceso) this.interrompi()
@@ -108,11 +112,13 @@ export class Impianto {
     eco.connect(this.banco.eco)
     const inizio = ctx.currentTime + PRONTI
     let durata = 0
+    let bassa = 0
     for (const { suono, tra, posto } of eventi) {
       SUONI[suono]({ ...this.banco, uscita, eco }, inizio + tra, posto)
       durata = Math.max(durata, tra + DURATA[suono])
+      if (!SOPRA_LA_MUSICA.includes(suono)) bassa = durata
     }
-    this.abbassa(inizio, inizio + durata)
+    this.abbassa(inizio, inizio + bassa)
 
     const stacca = () => {
       uscita.disconnect()
@@ -138,6 +144,16 @@ export class Impianto {
     this.inCorso.forEach((ferma) => ferma())
     this.bassaFino = 0
     this.abbassa(this.ctx.currentTime, this.ctx.currentTime)
+  }
+
+  /** Pochi secondi dopo il clic, molto prima che serva. Se non arriva restano gli applausi di riserva. */
+  private async caricaFolla() {
+    try {
+      const risposta = await fetch(folla)
+      if (risposta.ok) this.banco.applauso = await this.ctx.decodeAudioData(await risposta.arrayBuffer())
+    } catch {
+      // Senza rete, o con un browser che non legge il file.
+    }
   }
 
   private abbassa(da: number, a: number) {
