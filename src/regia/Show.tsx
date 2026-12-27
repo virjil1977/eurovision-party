@@ -5,6 +5,7 @@ import { larghezza } from '../tv/larghezza'
 import { Attesa } from '../ui/Attesa'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
+import { Automatico } from './Automatico'
 import { Conferma } from './Conferma'
 import { useContesto } from './contesto'
 import { chiRestaFuori, votoCompleto } from './Ospite'
@@ -40,6 +41,7 @@ export function Show(schermata: Schermata) {
   /** Da che punto è partito l'ultimo passo: se intanto lo show è avanzato, un errore di rete non conta più. */
   const [partenza, setPartenza] = useState<number | null>(null)
   const [fermi, setFermi] = useState(false)
+  const [automatico, setAutomatico] = useState(false)
   const orologio = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(orologio.current), [])
   if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
@@ -98,9 +100,12 @@ export function Show(schermata: Schermata) {
         </button>
       )}
       {azioni.includes('mostra') && (
-        <p className="nota">In TV le nazioni compaiono da sole, dalla quinta alla prima, in circa 15 secondi. Se premi prima si vedono subito tutte.</p>
+        <p className="nota">In TV le nazioni compaiono da sole, dalla quinta alla prima, in circa 20 secondi. Se premi prima si vedono subito tutte.</p>
       )}
-      {azioni.includes('scegli') && top5 && (
+      {top5 && !top5Finito && (
+        <Automatico vista={vista} acceso={automatico} cambia={setAutomatico} occupato={occupato} premi={premi} />
+      )}
+      {azioni.includes('scegli') && top5 && !automatico && (
         <Scelta api={api} restanti={top5.restanti} primo={!top5.classifica.length} disabled={occupato} scegli={(chi) => void premi('scegli', chi)} />
       )}
       {/* Con il gioco dell'anno in programma la serata non finisce qui. */}
@@ -126,7 +131,13 @@ export function Show(schermata: Schermata) {
           {azioni.includes('indietro') && (
             <>
               <p className="nota">{cheCosaAnnulla(vista)}</p>
-              <button type="button" className="bottone contorno" disabled={occupato} onClick={() => void premi('indietro')}>
+              <button
+                type="button" className="bottone contorno" disabled={occupato}
+                onClick={() => {
+                  setAutomatico(false)
+                  void premi('indietro')
+                }}
+              >
                 Indietro
               </button>
             </>
@@ -135,7 +146,10 @@ export function Show(schermata: Schermata) {
             <Conferma
               key={versione} testo="Ricomincia" si="Sì, ricomincia" aspetto="bottone testo" disabled={occupato}
               chiede="Vuoi ricominciare lo show dall'inizio? La classifica in TV si svuota. I voti restano."
-              {...bloccando(() => passo('ricomincia'))}
+              {...bloccando(() => {
+                setAutomatico(false)
+                return passo('ricomincia')
+              })}
             />
           )}
         </section>

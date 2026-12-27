@@ -695,11 +695,6 @@
   border-radius: 12px;
 }
 
-.accanto .foto-che-scorrono {
-  position: relative;
-  width: 100%;
-}
-
 /* Chi partecipa */
 
 .partecipano {
@@ -785,6 +780,20 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.arrivati .votato {
+  display: block;
+  margin-top: 0.3em;
+  font-size: max(13px, 0.5em);
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--verde);
+  animation: compare 0.6s ease-out;
+}
+
+.arrivati .salutato .votato {
+  color: #ffffff;
 }
 
 .volto {
@@ -1301,30 +1310,21 @@
      Con --u ridotta allo stesso modo le sue proporzioni non cambiano; l'altezza resta tutta. */
   .tv .accostata {
     height: 100%;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr) calc(17 * var(--u));
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) calc(12 * var(--u));
     gap: calc(1.8 * var(--u));
   }
 
   .tv .accostata > .scena {
     --intera: min(1vw, 1.7777vh);
-    --u: calc(0.8 * var(--intera));
+    --u: calc(0.85 * var(--intera));
     --alta: calc(51.4 * var(--intera));
   }
 
   .tv .accanto {
-    grid-template-rows: auto;
+    align-content: end;
     gap: calc(0.8 * var(--u));
     font-size: calc(1.6 * var(--u));
     line-height: 1.2;
-  }
-
-  .tv .accanto:has(.foto-che-scorrono) {
-    align-content: stretch;
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .tv .accanto .foto-che-scorrono {
-    grid-area: auto;
   }
 
   .tv .accanto .qr {
@@ -1691,6 +1691,45 @@
   .tv .tanti .casa {
     align-self: end;
     margin-bottom: calc(0.65 * var(--u));
+  }
+
+  /* L'etichetta del voto prende il posto di una riga del nome. */
+  .tv .arrivati .votato {
+    font-size: max(1.15 * var(--u), 0.5em);
+  }
+
+  .tv .arrivati .nome:has(+ .votato) {
+    -webkit-line-clamp: 2;
+  }
+
+  .tv .vigilia:not(.senza-foto) .piccole .votato {
+    margin-top: 0.1em;
+  }
+
+  /* Dove l'etichetta «da casa» finirebbe sopra quella del voto resta solo la casetta. */
+  .tv .piccole li:has(.votato) .da-casa.scritta {
+    left: 50%;
+    translate: -50%;
+    padding: calc(0.15 * var(--u)) calc(0.4 * var(--u));
+    border-radius: calc(1 * var(--u));
+    font-size: 0;
+  }
+
+  .tv .piccole li:has(.votato) .da-casa.scritta svg {
+    width: calc(1.2 * var(--u));
+    height: calc(1.2 * var(--u));
+  }
+
+  .tv .vigilia .arrivati.piccole li:has(.votato) .scritte {
+    margin-bottom: 0;
+  }
+
+  .tv .vigilia .arrivati.piccole li .nome:has(+ .votato) {
+    -webkit-line-clamp: 2;
+  }
+
+  .tv .vigilia:not(.senza-foto) .piccole li:has(.votato) {
+    --corpo: calc(1.5 * var(--u));
   }
 
   /* Le caselle più basse: il saluto lascia un po' di margine. */

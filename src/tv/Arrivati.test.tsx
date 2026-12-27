@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 const ospite = (nome: string, altro: Partial<Arrivato> = {}): Arrivato =>
-  ({ persona: nome, nome, foto: null, presente: true, ...altro })
+  ({ persona: nome, nome, foto: null, presente: true, votato: false, ...altro })
 const tanti = (n: number) => Array.from({ length: n }, (_, i) => ospite(`P${i + 1}`))
 const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
 const conteggio = () => document.querySelector('.conteggio')!.textContent
@@ -52,6 +52,14 @@ it('chi entra va in coda ed è salutato per qualche secondo, anche se intanto si
   expect(inScena()).toEqual(['Lia', 'Ada', 'Ginoda casa', 'Ciao, Bea!'])
   await passano(3)
   expect(inScena()).toEqual(['Lia', 'Ada', 'Ginoda casa', 'Bea'])
+})
+
+it('«voto completato» compare quando l’ospite chiude il voto e sparisce se la regia lo riapre', async () => {
+  const { rilegge } = apri(ospite('Ada'), ospite('Lia'))
+  await rilegge(ospite('Ada', { votato: true }), ospite('Lia'))
+  expect(inScena()).toEqual(['Adavoto completato', 'Lia'])
+  await rilegge(ospite('Ada'), ospite('Lia'))
+  expect(inScena()).toEqual(['Ada', 'Lia'])
 })
 
 it('chi da casa arriva alla festa cambia aspetto da solo, senza un altro saluto', async () => {

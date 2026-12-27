@@ -359,13 +359,13 @@ describe('chi è arrivato', () => {
     expect(arrivati()).toContain('Lilli')
   })
 
-  it('del voto non mostra e non riceve nulla', async () => {
+  it('del voto mostra e riceve solo se è completato', async () => {
     const { api } = apri({ partecipazioni: [parte('pina', { top5_chiuso: true })] }, { top5_aperta: true })
     await screen.findByText('CASA2345')
-    expect(arrivati()).toEqual(['Pina'])
+    expect(arrivati()).toEqual(['Pinavoto completato'])
     const edizione = (await api.mieEdizioni())[0]!
     const dati = await leggiVigilia(api, edizione, await api.showVista(ED))
-    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', foto: null, presente: true }])
+    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', foto: null, presente: true, votato: true }])
   })
 
   it('se la lettura non riesce resta l’ultima schermata buona, poi si aggiorna', async () => {
@@ -418,24 +418,22 @@ describe('top 5', () => {
     expect(testo()).not.toContain('Pina')
   })
 
-  it('dallo show al podio restano di fianco le foto e il QR; sul podio no', async () => {
+  it('dallo show al podio resta di fianco il QR, senza foto; sul podio no', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    const foto = (id: string): Foto => ({ id, autore: 'pina', percorso: `${id}.jpg`, miniatura: `${id}_m.jpg`, creata: '' })
-    const { api } = apri({ file: { 'a.jpg': 'https://foto/a', 'b.jpg': 'https://foto/b' } })
+    const { api } = apri({
+      file: { 'a.jpg': 'https://foto/a' },
+      foto: { [ED]: [{ id: 'a', autore: 'pina', percorso: 'a.jpg', miniatura: 'a_m.jpg', creata: '' }] },
+    })
     await screen.findByText('CASA2345')
+    await waitFor(() => expect(document.querySelector('.foto-in-scena')).not.toBeNull())
     await passo(api, 'avvia_top5')
-    const accanto = await screen.findByRole('complementary', { name: 'Foto della festa' })
+    const accanto = await screen.findByRole('complementary', { name: 'Manda le tue foto' })
     await within(accanto).findByRole('img', { name: /Codice QR/ })
-    expect(accanto.querySelector('.foto-in-scena')).toBeNull()
-
-    api.stato.foto = { [ED]: [foto('a')] }
-    await act(() => vi.advanceTimersByTimeAsync(5000))
-    await waitFor(() => expect(accanto.querySelector('.foto-in-scena')?.getAttribute('src')).toBe('https://foto/a'))
     for (const chi of ['gino', 'lia', 'pina']) await svela(api, chi)
-    // Fra un concorrente e l'altro il carosello non riparte da capo.
     expect(accanto.isConnected).toBe(true)
+    expect(document.querySelector('.foto-in-scena')).toBeNull()
     await finisceIlPodio()
-    expect(screen.queryByRole('complementary', { name: 'Foto della festa' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Manda le tue foto' })).toBeNull()
   })
 
   it('chi è da casa ha un altro anello ovunque, l’etichetta quando è in scena e la casetta in classifica', async () => {

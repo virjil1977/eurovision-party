@@ -4,8 +4,8 @@ import { Ritratto } from '../ui/Ritratto'
 import { Anello } from './Anello'
 import { larghezzaACapo } from './larghezza'
 
-/** Di chi partecipa, solo ciò che si può mostrare a tutti: niente sul voto. */
-export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'foto' | 'presente'>
+/** Di chi partecipa, solo ciò che si può mostrare a tutti: del voto, se è completato e nient'altro. */
+export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'foto' | 'presente'> & { votato: boolean }
 
 /** Oltre, dal divano i nomi non si leggerebbero più: l'ultimo posto dice quanti altri ci sono. */
 const POSTI = 24
@@ -24,7 +24,10 @@ export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
       <ul className={`arrivati ${caselle}`} aria-label="Chi partecipa">
         {inScena.map(({ ospite, salutato }) => (
           <li key={ospite.persona} className={salutato ? 'salutato' : undefined}>
-            <div className="scritte"><Nome testo={salutato ? `Ciao, ${ospite.nome}!` : ospite.nome} /></div>
+            <div className="scritte">
+              <Nome testo={salutato ? `Ciao, ${ospite.nome}!` : ospite.nome} />
+              {ospite.votato && <span className="votato">voto completato</span>}
+            </div>
             <Anello presente={ospite.presente} etichetta><Volto api={api} persona={ospite} /></Anello>
           </li>
         ))}

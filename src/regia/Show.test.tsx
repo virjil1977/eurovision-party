@@ -92,17 +92,17 @@ describe('telecomando', () => {
     premi('Avvia lo show')
     premi('Sì, avvia')
     await screen.findByText('Chi apre la classifica?')
-    expect(comandi()).toEqual(['Gino da casa', 'Pina', 'Indietro', 'Ricomincia'])
+    expect(comandi()).toEqual(['Vai in automatico', 'Gino da casa', 'Pina', 'Indietro', 'Ricomincia'])
 
     await tocca('Gino da casa')
     await screen.findByRole('button', { name: 'Mostra i punti' })
-    expect(comandi()).toEqual(['Mostra i punti', 'Indietro', 'Ricomincia'])
+    expect(comandi()).toEqual(['Mostra i punti', 'Continua in automatico', 'Indietro', 'Ricomincia'])
     expect(inTv()).toContain('Gino')
     expect(inTv()).not.toContain('12')
 
     await tocca('Mostra i punti')
     await screen.findByText('12 punti. Apre la classifica.')
-    expect(comandi()).toEqual(['Pina', 'Indietro', 'Ricomincia'])
+    expect(comandi()).toEqual(['Continua in automatico', 'Pina', 'Indietro', 'Ricomincia'])
 
     await tocca('Pina')
     await screen.findByRole('button', { name: 'Mostra i punti' })
@@ -319,7 +319,7 @@ describe('telecomando', () => {
     })
     await fai(api, 'avvia_top5')
     await screen.findByText('Chi apre la classifica?')
-    expect(comandi().slice(0, 4)).toEqual(['Ada', 'Bea', 'Mia', 'Zoe'])
+    expect(comandi().slice(1, 5)).toEqual(['Ada', 'Bea', 'Mia', 'Zoe'])
   })
 
   it('salvataggio con la risposta persa: dice che è fatto', async () => {
@@ -334,6 +334,83 @@ describe('telecomando', () => {
     premi('Sì, salva')
     await screen.findByText('Fatto: la serata è salvata.')
     expect(document.body.textContent).not.toContain('Manca il collegamento')
+  })
+})
+
+describe('in automatico', () => {
+  afterEach(() => void vi.useRealTimers())
+  const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
+  const pronto = async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = await apriShow()
+    await fai(api, 'avvia_top5')
+    await screen.findByText('Chi apre la classifica?')
+    const spia = vi.spyOn(api, 'showAzione')
+    return { api, spia, passi: () => spia.mock.calls.map(([, , azione, chi]) => (chi ? `${azione} ${chi}` : azione)) }
+  }
+
+  it('sorteggia chi tocca, dà i punti otto secondi dopo le nazioni e alla fine si ferma', async () => {
+    const { passi } = await pronto()
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    premi('Vai in automatico')
+    expect(comandi()).toEqual(['Metti in pausa', 'Indietro', 'Ricomincia'])
+    await passano(6)
+    expect(passi()).toHaveLength(1)
+    const primo = passi()[0]!
+    // In TV la prima nazione compare dopo 18,2 secondi.
+    await passano(25)
+    expect(passi()).toHaveLength(1)
+    await passano(3)
+    expect(passi()).toEqual([primo, 'mostra'])
+    await passano(16)
+    expect(passi()).toHaveLength(3)
+    expect(new Set([primo, passi()[2]])).toEqual(new Set(['scegli pina', 'scegli gino']))
+    await passano(29)
+    screen.getByText(/Vince Pina!/)
+    await passano(60)
+    expect(passi()).toHaveLength(4)
+    expect(comandi()).not.toContain('Metti in pausa')
+  })
+
+  it('il sorteggio segue il caso', async () => {
+    const primi = []
+    for (const caso of [0, 0.99]) {
+      const { passi } = await pronto()
+      vi.spyOn(Math, 'random').mockReturnValue(caso)
+      premi('Vai in automatico')
+      await passano(6)
+      primi.push(passi()[0])
+      cleanup()
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    }
+    expect(new Set(primi).size).toBe(2)
+  })
+
+  it('in pausa non va avanti, e «Indietro» mette in pausa', async () => {
+    const { passi } = await pronto()
+    premi('Vai in automatico')
+    premi('Metti in pausa')
+    await passano(60)
+    expect(passi()).toEqual([])
+    premi('Vai in automatico')
+    await passano(2)
+    expect(passi()).toHaveLength(1)
+    await tocca('Indietro')
+    await passano(60)
+    expect(passi()).toHaveLength(2)
+    expect(bottone('Vai in automatico').disabled).toBe(false)
+  })
+
+  it('se un passo non arriva riprova da solo', async () => {
+    const { spia, passi } = await pronto()
+    spia.mockRejectedValueOnce(new ErroreApi('rete'))
+    premi('Vai in automatico')
+    await passano(6)
+    expect(passi()).toHaveLength(1)
+    await passano(4)
+    expect(passi()).toHaveLength(2)
+    await screen.findByRole('button', { name: 'Mostra i punti' })
   })
 })
 
