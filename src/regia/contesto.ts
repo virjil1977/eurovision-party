@@ -10,7 +10,10 @@ export interface InDubbio {
   apre?: (edizioni: MiaEdizione[]) => string | undefined
 }
 
-/** Ciò che resta anche andando alla pagina degli ospiti e tornando; con «Esci» si svuota. */
+/**
+ * Ciò che resta anche andando alla pagina degli ospiti e tornando. Si svuota con «Esci», non se l'accesso scade o
+ * viene revocato: le scelte non salvate si ritrovano al rientro.
+ */
 export interface Memoria {
   /** Ciò che si è scritto e non ancora salvato. */
   bozze: Map<string, unknown>
