@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StatoFinto } from '../api/finta'
 import type { Api, Edizione } from '../api/tipi'
 import { ErroreApi } from '../lib/errori'
-import { apri, avvisi, ED, parte, persona, premi, premiPronto, rispostaPersa, titolo, vai } from './banco'
+import { apri, avvisi, campo, ED, parte, persona, premi, premiPronto, rispostaPersa, titolo, vai } from './banco'
 
 const FOTO = [1, 2, 3].map((n) => ({
   id: `f${n}`, autore: 'pina', percorso: `f${n}.jpg`, miniatura: `f${n}_m.jpg`, creata: `2027-05-15T20:0${n}:00Z`,
@@ -22,7 +22,10 @@ const immagine = () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'con
 const salvati: { nome: string; blob: Blob }[] = []
 let scarica = vi.fn<(indirizzo: string, opzioni: { signal: AbortSignal }) => Promise<Response>>()
 
+let annota = vi.spyOn(console, 'warn')
+
 beforeEach(() => {
+  annota = vi.spyOn(console, 'warn').mockImplementation(() => {})
   salvati.length = 0
   scarica = vi.fn(async () => immagine())
   vi.stubGlobal('fetch', scarica)
@@ -46,6 +49,7 @@ afterEach(() => {
 const apriDopo = async (stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {}, metodi: Partial<Api> = {}) => {
   const aperta = apri('dopo', { ...SALVATA, ...stato }, { stato: 'conclusa', ...edizione }, metodi)
   await titolo('Dopo')
+  if (!metodi.spazioUsato) await screen.findByText(/Spazio occupato: \d/)
   return aperta
 }
 const COPIA = 'Scarica la copia della serata'
@@ -82,6 +86,66 @@ describe('copia', () => {
     await screen.findByText('Copia pronta, con 2 foto su 3.')
     expect(avvisi()).toEqual(['1 foto non è arrivata: nella copia, mancanti.txt dice quale. Controlla la rete e scarica di nuovo la copia.'])
     expect(await contenuto(salvati[0]!.blob)).toContain('mancanti.txt')
+    expect(annota).toHaveBeenCalledTimes(1)
+    expect(annota.mock.calls[0]![0]).toMatch(/^Foto 2 di 3 non scaricata: /)
+  })
+
+  // Con l'accesso scaduto lo spazio dei file non dice «vietato», ma che la foto non c'è.
+  it.each(['non_autorizzato', 'sconosciuto'])("se l'accesso non vale più (%s) si ferma e torna al login", async (codice) => {
+    const { api } = await apriDopo()
+    const chiesta = vi.spyOn(api, 'collegamentoFoto').mockImplementation(async (_spazio, percorso) => {
+      if (percorso === 'f1.jpg') return 'finta:f1.jpg'
+      api.stato.regiaDentro = false
+      throw new ErroreApi(codice)
+    })
+    premi(COPIA)
+    await screen.findByRole('heading', { name: 'Regia' })
+    campo('Email')
+    expect(chiesta.mock.calls.filter(([, p]) => !p.endsWith('_m.jpg')).map(([, p]) => p)).toEqual(['f1.jpg', 'f2.jpg'])
+    expect(salvati).toEqual([])
+  })
+
+  it("una foto che non c'è, con l'accesso valido, non ferma la copia", async () => {
+    const { api } = await apriDopo()
+    vi.spyOn(api, 'collegamentoFoto').mockImplementation(async (_spazio, percorso) => {
+      if (percorso === 'f2.jpg') throw new ErroreApi('sconosciuto')
+      return `finta:${percorso}`
+    })
+    premi(COPIA)
+    await screen.findByText('Copia pronta, con 2 foto su 3.')
+    expect(annota.mock.calls).toEqual([['Foto 2 di 3 non scaricata: ErroreApi: sconosciuto']])
+  })
+
+  it('funziona anche dove AbortSignal.any non esiste', async () => {
+    const vera = AbortSignal.any
+    Object.defineProperty(AbortSignal, 'any', { value: undefined, configurable: true, writable: true })
+    try {
+      await apriDopo()
+      premi(COPIA)
+      await screen.findByText('Copia pronta, con 3 foto.')
+    } finally {
+      AbortSignal.any = vera
+    }
+  })
+
+  it('una foto che non finisce mai si considera persa dopo un minuto', async () => {
+    let segnale: AbortSignal | undefined
+    scarica.mockImplementation((indirizzo, { signal }) => {
+      if (indirizzo !== 'finta:f2.jpg') return Promise.resolve(immagine())
+      segnale = signal
+      return new Promise(() => {})
+    })
+    await apriDopo()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      premi(COPIA)
+      await screen.findByText(/Foto 2 di 3/)
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      await screen.findByText('Copia pronta, con 2 foto su 3.')
+      expect(segnale!.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('mostra a che punto è; lasciando la pagina si ferma e non salva nulla', async () => {
@@ -130,6 +194,59 @@ describe('copia', () => {
     const copia = within(screen.getByRole('region', { name: 'Copia della serata' }))
     expect(copia.getByRole('link', { name: 'Show' }).getAttribute('href')).toBe('#/regia/show')
     expect(screen.queryByRole('button', { name: COPIA })).toBeNull()
+  })
+})
+
+describe('se una lettura non riesce il resto si usa lo stesso', () => {
+  const guasta = <T,>(valore: T) => {
+    let rotta = true
+    return { leggi: async () => {
+      if (rotta) throw new ErroreApi('rete')
+      return valore
+    }, ripara: () => (rotta = false) }
+  }
+
+  it('lo spazio', async () => {
+    const spazio = guasta(1_500_000)
+    await apriDopo({}, {}, { spazioUsato: spazio.leggi })
+    await waitFor(() => expect(avvisi()).toEqual([
+      'Non riesco a leggere lo spazio occupato. Manca il collegamento. Controlla la rete e riprova.',
+    ]))
+    expect(within(await screen.findByRole('region', { name: 'Foto della serata' })).getAllByRole('button')).toHaveLength(3)
+    screen.getByRole('button', { name: 'Chiudi caricamento foto' })
+    premi(COPIA)
+    await screen.findByText('Copia pronta, con 3 foto.')
+    spazio.ripara()
+    premi('Riprova')
+    await screen.findByText('Spazio occupato: 1,5 MB su 1 GB (0%).')
+    expect(avvisi()).toEqual([])
+  })
+
+  it('le foto', async () => {
+    const foto = guasta(FOTO)
+    await apriDopo({}, {}, { foto: foto.leggi })
+    await waitFor(() => expect(avvisi()).toEqual([
+      'Non riesco a leggere le foto. Manca il collegamento. Controlla la rete e riprova.',
+    ]))
+    expect(screen.queryByText('Di questa serata non ci sono foto.')).toBeNull()
+    premi(COPIA)
+    await screen.findByText('Copia pronta, con 3 foto.')
+    foto.ripara()
+    premi('Riprova')
+    await screen.findByRole('region', { name: 'Foto della serata' })
+    expect(avvisi()).toEqual([])
+  })
+
+  it("lo spazio negato perché l'accesso non vale più riporta al login", async () => {
+    let dentro = true
+    await apriDopo({}, {}, {
+      accessoRegia: async () => dentro,
+      spazioUsato: async () => {
+        dentro = false
+        throw new ErroreApi('non_autorizzato')
+      },
+    })
+    await screen.findByRole('heading', { name: 'Regia' })
   })
 })
 

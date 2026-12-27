@@ -2,6 +2,7 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
 import type { CopiaSerata } from '../api/tipi'
+import { ErroreApi } from './errori'
 import { creaCopia, nomeCopia, spazioInEsaurimento, type Avanzamento } from './copia'
 
 type Persona = CopiaSerata['persone'][number]
@@ -130,6 +131,7 @@ describe('copia della serata', () => {
   })
 
   it('una foto che non si scarica finisce in mancanti.txt e la copia prosegue', async () => {
+    const annota = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const passi: Avanzamento[] = []
     const foto = [scatto('zoe', 1), scatto('zoe', 2), scatto('lia', 3)]
     const file = await apri(await creaCopia(dati({ foto }), async (percorso) => {
@@ -147,6 +149,18 @@ describe('copia della serata', () => {
       { fatte: 0, totale: 3, mancanti: 0 }, { fatte: 1, totale: 3, mancanti: 0 },
       { fatte: 2, totale: 3, mancanti: 1 }, { fatte: 3, totale: 3, mancanti: 1 },
     ])
+    // Il motivo resta a chi sviluppa, senza dire di chi è la foto.
+    expect(annota.mock.calls).toEqual([['Foto 2 di 3 non scaricata: Error: 404']])
+    annota.mockRestore()
+  })
+
+  it("se l'accesso non vale più si ferma subito", async () => {
+    const chiesta = vi.fn(async () => {
+      throw new ErroreApi('non_autorizzato')
+    })
+    const foto = [scatto('zoe', 1), scatto('zoe', 2)]
+    await expect(creaCopia(dati({ foto }), chiesta)).rejects.toMatchObject({ codice: 'non_autorizzato' })
+    expect(chiesta).toHaveBeenCalledTimes(1)
   })
 
   it('scarica una foto alla volta e, fermata, non ne chiede altre', async () => {

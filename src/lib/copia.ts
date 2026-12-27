@@ -1,5 +1,6 @@
 import { strToU8, Zip, ZipPassThrough } from 'fflate'
 import type { CopiaSerata } from '../api/tipi'
+import { ErroreApi } from './errori'
 
 export interface Avanzamento {
   /** Le foto già provate, comprese le mancanti. */
@@ -17,7 +18,7 @@ interface Opzioni {
 /**
  * Lo zip della serata: classifica, voti, dati completi e foto. Le foto si scaricano una alla volta e ognuna passa
  * subito in un Blob, che il browser può tenere su disco: in memoria ce n'è una sola. Quelle che non arrivano sono
- * elencate in mancanti.txt.
+ * elencate in mancanti.txt; se invece l'accesso non vale più si ferma, perché non ne arriverebbe nessuna.
  */
 export async function creaCopia(
   dati: CopiaSerata, scarica: (percorso: string) => Promise<Uint8Array>, { avanza, segnale }: Opzioni = {},
@@ -49,7 +50,12 @@ export async function creaCopia(
     scattate.set(f.autore, n)
     const file = `foto/${autore(f.autore)}_${n}.jpg`
     const creata = new Date(f.creata)
-    const contenuto = await scarica(f.percorso).catch(() => null)
+    const contenuto = await scarica(f.percorso).catch((errore: unknown) => {
+      segnale?.throwIfAborted()
+      if (errore instanceof ErroreApi && errore.codice === 'non_autorizzato') throw errore
+      console.warn(`Foto ${foto.length + 1} di ${totale} non scaricata: ${errore}`)
+      return null
+    })
     segnale?.throwIfAborted()
     if (contenuto) aggiungi(file, contenuto, creata)
     else mancanti.push(`${file}, caricata il ${QUANDO.format(creata)}`)

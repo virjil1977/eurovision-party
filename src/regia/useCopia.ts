@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Api, MiaEdizione } from '../api/tipi'
 import { creaCopia, nomeCopia, type Avanzamento } from '../lib/copia'
-import { codiceDi } from '../lib/errori'
+import { codiceDi, ErroreApi } from '../lib/errori'
 import { useContesto } from './contesto'
 
 type Stato =
@@ -57,19 +57,38 @@ export function useCopia(api: Api, edizione: MiaEdizione) {
 }
 
 async function scaricaFoto(api: Api, percorso: string, segnale: AbortSignal): Promise<Uint8Array> {
-  const fine = AbortSignal.any([segnale, AbortSignal.timeout(TROPPO)])
+  // AbortSignal.any farebbe lo stesso, ma Safari ce l'ha solo dalla 17.4.
+  const fine = new AbortController()
+  const interrompi = () => fine.abort(segnale.reason)
+  segnale.addEventListener('abort', interrompi)
+  const orologio = setTimeout(() => fine.abort(new DOMException('Troppo lenta', 'TimeoutError')), TROPPO)
   const scarica = async () => {
-    const indirizzo = await api.collegamentoFoto('foto', percorso)
-    fine.throwIfAborted()
-    const risposta = await fetch(indirizzo, { signal: fine, cache: 'no-store' })
+    const indirizzo = await firma(api, percorso)
+    fine.signal.throwIfAborted()
+    const risposta = await fetch(indirizzo, { signal: fine.signal, cache: 'no-store' })
     if (!risposta.ok || !risposta.headers.get('content-type')?.startsWith('image/')) throw new Error(`Non è una foto: ${risposta.status}`)
     return new Uint8Array(await risposta.arrayBuffer())
   }
   // Anche la richiesta dell'indirizzo, che non si può annullare, non deve tenere ferma la copia.
   const interrotta = new Promise<never>((_, no) => {
-    fine.addEventListener('abort', () => no(fine.reason), { once: true })
+    fine.signal.addEventListener('abort', () => no(fine.signal.reason), { once: true })
   })
-  return Promise.race([scarica(), interrotta])
+  try {
+    return await Promise.race([scarica(), interrotta])
+  } finally {
+    clearTimeout(orologio)
+    segnale.removeEventListener('abort', interrompi)
+  }
+}
+
+/** L'indirizzo della foto. A chi non ha più l'accesso lo spazio dei file risponde che non c'è: qui si distingue. */
+async function firma(api: Api, percorso: string): Promise<string> {
+  try {
+    return await api.collegamentoFoto('foto', percorso)
+  } catch (e) {
+    if (codiceDi(e) === 'sconosciuto' && !(await api.accessoRegia())) throw new ErroreApi('non_autorizzato')
+    throw e
+  }
 }
 
 function salva(indirizzo: string, nome: string) {

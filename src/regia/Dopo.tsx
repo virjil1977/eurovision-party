@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { Api, MiaEdizione } from '../api/tipi'
 import { SPAZIO, spazioInEsaurimento, type Avanzamento } from '../lib/copia'
-import { Attesa } from '../ui/Attesa'
 import { Galleria } from '../ui/Galleria'
+import { useLettura } from '../ui/useLettura'
 import { Conferma } from './Conferma'
 import { useContesto } from './contesto'
 import type { Schermata } from './sezioni'
@@ -10,23 +10,25 @@ import { spiega } from './testi'
 import { useCopia } from './useCopia'
 import { useDati } from './useDati'
 
-async function leggi(api: Api, edizione: string) {
-  const [foto, spazio] = await Promise.all([api.foto(edizione), api.spazioUsato()])
-  return { foto, spazio }
-}
+const leggiFoto = (api: Api, edizione: string) => api.foto(edizione)
 
 /** Nei giorni dopo la festa: la copia da conservare e le foto. */
 export function Dopo(schermata: Schermata) {
-  const { api, edizione } = schermata
-  const { dati, errore, rileggi } = useDati(schermata, leggi)
-  if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
+  const { api, edizione, ricarica } = schermata
+  const { ricontrolla } = useContesto()
+  // Due letture separate: se una non riesce, la copia e il resto si usano lo stesso.
+  const { rileggi: rileggiSpazio, ...spazio } = useLettura(useCallback(() => api.spazioUsato(), [api]))
+  const conSpazio = useCallback(async () => void (await Promise.all([ricarica(), rileggiSpazio()])), [ricarica, rileggiSpazio])
+  const { rileggi, ...foto } = useDati({ ...schermata, ricarica: conSpazio }, leggiFoto)
+  useEffect(() => {
+    if (spazio.errore === 'non_autorizzato') void ricontrolla()
+  }, [spazio.errore, ricontrolla])
   return (
     <main className="colonna">
       <h1>Dopo</h1>
-      {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <div className="schede">
         <Copia api={api} edizione={edizione} />
-        <Caricamento api={api} edizione={edizione} spazio={dati.spazio} rileggi={rileggi} />
+        <Caricamento api={api} edizione={edizione} spazio={spazio} rileggiSpazio={rileggiSpazio} rileggi={rileggi} />
       </div>
       <p>
         Il risultato della finale era sbagliato? Correggilo in <a href="#/regia/risultato">Risultato</a>: classifica e
@@ -35,9 +37,23 @@ export function Dopo(schermata: Schermata) {
       </p>
       <section className="foto-anno">
         <h2>Le foto</h2>
-        <Galleria api={api} io={null} foto={dati.foto} vuota="Di questa serata non ci sono foto." rileggi={rileggi} />
+        {foto.errore && <NonLetto cosa="le foto" errore={foto.errore} riprova={rileggi} />}
+        {foto.dati && (
+          <Galleria api={api} io={null} foto={foto.dati} vuota="Di questa serata non ci sono foto." rileggi={rileggi} />
+        )}
+        {!foto.dati && !foto.errore && <p role="status">Un momento…</p>}
       </section>
     </main>
+  )
+}
+
+/** Dice quale parte della pagina non è arrivata, o non è aggiornata, e la fa rileggere. */
+function NonLetto({ cosa, errore, riprova }: { cosa: string; errore: string; riprova: () => Promise<void> }) {
+  return (
+    <div className="rifiuto">
+      <p className="errore" role="alert">Non riesco a leggere {cosa}. {spiega(errore)}.</p>
+      <button type="button" className="bottone testo" onClick={() => void riprova()}>Riprova</button>
+    </div>
   )
 }
 
@@ -104,11 +120,12 @@ function conFoto({ totale, mancanti }: Avanzamento): string {
 interface ProprietaCaricamento {
   api: Api
   edizione: MiaEdizione
-  spazio: number
+  spazio: { dati: number | null; errore: string | null }
+  rileggiSpazio: () => Promise<void>
   rileggi: () => Promise<void>
 }
 
-function Caricamento({ api, edizione: { id, foto_aperte: aperte }, spazio, rileggi }: ProprietaCaricamento) {
+function Caricamento({ api, edizione: { id, foto_aperte: aperte }, spazio, rileggiSpazio, rileggi }: ProprietaCaricamento) {
   const { segna } = useContesto()
   const imposta = (chiuse: boolean) => ({
     azione: () => api.chiudiFoto(id, chiuse),
@@ -122,13 +139,16 @@ function Caricamento({ api, edizione: { id, foto_aperte: aperte }, spazio, rileg
     <section className="scheda" aria-label="Caricamento delle foto">
       <h2>Caricamento delle foto</h2>
       <p>{aperte ? 'È aperto: chi ha partecipato può ancora aggiungere foto.' : 'È chiuso: le foto si guardano ma non se ne aggiungono.'}</p>
-      {spazioInEsaurimento(spazio) && (
+      {spazio.dati !== null && spazioInEsaurimento(spazio.dati) && (
         <p className="errore" role="alert">
           Lo spazio sta finendo: una volta pieno, non si carica più nessuna foto. Scarica la copia di ogni serata, poi
           elimina le foto che non servono.
         </p>
       )}
-      <p className="nota">Spazio occupato: {misura(spazio)} su 1 GB ({Math.floor((spazio / SPAZIO) * 100)}%).</p>
+      {spazio.errore && <NonLetto cosa="lo spazio occupato" errore={spazio.errore} riprova={rileggiSpazio} />}
+      {spazio.dati !== null ? (
+        <p className="nota">Spazio occupato: {misura(spazio.dati)} su 1 GB ({Math.floor((spazio.dati / SPAZIO) * 100)}%).</p>
+      ) : !spazio.errore && <p className="nota">Spazio occupato: un momento…</p>}
       {/* Aperto e chiuso hanno domande opposte: se cambia, si riparte da capo. */}
       {aperte ? (
         <Conferma
