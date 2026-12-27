@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import type { Api, MiaEdizione, Persona, RigaGenerale } from '../api/tipi'
 import { messaggio } from '../lib/errori'
 import { Attesa } from '../ui/Attesa'
@@ -23,13 +23,17 @@ async function leggiPass(api: Api): Promise<Pass | null> {
 }
 
 export function Profilo(schermata: Schermata) {
-  const { api } = schermata
+  const { api, chiamato } = schermata
   const { leggi: leggiTenendo, scorda } = useTenuto(leggiPass)
   const leggi = useCallback(async (daApi: Api, edizione: MiaEdizione) => {
     const [pass, vista] = await Promise.all([leggiTenendo(daApi, edizione), vistaDi(daApi, edizione)])
     return pass && { ...pass, vista }
   }, [leggiTenendo])
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
+  const nickname = serata?.resto.io.nome
+  useEffect(() => {
+    if (nickname) chiamato(nickname)
+  }, [nickname, chiamato])
   if (!serata) return <Attesa errore={errore} riprova={() => void rileggi()} />
   const { edizione, resto: { io, vista, punteggio }, salvato, archivio } = serata
   const fase = faseTop5(edizione, vista)

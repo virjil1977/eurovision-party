@@ -21,6 +21,8 @@ export interface Schermata {
   fuori: () => void
   /** Da chiamare a ogni lettura dell'edizione: da casa o alla festa le voci del menu cambiano. Va tenuta stabile. */
   letta: (edizione: MiaEdizione) => void
+  /** Da chiamare con il proprio nickname quando si legge il profilo: la testata lo mostra. Va tenuta stabile. */
+  chiamato: (nickname: string) => void
 }
 
 /** Le sezioni dell'ospite, nell'ordine della testata; l'indirizzo è #/<id>. La prima è quella di partenza. */

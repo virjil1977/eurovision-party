@@ -286,6 +286,17 @@ describe('accesso già valido', () => {
     await ingresso()
   })
 
+  it('accanto a «Esci» c’è il nickname di chi è collegato, e segue quando cambia', async () => {
+    apri({ ...dentro, persone: [{ ...PINA }] })
+    await profilo()
+    const collegato = () => document.querySelector('.testata .collegato')!.textContent
+    expect(collegato()).toBe('Collegato come Pina')
+    premi('Cambia nickname')
+    fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: 'Pinuccia' } })
+    premi('Salva')
+    await waitFor(() => expect(collegato()).toBe('Collegato come Pinuccia'))
+  })
+
   it('mostra solo le sezioni che esistono, con quella attuale segnata', async () => {
     apri(dentro, '#/sezione-inventata')
     await profilo()

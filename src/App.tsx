@@ -30,8 +30,11 @@ export function App({ api }: { api: Api }) {
   /** Come dice l'ultima lettura delle schermate, che seguono la serata; null finché non ne arriva una. */
   const [daCasa, setDaCasa] = useState<boolean | null>(null)
   const letta = useCallback((edizione: MiaEdizione) => setDaCasa(segueDaCasa(edizione)), [])
+  /** Se è cambiato dopo l'ingresso. */
+  const [nickname, setNickname] = useState<string | null>(null)
   const daCapo = useCallback(() => {
     setDaCasa(null)
+    setNickname(null)
     setGiro((g) => g + 1)
   }, [])
 
@@ -85,11 +88,11 @@ export function App({ api }: { api: Api }) {
   return (
     <Pagina>
       <Testata
-        voci={daCasa ?? accesso.mie.some(segueDaCasa) ? [...SEZIONI, SHOW] : SEZIONI} attuale={id}
+        voci={daCasa ?? accesso.mie.some(segueDaCasa) ? [...SEZIONI, SHOW] : SEZIONI} attuale={id} chi={nickname ?? io.nome}
         esci={() => void uscita.chiedi()} occupato={uscita.occupato} bottone={uscita.bottone}
       />
       {uscita.domanda}
-      <Schermata key={giro} api={api} voti={voti} note={note} invii={invii} fuori={daCapo} letta={letta} />
+      <Schermata key={giro} api={api} voti={voti} note={note} invii={invii} fuori={daCapo} letta={letta} chiamato={setNickname} />
     </Pagina>
   )
 }

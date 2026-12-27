@@ -185,7 +185,37 @@ label.bottone:focus-within {
 }
 
 .testata .uscita {
+  min-width: 0;
   padding-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.testata .uscita .bottone {
+  flex-shrink: 0;
+}
+
+.testata .collegato {
+  position: relative;
+  min-width: 0;
+  max-width: 13em;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sui telefoni il nickname prende il posto della scritta accanto al simbolo. */
+@media (max-width: 599px) {
+  .con-chi .marchio span {
+    display: none;
+  }
+
+  .con-chi .uscita {
+    flex: 1;
+    justify-content: flex-end;
+  }
 }
 
 /* Marchio ed «Esci» restano sulla stessa riga. */
@@ -208,10 +238,14 @@ label.bottone:focus-within {
   }
 }
 
-/* Da qui le voci stanno fra il marchio ed «Esci». */
+/* Da qui le voci stanno fra il marchio ed «Esci»; se manca il posto si accorcia il nickname. */
 @media (min-width: 960px) {
+  .testata {
+    flex-wrap: nowrap;
+  }
+
   .testata nav {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
   }
 
   .testata .uscita {
