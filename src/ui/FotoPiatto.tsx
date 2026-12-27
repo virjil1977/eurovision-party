@@ -6,7 +6,7 @@ import { useRitorno } from './useRitorno'
  * La foto di un piatto o, se manca o non arriva, uno spazio con il suo nome. Decorativa: il nome va sempre scritto
  * accanto. Il collegamento si richiede come in Ritratto.
  */
-export function FotoPiatto({ api, piatto }: { api: Api; piatto: Piatto }) {
+export function FotoPiatto({ api, piatto }: { api: Api; piatto: Pick<Piatto, 'nome' | 'immagine'> }) {
   const { nome, immagine } = piatto
   const ritorno = useRitorno()
   const [pronta, setPronta] = useState<{ immagine: string; indirizzo: string } | null>(null)

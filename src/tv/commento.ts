@@ -16,11 +16,20 @@ export function commento(classifica: InClassifica[], id: string): string {
   return `Supera ${elenco(superati)} ed è al ${lui.posto}° posto.`
 }
 
-export function vittoria(classifica: InClassifica[]): string {
+/** Chi ha vinto un gioco o, con `serata`, l'unione dei due. */
+export function vittoria(classifica: InClassifica[], serata = false): string {
   const primi = classifica.filter((r) => r.posto === 1)
-  if (primi.length === 1) return `Vince ${primi[0]!.nome}!`
-  if (primi.length > 3) return `Vincono in ${primi.length} a pari merito!`
-  return `Vincono a pari merito ${elenco(primi)}!`
+  const cosa = serata ? ' la serata' : ''
+  if (primi.length === 1) return `Vince${cosa} ${primi[0]!.nome}!`
+  if (primi.length > 3) return `Vincono${cosa} in ${primi.length} a pari merito!`
+  return `Vincono${cosa} a pari merito ${elenco(primi)}!`
+}
+
+/** Dal posto di partenza a quello di adesso. */
+export function spostamento({ partenza, posto }: { partenza: number; posto: number }): string {
+  const di = Math.abs(partenza - posto)
+  if (!di) return `Resta al ${posto}° posto`
+  return `${posto < partenza ? 'Sale' : 'Scende'} di ${di} ${di === 1 ? 'posto' : 'posti'}`
 }
 
 /** Fino a tre nomi. */

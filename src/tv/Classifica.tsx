@@ -1,5 +1,5 @@
-import { useRef, type CSSProperties } from 'react'
-import type { Api, InClassifica, Mini } from '../api/tipi'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
+import type { Api, Mini } from '../api/tipi'
 import { DaCasa } from '../ui/DaCasa'
 import { Ritratto } from '../ui/Ritratto'
 import { Anello } from './Anello'
@@ -10,25 +10,30 @@ export const IN_COLONNA = 16
 /** Con meno righe non si allargano oltre questa misura. */
 const RIGHE_MINIME = 8
 
+/** Senza `punti` il numero non si vede. */
+type Riga = Mini & { posto: number; punti?: number | null; freccia?: ReactNode }
+
 interface Proprieta {
   api: Api
-  righe: InClassifica[]
+  righe: Riga[]
   /** Chi non ha ancora avuto i punti: sta sotto agli altri, senza numeri. */
   attesa?: Mini[]
   /** Chi ha appena avuto i punti: la sua riga è in evidenza. */
   evidenza?: string
   /** Chi è in scena e aspetta i suoi punti. */
   inScena?: string
+  /** Se le righe cambieranno posto: vedi sotto. */
+  ferma?: boolean
 }
 
 /**
  * Le righe sono messe in posizione dal CSS (tv.css): quando ne entra una, le altre scivolano al loro nuovo posto.
- * Se c'è chi aspetta, nella pagina l'ordine non cambia mai: una riga spostata dal browser salterebbe invece di scivolare.
+ * Se c'è chi aspetta, o con `ferma`, nella pagina l'ordine non cambia mai: una riga spostata dal browser salterebbe invece di scivolare.
  * In TV sta sempre tutta sullo schermo, sul telefono scorre con la pagina.
  */
-export function Classifica({ api, righe, attesa = [], evidenza, inScena }: Proprieta) {
-  const tutte: (Mini & Partial<InClassifica>)[] = [...righe, ...attesa]
-  const ferma = useRef(false)
+export function Classifica({ api, righe, attesa = [], evidenza, inScena, ferma: daSubito = false }: Proprieta) {
+  const tutte: (Mini & Partial<Riga>)[] = [...righe, ...attesa]
+  const ferma = useRef(daSubito)
   if (attesa.length) ferma.current = true
   const nellaPagina = tutte.map((r, i) => ({ r, i }))
   if (ferma.current) nellaPagina.sort((a, b) => (a.r.id < b.r.id ? -1 : 1))
@@ -50,7 +55,8 @@ export function Classifica({ api, righe, attesa = [], evidenza, inScena }: Propr
           <Anello presente={r.presente}><Ritratto api={api} persona={r} lato={36} /></Anello>
           <span className="nome" style={larghezzaACapo(r.nome, linee)}>{r.nome}</span>
           {!r.presente && <DaCasa />}
-          {r.punti !== undefined && <strong>{r.punti}<span className="solo-voce"> punti</span></strong>}
+          {r.punti != null && <strong>{r.punti}<span className="solo-voce"> punti</span></strong>}
+          {r.freccia}
         </li>
       ))}
     </ol>

@@ -23,19 +23,22 @@ interface Proprieta {
   classifica: InClassifica[]
   /** Falso se lo schermo si è aperto a gioco finito: allora tutto è già al suo posto. */
   dalVivo: boolean
+  /** Il podio dei due giochi uniti: senza la classifica complessiva, che dipende dal solo Eurovision. */
+  serata?: boolean
   suona?: (eventi: Evento[]) => void
 }
 
 /**
- * Il podio Eurovision: i primi tre posti, con tutti i pari merito, e accanto la classifica degli altri. Dopo gli applausi
- * arriva la classifica complessiva, che in TV prende il posto di quella degli altri.
+ * Il podio: i primi tre posti, con tutti i pari merito, e accanto la classifica degli altri. Dopo gli applausi
+ * di quello Eurovision arriva la classifica complessiva, che in TV prende il posto di quella degli altri.
  */
-export function Podio({ api, edizione, classifica, dalVivo, suona }: Proprieta) {
+export function Podio({ api, edizione, classifica, dalVivo, serata = false, suona }: Proprieta) {
   const altri = classifica.filter((r) => r.posto > 3)
-  const complessiva = useComplessiva(api, edizione.anno, classifica, dalVivo)
+  const complessiva = useComplessiva(api, edizione.anno, classifica, dalVivo, serata)
+  const titolo = vittoria(classifica, serata)
   return (
     <div className={altri.length || complessiva ? 'scena finale' : 'scena finale sola'}>
-      <h1 style={larghezza(vittoria(classifica))}>{vittoria(classifica)}</h1>
+      <h1 style={larghezza(titolo)}>{titolo}</h1>
       <section className="podio" aria-label="Podio">
         <Raggiera />
         {GRADINI.map((posto) => ({ posto, persone: classifica.filter((r) => r.posto === posto) }))
@@ -66,9 +69,9 @@ export function Podio({ api, edizione, classifica, dalVivo, suona }: Proprieta) 
   )
 }
 
-/** null finché non è il suo momento. Se la lettura non riesce si riprova: intanto resta il podio. */
-function useComplessiva(api: Api, anno: number, classifica: InClassifica[], dalVivo: boolean): Cambio[] | null {
-  const { dati, errore, rileggi } = useLettura(useCallback(() => api.classificaGenerale(), [api]))
+/** null finché non è il suo momento, e sempre per la serata. Se la lettura non riesce si riprova: intanto resta il podio. */
+function useComplessiva(api: Api, anno: number, classifica: InClassifica[], dalVivo: boolean, serata: boolean): Cambio[] | null {
+  const { dati, errore, rileggi } = useLettura(useCallback(async () => (serata ? null : api.classificaGenerale()), [api, serata]))
   const [momento, setMomento] = useState(!dalVivo)
   useEffect(() => {
     const orologio = setTimeout(() => setMomento(true), SOLO_PODIO)

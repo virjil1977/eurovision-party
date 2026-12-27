@@ -306,6 +306,176 @@
   font-weight: 800;
 }
 
+/* I piatti: vedi Piatti.tsx. */
+
+.in-tavola {
+  display: grid;
+  gap: 14px;
+  animation: compare 0.5s ease-out;
+}
+
+.in-tavola > p,
+.indovini p {
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.in-tavola h2 {
+  font-size: clamp(26px, 3.4vw, 42px);
+  line-height: 1.08;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.in-tavola .foto-piatto {
+  width: 100%;
+  border-radius: 20px;
+}
+
+.in-tavola span.foto-piatto {
+  padding: 1em;
+  background: var(--scheda);
+  font-size: clamp(16px, 1100px / var(--lettere), 26px);
+  font-weight: 700;
+  color: var(--chiaro);
+  overflow-wrap: anywhere;
+}
+
+.in-tavola .foto-piatto > span {
+  -webkit-line-clamp: 8;
+}
+
+.ingredienti,
+.indovini ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredienti {
+  display: grid;
+  gap: 8px;
+}
+
+.ingredienti li {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.4em 0.8em;
+  border-radius: 0.7em;
+  background: var(--scheda);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 20px;
+  line-height: 1.1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  transition: 0.4s;
+  transition-property: background-color, color, box-shadow;
+}
+
+.svelate li {
+  background: transparent;
+  color: #a9b4ec;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+}
+
+.svelate .giusta {
+  color: var(--verde);
+  background: rgba(79, 227, 154, 0.16);
+  box-shadow: inset 0 0 0 2px var(--verde);
+  font-weight: 800;
+  animation: azzecca 0.7s ease-out;
+}
+
+.indovini {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.indovini:empty {
+  display: none;
+}
+
+.indovini > * {
+  animation: compare 0.5s 0.6s ease-out backwards;
+}
+
+.indovini ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.indovini li {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 18px;
+  line-height: 1.1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.indovini .anello {
+  --lato: 36px;
+}
+
+.riepilogo {
+  text-align: center;
+}
+
+.riepilogo > p {
+  font-weight: 700;
+}
+
+.riepilogo > .classifica {
+  text-align: left;
+}
+
+/* L'unione: vedi Unione.tsx. Il posto della freccia c'è per tutti, così i punti restano in colonna. */
+
+.unito .totale {
+  margin-top: 0;
+}
+
+.freccia {
+  flex-shrink: 0;
+  min-width: 1.6em;
+  font-weight: 800;
+  color: var(--chiaro);
+  animation: compare 0.6s 0.6s ease-out backwards;
+}
+
+.freccia.su {
+  color: var(--verde);
+}
+
+.freccia.giu {
+  color: var(--magenta-vivo);
+}
+
+/* La freccia toglie spazio ai nomi. */
+.classifica:has(.freccia) .nome {
+  font-size: clamp(0.7em, 14em / var(--lettere), 1em);
+}
+
+/* Sul bianco i colori chiari non si leggerebbero. */
+.evidenza .freccia {
+  color: var(--notte);
+}
+
+.evidenza .freccia.su {
+  color: #0a7a48;
+}
+
+.evidenza .freccia.giu {
+  color: #c4003f;
+}
+
 /* La classifica complessiva, accanto al podio dopo gli applausi: vedi Complessiva.tsx. */
 
 .complessiva {
@@ -926,7 +1096,7 @@
 
 /* Affiancati anche nella pagina, quando c'è posto. */
 @media (min-width: 900px) {
-  .scena:not(.finale, .cartello, .vigilia) {
+  .scena:not(.finale, .cartello, .vigilia, .riepilogo) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
   }
@@ -1155,6 +1325,174 @@
     --una: 22;
     --due: 38;
     --largo: 12.5;
+  }
+
+  /* I piatti: la foto prende l'altezza che resta. Sotto, il posto per chi indovina c'è da subito. */
+
+  .tv .con-piatto {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .tv .con-piatto.larga {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  }
+
+  .tv .in-tavola {
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: calc(1.2 * var(--u)) calc(1.4 * var(--u));
+  }
+
+  .tv .in-tavola > :is(p, h2, .indovini) {
+    grid-column: 1 / -1;
+  }
+
+  .tv .in-tavola > p,
+  .tv .indovini p {
+    font-size: calc(2.1 * var(--u));
+    line-height: 1;
+  }
+
+  .tv .in-tavola h2 {
+    font-size: clamp(2 * var(--u), 150 * var(--u) / var(--lettere), 4 * var(--u));
+  }
+
+  .tv .in-tavola .foto-piatto {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: calc(1.6 * var(--u));
+  }
+
+  .tv .in-tavola span.foto-piatto {
+    font-size: clamp(1.3 * var(--u), 110 * var(--u) / var(--lettere), 2.6 * var(--u));
+  }
+
+  .tv .ingredienti {
+    grid-auto-rows: minmax(0, 1fr);
+    gap: calc(0.7 * var(--u));
+  }
+
+  .tv .ingredienti li {
+    min-height: 0;
+    padding: 0 calc(1.2 * var(--u));
+    border-radius: calc(1.2 * var(--u));
+    font-size: calc(2.3 * var(--u));
+  }
+
+  .tv .ingredienti li > span:not(.solo-voce) {
+    min-width: 0;
+  }
+
+  .tv .ingredienti [style] {
+    font-size: clamp(1.2 * var(--u), max(38 * var(--u) / var(--lettere), min(84 * var(--u) / var(--lettere), 1.6 * var(--u))), 1em);
+  }
+
+  .tv .larga .ingredienti [style] {
+    font-size: clamp(1.1 * var(--u), max(26 * var(--u) / var(--lettere), min(60 * var(--u) / var(--lettere), 1.4 * var(--u))), 0.9em);
+  }
+
+  .tv .indovini {
+    min-height: calc(11 * var(--u));
+    display: grid;
+    gap: calc(0.8 * var(--u));
+  }
+
+  .tv .indovini ul {
+    gap: calc(0.6 * var(--u)) calc(1.3 * var(--u));
+  }
+
+  .tv .indovini li {
+    font-size: calc(2.1 * var(--u));
+  }
+
+  .tv .indovini .anello {
+    --lato: calc(4 * var(--u));
+  }
+
+  /* Almeno tre per riga: i nomi lunghi vanno a capo. */
+  .tv .indovini .folti li {
+    max-width: 31%;
+    font-size: calc(1.5 * var(--u));
+  }
+
+  .tv .folti .anello {
+    --lato: calc(2.6 * var(--u));
+  }
+
+  .tv .con-piatto .classifica .nome {
+    --una: 29;
+    --due: 42;
+    --largo: 15;
+  }
+
+  .tv .con-piatto .doppia .nome {
+    --una: 18;
+    --due: 30;
+    --largo: 10;
+  }
+
+  .tv .riepilogo {
+    --alta: calc(40 * var(--u));
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: calc(1.2 * var(--u));
+  }
+
+  .tv .riepilogo > p {
+    font-size: calc(2.8 * var(--u));
+    line-height: 1.1;
+  }
+
+  .tv .riepilogo > .classifica {
+    grid-column: 1;
+    grid-row: 3;
+    width: calc(60 * var(--u));
+    margin: 0 auto;
+  }
+
+  .tv .riepilogo > .doppia {
+    width: 100%;
+  }
+
+  .tv .riepilogo li {
+    line-height: 1.1;
+  }
+
+  /* L'unione */
+
+  .tv .unito .totale {
+    min-height: 0;
+  }
+
+  .tv .unito .totale strong {
+    font-size: min(5.4 * var(--u), 74 * var(--u) / var(--lettere, 1));
+  }
+
+  .tv .larga .unito .totale strong {
+    font-size: min(4.6 * var(--u), 48 * var(--u) / var(--lettere, 1));
+  }
+
+  .tv .unito .totale > span {
+    font-size: calc(2.4 * var(--u));
+  }
+
+  .tv .freccia {
+    min-width: 2.1em;
+  }
+
+  .tv .doppia .freccia {
+    min-width: 1.9em;
+  }
+
+  .tv .classifica:has(.freccia) .nome {
+    --una: 32;
+    --due: 52;
+    --largo: 19;
+  }
+
+  .tv .doppia:has(.freccia) .nome {
+    --una: 18;
+    --due: 30;
+    --largo: 10;
   }
 
   /* Podio */

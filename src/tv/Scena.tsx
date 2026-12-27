@@ -5,11 +5,18 @@ import { animazioniRidotte } from './audio/useAudio'
 import { Cartello } from './Cartello'
 import { Classifica, IN_COLONNA } from './Classifica'
 import { Concorrente } from './Concorrente'
+import { ClassificaPiatti, Piatti } from './Piatti'
 import { Podio } from './Podio'
+import { Unione } from './Unione'
+import { useDopo } from './useDopo'
 import './tv.css'
 
 /** Quanto restano in scena i punti dell'ultimo concorrente prima che arrivi il podio: i punti, poi l'annuncio e il rullo. */
 export const ULTIMI_PUNTI = 19_400
+/** Fra l'ultimo ingrediente svelato e la classifica finale dei piatti. */
+export const ULTIMO_PIATTO = 7_000
+/** Fra l'ultimo unito e il podio della serata: la somma, la riga che si sposta e il tempo di guardarla. */
+export const ULTIMA_UNIONE = 8_000
 
 interface Proprieta {
   api: Api
@@ -22,13 +29,25 @@ interface Proprieta {
 }
 
 /** Lo show da quando è partito, disegnato dalla sola vista: la stessa scena in TV e sul telefono di chi è a casa. */
-export function Scena({ api, edizione, vista, suona, accanto }: Proprieta) {
-  const podio = usePodio(vista)
-  const { top5 } = vista
-  if (podio && top5?.classifica.length) {
-    return <Podio api={api} edizione={edizione} classifica={top5.classifica} dalVivo={podio === 'dal vivo'} suona={suona} />
-  }
-  const scena = <Gara api={api} vista={vista} />
+export function Scena(proprieta: Proprieta) {
+  // Ogni gioco riparte da capo: se si torna a uno già finito, la sua conclusione è già lì.
+  return <Gioco key={proprieta.vista.fase} {...proprieta} />
+}
+
+function Gioco({ api, edizione, vista, suona, accanto }: Proprieta) {
+  const { top5, piatti, finale } = vista
+  const unite = !!finale?.righe.length && !finale.mancanti
+  const [finito, attesa]: [boolean, number] = vista.fase === 'piatti' ? [vista.piattiFinito, ULTIMO_PIATTO]
+    : vista.fase === 'finale' ? [unite, ULTIMA_UNIONE]
+    : [vista.top5Finito, ULTIMI_PUNTI]
+  const fine = useDopo(finito, attesa)
+  const podio = { api, edizione, dalVivo: fine === 'dal vivo', suona }
+  if (fine && top5?.classifica.length) return <Podio {...podio} classifica={top5.classifica} />
+  if (fine && piatti) return <ClassificaPiatti api={api} classifica={piatti.classifica} />
+  if (fine && finale) return <Podio {...podio} classifica={finale.righe} serata />
+  const scena = piatti ? <Piatti api={api} piatti={piatti} />
+    : finale?.righe.length ? <Unione api={api} finale={finale} />
+    : <Gara api={api} vista={vista} />
   return accanto ? <div className="accostata">{scena}{accanto}</div> : scena
 }
 
@@ -71,18 +90,4 @@ function useInConto(corrente: NonNullable<VistaShow['top5']>['corrente'] | undef
     return () => clearTimeout(orologio)
   }, [svelato])
   return svelato === arrivato ? null : svelato
-}
-
-/** Quando è ora del podio: subito, se si apre lo schermo a gioco finito; se no, dal vivo, dopo gli ultimi punti. */
-function usePodio({ top5Finito }: VistaShow): false | 'subito' | 'dal vivo' {
-  const [pronto, setPronto] = useState<false | 'subito' | 'dal vivo'>(top5Finito && 'subito')
-  useEffect(() => {
-    if (!top5Finito) {
-      setPronto(false)
-      return
-    }
-    const orologio = setTimeout(() => setPronto((gia) => gia || 'dal vivo'), ULTIMI_PUNTI)
-    return () => clearTimeout(orologio)
-  }, [top5Finito])
-  return top5Finito && pronto
 }

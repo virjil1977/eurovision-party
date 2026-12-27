@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { InClassifica } from '../api/tipi'
-import { commento, vittoria } from './commento'
+import { commento, spostamento, vittoria } from './commento'
 
 /** «Gino 1 30»: nome, posto, punti. */
 const classifica = (...righe: string[]): InClassifica[] => righe.map((riga) => {
@@ -23,3 +23,17 @@ it.each([
   [['Gino 1 30', 'Lia 1 30', 'Ugo 3 0'], 'Vincono a pari merito Gino e Lia!'],
   [['Ada 1 0', 'Gino 1 0', 'Lia 1 0', 'Ugo 1 0'], 'Vincono in 4 a pari merito!'],
 ])('vittoria %#', (righe, testo) => expect(vittoria(classifica(...righe))).toBe(testo))
+
+it.each([
+  [['Gino 1 30', 'Lia 2 12'], 'Vince la serata Gino!'],
+  [['Gino 1 30', 'Lia 1 30', 'Ugo 3 0'], 'Vincono la serata a pari merito Gino e Lia!'],
+  [['Ada 1 0', 'Gino 1 0', 'Lia 1 0', 'Ugo 1 0'], 'Vincono la serata in 4 a pari merito!'],
+])('vittoria della serata %#', (righe, testo) => expect(vittoria(classifica(...righe), true)).toBe(testo))
+
+it.each([
+  [5, 3, 'Sale di 2 posti'],
+  [2, 1, 'Sale di 1 posto'],
+  [2, 3, 'Scende di 1 posto'],
+  [1, 4, 'Scende di 3 posti'],
+  [3, 3, 'Resta al 3° posto'],
+])('dal %i° al %i°', (partenza, posto, testo) => expect(spostamento({ partenza, posto })).toBe(testo))
