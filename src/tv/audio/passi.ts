@@ -24,9 +24,13 @@ export const TEMPI = {
   primoPunto: 0.3,
   /** Il tempo di leggerli, uno alla volta. */
   fraIPunti: 1.2,
-  /** Quanto dopo il suo tocco si legge una nazione, o i punti di un pronostico. */
+  /** Quanto dopo il suo tocco si legge una nazione. */
   voce: 0.12,
+  /** Quanto dopo lo squillo si leggono i punti di un pronostico: prima lo si lascia sentire. */
+  vocePunti: 0.25,
   totale: 8.7,
+  /** Quanto dopo reagisce il pubblico: piano finché il totale si legge, poi forte. */
+  pubblico: 0.1,
   /** La riga entra in classifica. */
   riga: 9.8,
 }
@@ -96,14 +100,18 @@ export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte 
     ]
   }
 
-  const { primoPunto, fraIPunti, voce, totale, riga } = ridotte ? RIDOTTI : TEMPI
+  const { primoPunto, fraIPunti, vocePunti, totale, pubblico, riga } = ridotte ? RIDOTTI : TEMPI
   const suoni = corrente.pronostici.flatMap(({ posto, punti }): Evento[] => {
     const tra = primoPunto + (POSTI - posto) * fraIPunti
     if (!punti) return [{ suono: 'sbagliato', posto, tra }]
     const tocco: Evento = { suono: 'giusto', posto, tra }
-    return ridotte ? [tocco] : [tocco, { suono: 'legge', frase: `punti-${punti}`, tra: tra + voce }]
+    return ridotte ? [tocco] : [tocco, { suono: 'legge', frase: `punti-${punti}`, tra: tra + vocePunti }]
   })
-  suoni.push({ suono: 'legge', frase: `punti-${corrente.totale}`, tra: totale }, { suono: 'arrivo', tra: riga })
+  suoni.push(
+    { suono: 'legge', frase: `punti-${corrente.totale}`, tra: totale },
+    { suono: corrente.totale ? 'applausi' : 'buu', tra: totale + pubblico },
+    { suono: 'arrivo', tra: riga },
+  )
   const { classifica } = dopo.top5!
   const primi = classifica.filter((r) => r.posto === 1)
   // Da solo in testa, con qualcuno dietro: chi apre la classifica non ha superato nessuno.

@@ -18,6 +18,11 @@ export const GRADINI = { 3: 0.2, 2: 0.9, 1: 1.7 }
  */
 const FOLLA = 11.5
 const APPLAUSO = 6.5
+/**
+ * Quanto durano applausi.mp3 e buu.mp3, che finiscono prima dell'annuncio del vincitore. Da Freesound, CC0: 360620 di
+ * Ev-Dawg; 264378 di HowardV con i fischi di 764356 di ShangusBurger.
+ */
+const PUBBLICO = 3.7
 
 export interface BancoEffetti extends Banco {
   /** Il pubblico vero, folla.mp3; finché non è arrivato, o se non arriva, gli applausi fatti qui. */
@@ -82,19 +87,28 @@ export const SUONI = {
       vol: 0.07 * forza, attacco: 0.02, tiene: posto === 1 ? 0.6 : 0.15, cala: 0.22, eco: 0.5,
     })
   },
-  /** Un pronostico giusto. */
+  /** Un pronostico giusto: tre campane squillanti che salgono, sopra un colpo d'ottoni. */
   giusto(b: BancoEffetti, quando: number, posto = 1) {
     const n = SCALA[posto - 1]!
-    const vol = 0.27 - posto * 0.012
-    campana(b, quando, n, { vol, cala: 0.3, eco: 0.45 }, 1)
-    campana(b, quando + 0.07, n + 12, { vol: vol * 0.3, cala: 0.3, eco: 0.7, lato: 0.4 })
-    campana(b, quando, n - 12, { vol: vol * 0.5, cala: 0.2, eco: 0.3 })
+    const vol = 0.3 - posto * 0.01
+    ;[n, n + 7, n + 12].forEach((nota, i) =>
+      campana(b, quando + i * 0.065, nota, { vol: vol * (0.75 + i * 0.125), cala: i === 2 ? 0.32 : 0.12, eco: 0.5, lato: (i - 1) * 0.35 }, 1.6))
+    campana(b, quando + 0.2, n + 19, { vol: vol * 0.3, cala: 0.3, eco: 0.8, lato: 0.4 }, 1)
+    accordo(b, quando, [n - 24, n - 12, n - 5, n], 4200, { vol: 0.07, attacco: 0.012, tiene: 0.12, cala: 0.12, eco: 0.5 })
+    soffio(b, quando, 'highpass', 6000, { vol: 0.08, attacco: 0.002, cala: 0.05, eco: 0.5 })
   },
   /** Un pronostico sbagliato: lo stesso passo, ma smorzato. Non deve prendere in giro nessuno. */
   sbagliato(b: BancoEffetti, quando: number, posto = 1) {
     const n = SCALA[posto - 1]! - 24
     campana(b, quando, n, { vol: 0.42, cala: 0.08, eco: 0.25 }, 0.5)
     soffio(b, quando, 'lowpass', 700, { vol: 0.2, attacco: 0.002, cala: 0.02 })
+  },
+  /** Letto il totale il pubblico applaude chi ha preso almeno un punto, e fischia chi non ne ha presi. */
+  applausi(b: BancoEffetti, quando: number) {
+    parla(b, quando, b.voci.applausi, 0)
+  },
+  buu(b: BancoEffetti, quando: number) {
+    parla(b, quando, b.voci.buu, 0)
   },
   /** Il nome scivola in classifica e arriva al suo posto. */
   arrivo(b: BancoEffetti, quando: number) {
@@ -162,7 +176,7 @@ export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, apertura: 4.1, chiamata: 5, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
+  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, apertura: 4.1, chiamata: 5, nazione: 1, giusto: 0.8, sbagliato: 0.3, applausi: PUBBLICO, buu: PUBBLICO, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
 /** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */

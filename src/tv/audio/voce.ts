@@ -2,8 +2,8 @@
 
 /**
  * Le frasi per nome: `posto-1`…`posto-7`, `paese-<nome>`, `punti-<n>` per ogni punteggio possibile e `vincitore`.
- * Con loro gli stacchi, `apertura` e `ingresso-1`…, scelti dalla regia. Dove manca un file suona quello fatto in
- * suoni.ts.
+ * Con loro gli stacchi, `apertura` e `ingresso-1`…, scelti dalla regia, e il pubblico, `applausi` e `buu`. Dove manca
+ * uno stacco suona quello fatto in suoni.ts; il resto tace.
  */
 export type Voci = Record<string, AudioBuffer | undefined>
 

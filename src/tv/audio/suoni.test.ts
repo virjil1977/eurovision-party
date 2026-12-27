@@ -11,8 +11,9 @@ it.each(Object.keys(SUONI) as Suono[])('%s: ogni nota si spegne da sé, entro i 
   const ctx = new AltoparlantiFinti()
   const vero = ctx as unknown as BaseAudioContext
   const banco = creaBancoEffetti(vero, vero.destination)
+  const pubblico = ctx.createBuffer(2, 390, 100) as unknown as AudioBuffer
   // Le frasi più lunghe che possono capitare; quelle vere le misura voce.test.ts.
-  banco.voci = { prova: ctx.createBuffer(2, 145, 100) as unknown as AudioBuffer, 'posto-1': ctx.createBuffer(2, 160, 100) as unknown as AudioBuffer, vincitore: ctx.createBuffer(2, 360, 100) as unknown as AudioBuffer }
+  banco.voci = { applausi: pubblico, buu: pubblico, prova: ctx.createBuffer(2, 145, 100) as unknown as AudioBuffer, 'posto-1': ctx.createBuffer(2, 160, 100) as unknown as AudioBuffer, vincitore: ctx.createBuffer(2, 360, 100) as unknown as AudioBuffer }
   SUONI[suono](banco, 1, 1, 'prova')
   const sorgenti = ctx.nodi.filter((n) => n.inizio !== null)
   expect(sorgenti.length).toBeGreaterThan(0)

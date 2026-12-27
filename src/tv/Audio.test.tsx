@@ -116,7 +116,7 @@ it('ogni passo suona una volta sola, anche se la vista si rilegge, e segue le an
   await act(async () => api.avvisa())
   await passano(9)
   expect(suonati).toEqual([
-    ['giusto', 7.5], ['legge', 7.6], ['sbagliato', 6.3], ['sbagliato', 5.1], ['sbagliato', 3.9], ['sbagliato', 2.7], ['sbagliato', 1.5], ['sbagliato', 0.3], ['legge', 8.7], ['arrivo', 9.8],
+    ['giusto', 7.5], ['legge', 7.8], ['sbagliato', 6.3], ['sbagliato', 5.1], ['sbagliato', 3.9], ['sbagliato', 2.7], ['sbagliato', 1.5], ['sbagliato', 0.3], ['legge', 8.7], ['applausi', 8.8], ['arrivo', 9.8],
   ])
 })
 
@@ -407,8 +407,8 @@ it('con le animazioni ridotte i punti compaiono insieme, e così suonano', async
   await passo('scegli', 'gino')
   daCapo()
   await passo('mostra')
-  expect(suonati).toHaveLength(9)
-  expect(Math.max(...suonati.map(([, tra]) => tra))).toBeLessThanOrEqual(0.4)
+  expect(suonati).toHaveLength(10)
+  expect(Math.max(...suonati.map(([, tra]) => tra))).toBeLessThanOrEqual(0.5)
 })
 
 it('spenta e riaccesa mentre si prepara, la musica parte una volta sola', async () => {

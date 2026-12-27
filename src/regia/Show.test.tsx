@@ -352,7 +352,7 @@ describe('in automatico', () => {
     return { api, spia, passi: () => spia.mock.calls.map(([, , azione, chi]) => (chi ? `${azione} ${chi}` : azione)) }
   }
 
-  it('sorteggia chi tocca, dà i punti otto secondi dopo le nazioni e alla fine si ferma', async () => {
+  it('sorteggia chi tocca, dà i punti cinque secondi dopo le nazioni e alla fine si ferma', async () => {
     const { passi } = await pronto()
     vi.spyOn(Math, 'random').mockReturnValue(0.99)
     premi('Vai in automatico')
@@ -361,7 +361,7 @@ describe('in automatico', () => {
     expect(passi()).toHaveLength(1)
     const primo = passi()[0]!
     // In TV la prima nazione compare dopo 24,6 secondi.
-    await passano(31)
+    await passano(28)
     expect(passi()).toHaveLength(1)
     await passano(4)
     expect(passi()).toEqual([primo, 'mostra'])

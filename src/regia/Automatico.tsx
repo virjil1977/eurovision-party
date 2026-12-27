@@ -6,9 +6,9 @@ import { useSchermoAcceso } from '../tv/useSchermoAcceso'
 
 /** Le attese, in secondi. La prima lascia finire lo stacco d'apertura. */
 const DALL_AVVIO = 5
-/** Quando in TV c'è anche la prima nazione, e il tempo di leggerla; poi otto secondi per guardare la classifica intera. */
+/** Quando in TV c'è anche la prima nazione, e il tempo di leggerla; poi cinque secondi per guardare la classifica intera. */
 const CLASSIFICA_INTERA = TEMPI.primaNazione + (POSTI - 1) * TEMPI.fraLeNazioni + 1
-const PRIMA_DEI_PUNTI = CLASSIFICA_INTERA + 8
+const PRIMA_DEI_PUNTI = CLASSIFICA_INTERA + 5
 /** I punti, il nome che va al suo posto e il tempo di leggere il commento. */
 const PRIMA_DEL_PROSSIMO = TEMPI.riga + 8
 /** Se un passo non riesce. */
@@ -56,7 +56,7 @@ export function Automatico({ vista: { versione, azioni, top5 }, acceso, cambia, 
           {corrente ? 'Continua in automatico' : 'Vai in automatico'}
         </button>
         <p className="nota">
-          Gli ospiti sono sorteggiati uno alla volta. Dopo le nazioni di ognuno passano 8 secondi, poi arrivano i suoi
+          Gli ospiti sono sorteggiati uno alla volta. Dopo le nazioni di ognuno passano 5 secondi, poi arrivano i suoi
           punti e tocca al prossimo. Tieni aperta questa pagina.
         </p>
       </div>

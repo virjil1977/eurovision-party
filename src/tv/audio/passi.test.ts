@@ -64,11 +64,20 @@ it('di un paese che non è in elenco compare solo il nome', () => {
 it('i punti suonano dal settimo posto al primo, poi il nome arriva in classifica', () => {
   const eventi = suoniDelPasso(vista('ada', null), vista('ada', PUNTI, [['ada', 1]]))
   expect([...eventi].sort((a, b) => a.tra - b.tra).map((e) => [e.suono, e.posto ?? e.frase])).toEqual([
-    ['sbagliato', 7], ['sbagliato', 6], ['sbagliato', 5], ['sbagliato', 4], ['giusto', 3], ['legge', 'punti-8'], ['sbagliato', 2], ['giusto', 1], ['legge', 'punti-12'], ['legge', 'punti-20'], ['arrivo', undefined],
+    ['sbagliato', 7], ['sbagliato', 6], ['sbagliato', 5], ['sbagliato', 4], ['giusto', 3], ['legge', 'punti-8'], ['sbagliato', 2], ['giusto', 1], ['legge', 'punti-12'], ['legge', 'punti-20'], ['applausi', undefined], ['arrivo', undefined],
   ])
   // Una frase per volta.
   const voce = eventi.filter((e) => e.suono === 'legge').map((e) => e.tra).sort((a, b) => a - b)
-  expect(voce).toEqual([5.22, 7.62, 8.7].map((t) => expect.closeTo(t)))
+  expect(voce).toEqual([5.35, 7.75, 8.7].map((t) => expect.closeTo(t)))
+})
+
+it('letto il totale il pubblico applaude chi ha preso punti, anche pochi, e fischia chi non ne ha presi', () => {
+  const pubblico = (punti: number[], ridotte = false) =>
+    suoniDelPasso(vista('ada', null), vista('ada', punti, [['ada', 1]]), ridotte).filter((e) => e.suono === 'applausi' || e.suono === 'buu')
+  const zero = Array<number>(7).fill(0)
+  expect(pubblico([0, 0, 0, 0, 0, 0, 4])).toEqual([{ suono: 'applausi', tra: expect.closeTo(8.8) }])
+  expect(pubblico(zero)).toEqual([{ suono: 'buu', tra: expect.closeTo(8.8) }])
+  expect(pubblico(zero, true)).toEqual([{ suono: 'buu', tra: expect.closeTo(0.5) }])
 })
 
 it.each<[string, Riga[], boolean]>([
@@ -96,7 +105,7 @@ it.each<[string, VistaShow | null, VistaShow]>([
 
 it('se una lettura salta la scelta, i punti svelati si sentono lo stesso, e solo i suoi', () => {
   const eventi = suoni(vista('ada', PUNTI, [['ada', 1]]), vista('ugo', PUNTI, [['ada', 1], ['ugo', 1]]))
-  expect(eventi).toHaveLength(11)
+  expect(eventi).toHaveLength(12)
   expect(eventi).not.toContain('chiamata')
 })
 
