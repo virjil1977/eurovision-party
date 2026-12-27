@@ -472,9 +472,9 @@ describe('piatti', () => {
         REGIA,
         'salva_piatto',
         id,
-        piatto(1, { id: p1, sbagliate: ['Zenzero', 'Curry', 'Menta', 'Anice', 'Aneto'] }),
+        piatto(1, { id: p1, sbagliate: ['Zenzero', 'Curry', 'Menta', 'Aneto'] }),
       )
-      expect(await opzioni(A, p1)).toHaveLength(6)
+      expect((await opzioni(A, p1)).map((x) => x.testo).sort()).toEqual(['Aneto', 'Cannella', 'Curry', 'Menta', 'Zenzero'])
       expect(await segreto(p1)).toBe('Cannella')
     })
   })
@@ -559,22 +559,17 @@ describe('piatti', () => {
     })
   })
 
-  it('dopo il primo voto si correggono solo i testi, non le possibilità né l’elenco dei piatti', async () => {
+  it('dopo il primo voto a un piatto se ne correggono solo i testi, non le possibilità', async () => {
     await db.prova(async () => {
-      const { id, p1, p2 } = await serata()
+      const { id, p1 } = await serata()
       const prima = await opzioni(A, p1)
       await chiama(A, 'vota_piatto', p1, prima[0].id)
       const rifiutati = [
-        piatto(3),
         piatto(1, { id: p1, sbagliate: ['Zenzero', 'Curry', 'Menta', 'Aneto'] }),
         piatto(1, { id: p1, misterioso: 'Curry', sbagliate: ['Cannella', 'Zenzero', 'Menta', 'Anice'] }),
-        piatto(2, { id: p2, sbagliate: ['Zenzero', 'Curry', 'Menta', 'Aneto'] }), // non ancora votato
       ]
       for (const p of rifiutati) {
         await expect(chiama(REGIA, 'salva_piatto', id, p)).rejects.toThrow('piatti_gia_votati')
-      }
-      for (const p of [p1, p2]) {
-        await expect(chiama(REGIA, 'elimina_piatto', p)).rejects.toThrow('piatti_gia_votati')
       }
       await chiama(REGIA, 'salva_piatto', id, piatto(1, { id: p1, allergeni: 'glutine, uova, latte' }))
       expect(await leggi(A, 'select allergeni from piatti where id = $1', [p1])).toEqual([

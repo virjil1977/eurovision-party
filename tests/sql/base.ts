@@ -13,6 +13,8 @@ export interface Db {
   come<T>(uid: string | null, fn: (q: Query) => Promise<T>): Promise<T>
   /** Esegue fn in una transazione che alla fine viene annullata. Non si annida. */
   prova<T>(fn: () => Promise<T>): Promise<T>
+  /** Esegue un file SQL intero da proprietario, come una migrazione. */
+  esegui(sql: string): Promise<void>
 }
 
 const MIGRAZIONI = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url))
@@ -93,6 +95,10 @@ export async function apriDb(migrazioni = MIGRAZIONI): Promise<Db> {
 
   return {
     admin: query,
+
+    async esegui(sql) {
+      await pg.exec(sql)
+    },
 
     async come(uid, fn) {
       // Un secondo come() chiuderebbe la transazione del primo, che proseguirebbe da proprietario.

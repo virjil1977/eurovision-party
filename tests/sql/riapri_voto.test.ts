@@ -5,7 +5,7 @@ const [A, B, C] = [uid(11), uid(12), uid(13)] // telefoni degli ospiti
 
 const { db, chiama, leggi, concludi, creaConPiatti, entra, opzioni, canzoni, votaTop5 } = await apriFesta([A, B, C])
 
-/** Votazioni aperte. Anna, alla festa, e Bruno, da casa, hanno chiuso top 5 e piatti; Carla non ha votato. */
+/** Votazioni aperte. Anna, alla festa, ha chiuso top 5 e piatti; Bruno, da casa, la top 5; Carla non ha votato. */
 async function serata() {
   const id = await creaConPiatti(2027)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
@@ -19,10 +19,10 @@ async function serata() {
   }
   for (const chi of [A, B]) {
     await votaTop5(chi, id, c.slice(0, 7))
-    await chiama(chi, 'vota_piatto', p, (await opzioni(chi, p))[0]!.id)
     await chiama(chi, 'chiudi_voto', id, 'top5')
-    await chiama(chi, 'chiudi_voto', id, 'piatti')
   }
+  await chiama(A, 'vota_piatto', p, (await opzioni(A, p))[0]!.id)
+  await chiama(A, 'chiudi_voto', id, 'piatti')
   return { id, p, canzoni: c, persone }
 }
 const riapri = (id: string | null, persona: string | null, gioco: string | null = 'top5', chi: string | null = REGIA) =>
@@ -49,11 +49,11 @@ describe('la regia riapre il voto di un ospite', () => {
       await db.prova(async () => {
         const s = await serata()
         await expect(chiama(tel, 'vota_top5', s.id, 7, s.canzoni[7])).rejects.toThrow('voto_gia_chiuso')
-        const tutti = { Anna: [true, true], Bruno: [true, true], Carla: [false, false] }
+        const tutti = { Anna: [true, true], Bruno: [true, false], Carla: [false, false] }
         expect(await chiusure(s.id)).toEqual(tutti)
 
         await riapri(s.id, s.persone[chi])
-        expect(await chiusure(s.id)).toEqual({ ...tutti, [nome]: [false, true] })
+        expect(await chiusure(s.id)).toEqual({ ...tutti, [nome]: [false, tutti[nome][1]] })
         expect(await voto(tel)).toEqual(s.canzoni.slice(0, 7))
         await chiama(tel, 'vota_top5', s.id, 7, s.canzoni[7])
         await chiama(tel, 'chiudi_voto', s.id, 'top5')
@@ -68,7 +68,7 @@ describe('la regia riapre il voto di un ospite', () => {
     await db.prova(async () => {
       const s = await serata()
       await riapri(s.id, s.persone.a, 'piatti')
-      expect(await chiusure(s.id)).toMatchObject({ Anna: [true, false], Bruno: [true, true] })
+      expect(await chiusure(s.id)).toMatchObject({ Anna: [true, false], Bruno: [true, false] })
       await chiama(A, 'vota_piatto', s.p, (await opzioni(A, s.p))[1]!.id)
       await chiama(A, 'chiudi_voto', s.id, 'piatti')
     })
@@ -120,7 +120,7 @@ describe('non si riapre', () => {
       await riapri(s.id, s.persone.a)
       await chiama(REGIA, 'imposta_votazione', s.id, 'piatti', false)
       await expect(riapri(s.id, s.persone.b, 'piatti')).rejects.toThrow('votazione_chiusa')
-      expect(await chiusure(s.id)).toMatchObject({ Anna: [false, false], Bruno: [true, true] })
+      expect(await chiusure(s.id)).toMatchObject({ Anna: [false, false], Bruno: [true, false] })
     })
   })
 

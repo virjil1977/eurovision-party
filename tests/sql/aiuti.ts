@@ -6,8 +6,8 @@ export const REGIA = uid(1)
 export const ESTRANEO = uid(2) // account con email, non in private.host
 
 /** Database con la regia, un account estraneo e i telefoni degli ospiti, più le chiamate comuni ai test. */
-export async function apriFesta(telefoni: string[]) {
-  const db = await apriDb()
+export async function apriFesta(telefoni: string[], migrazioni?: string) {
+  const db = await apriDb(migrazioni)
   await db.admin(
     `insert into auth.users (id, email, is_anonymous)
      select id, null, true from unnest($1::uuid[]) id`,
@@ -95,3 +95,137 @@ export const piatto = (ordine: number, altro: object = {}) => ({
   sbagliate: ['Zenzero', 'Curry', 'Menta', 'Anice'],
   ...altro,
 })
+
+// Show ------------------------------------------------------------------
+
+export type Mini = { id: string; nome: string; foto: string | null; presente: boolean }
+export type Riga = Mini & { posto: number; punti: number }
+export type RigaFinale = Riga & {
+  partenza: number
+  puntiTop5: number | null
+  puntiGioco2: number | null
+  unito: boolean
+}
+export type VistaShow = {
+  versione: number
+  fase: 'fermo' | 'top5' | 'piatti' | 'finale'
+  azioni: string[]
+  top5Finito: boolean
+  piattiFinito: boolean
+  top5?: {
+    corrente:
+      | (Mini & { pronostici: { posto: number; paese: string; punti: number | null }[]; totale: number | null })
+      | null
+    classifica: Riga[]
+    restanti: Mini[]
+  }
+  piatti?: {
+    numero: number
+    totale: number
+    nome: string
+    immagine: string | null
+    opzioni: string[]
+    misterioso: string | null
+    indovinato: Mini[]
+    classifica: Riga[]
+  }
+  finale?: {
+    righe: RigaFinale[]
+    corrente: string | null
+    mancanti: number
+  }
+}
+
+export const senzaVersione = ({ versione: _, ...resto }: VistaShow) => resto
+export const nomi = (r: Mini[]) => r.map((x) => x.nome)
+export const punteggi = (r: Riga[]) => r.map((x) => [x.posto, x.nome, x.punti])
+
+/** Le chiamate dello show su una festa aperta con almeno tre telefoni. */
+export function conShow(aperta: Awaited<ReturnType<typeof apriFesta>>, [A, B, C]: string[]) {
+  const { db, chiama, creaConPiatti, entra, opzioni, canzoni, votaTop5 } = aperta
+
+  const vista = (id: string) => chiama<VistaShow>(REGIA, 'show_vista', id)
+
+  /** Un passo dalla versione attuale; senza la persona se non serve. */
+  async function fai(id: string, azione: string, persona?: string) {
+    const { versione } = await vista(id)
+    const v = await chiama<VistaShow>(REGIA, 'show_azione', id, versione, azione, ...(persona ? [persona] : []))
+    expect(v.versione).toBe(versione + 1)
+    // Quello che torna dall'azione è sempre la vista che si rilegge.
+    expect(await vista(id)).toEqual(v)
+    return v
+  }
+
+  const edizione = async (id: string) =>
+    (
+      await db.admin(
+        'select in_rivelazione, piatti_svelati, top5_aperta, piatti_aperta from edizioni where id = $1',
+        [id],
+      )
+    )[0]
+
+  async function rispondi(chi: string, p: string, testo: string) {
+    const o = (await opzioni(chi, p)).find((x) => x.testo === testo)
+    await chiama(chi, 'vota_piatto', p, o?.id)
+  }
+
+  /** Mette in corso l'edizione, con 8 canzoni e la top 5 aperta. Il risultato ufficiale è: canzoni da 1 a 7. */
+  async function preparaTop5(id: string, risultato = true) {
+    await chiama(REGIA, 'imposta_stato', id, 'in_corso')
+    await chiama(REGIA, 'imposta_canzoni', id, righe(8))
+    await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
+    const c = await canzoni(REGIA, id)
+    if (risultato) await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 7))
+    /** I pronostici per numero di canzone. */
+    const top5 = (chi: string, ...numeri: number[]) => votaTop5(chi, id, numeri.map((n) => c[n - 1]))
+    return { id, c, top5 }
+  }
+
+  /** Serata con i due giochi e le votazioni aperte. */
+  async function festa(quantiPiatti = 2, risultato = true) {
+    const id = await creaConPiatti(2027)
+    const f = await preparaTop5(id, risultato)
+    const piatti: string[] = []
+    for (let n = 1; n <= quantiPiatti; n++) piatti.push(await chiama<string>(REGIA, 'salva_piatto', id, piatto(n)))
+    await chiama(REGIA, 'imposta_votazione', id, 'piatti', true)
+    /** Risponde a tutti i piatti, indovinando solo i primi `giusti`. */
+    const mangia = async (chi: string, giusti: number) => {
+      for (const [i, p] of piatti.entries()) await rispondi(chi, p, i < giusti ? 'Cannella' : 'Menta')
+    }
+    return { ...f, piatti, mangia }
+  }
+
+  /** Festa con Anna (52 punti e 1 piatto), Bruno (12 e 2), Carla (solo piatti, 0). */
+  async function festaPiena() {
+    const f = await festa()
+    const a = await entra(A, f.id, 'Anna')
+    const b = await entra(B, f.id, 'Bruno')
+    const c = await entra(C, f.id, 'Carla')
+    await f.top5(A, 1, 2, 3, 4, 5, 6, 7)
+    await f.top5(B, 1, 6, 7, 8, 2, 3, 4)
+    await f.mangia(A, 1)
+    await f.mangia(B, 2)
+    await f.mangia(C, 0)
+    return { ...f, a, b, carla: c }
+  }
+
+  async function tuttaTop5(id: string) {
+    let v = await fai(id, 'avvia_top5')
+    while (v.top5?.restanti.length) {
+      await fai(id, 'scegli', v.top5.restanti[0].id)
+      v = await fai(id, 'mostra')
+    }
+    return v
+  }
+
+  async function tuttiPiatti(id: string) {
+    let v = await fai(id, 'avvia_piatti')
+    while (v.azioni.includes('piatto')) {
+      await fai(id, 'piatto')
+      v = await fai(id, 'svela')
+    }
+    return v
+  }
+
+  return { vista, fai, edizione, rispondi, preparaTop5, festa, festaPiena, tuttaTop5, tuttiPiatti }
+}

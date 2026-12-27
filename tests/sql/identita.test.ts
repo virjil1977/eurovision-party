@@ -414,7 +414,7 @@ describe('regia', () => {
           top5_esclusa: false,
           piatti_esclusa: true, // il gioco dell'anno si aggiunge
           foto_aperte: true,
-          punti_piatto: 4,
+          punti_piatto: 1,
           in_rivelazione: null,
           piatti_svelati: false,
           nome_gioco2: expect.any(String),
@@ -534,7 +534,7 @@ describe('regia', () => {
     })
   })
 
-  it('apre e chiude ciascuna votazione; escludere un gioco la chiude', async () => {
+  it('apre e chiude ciascuna votazione; escludere un gioco la chiude, riammettere i piatti la apre', async () => {
     await db.prova(async () => {
       const { id } = await edizione(2027)
       const stato = async () =>
@@ -542,6 +542,8 @@ describe('regia', () => {
       const chiusi = { top5_aperta: false, top5_esclusa: false, piatti_aperta: false, piatti_esclusa: false }
       expect(await stato()).toEqual({ ...chiusi, piatti_esclusa: true })
       await chiama(REGIA, 'escludi_gioco', id, 'piatti', false)
+      expect(await stato()).toEqual({ ...chiusi, piatti_aperta: true })
+      await chiama(REGIA, 'imposta_votazione', id, 'piatti', false)
 
       await chiama(REGIA, 'imposta_votazione', id, 'top5', true)
       expect(await stato()).toEqual({ ...chiusi, top5_aperta: true })
@@ -553,9 +555,9 @@ describe('regia', () => {
       expect(await stato()).toEqual({ ...chiusi, piatti_esclusa: true })
       await expect(chiama(REGIA, 'imposta_votazione', id, 'piatti', true)).rejects.toThrow('gioco_escluso')
       await chiama(REGIA, 'escludi_gioco', id, 'piatti', false)
-      expect(await stato()).toEqual(chiusi)
+      expect(await stato()).toEqual({ ...chiusi, piatti_aperta: true })
       await chiama(REGIA, 'escludi_gioco', id, 'top5', true)
-      expect(await stato()).toEqual({ ...chiusi, top5_esclusa: true })
+      expect(await stato()).toEqual({ ...chiusi, piatti_aperta: true, top5_esclusa: true })
 
       for (const fn of ['imposta_votazione', 'escludi_gioco']) {
         await expect(chiama(REGIA, fn, id, 'finale', true)).rejects.toThrow('dati_non_validi')
