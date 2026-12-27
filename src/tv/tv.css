@@ -786,6 +786,7 @@
 }
 
 .scena > p,
+.aggiunta > p,
 .vigilia p {
   font-size: 20px;
   line-height: 1.35;
@@ -1166,11 +1167,11 @@
     font-size: calc(3.8 * var(--u));
   }
 
-  .tv .scena > p {
+  .tv :is(.scena, .aggiunta) > p {
     font-size: calc(2.4 * var(--u));
   }
 
-  .tv .scena > section {
+  .tv .scena > :is(section, .aggiunta) {
     grid-column: 1;
   }
 

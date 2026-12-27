@@ -96,6 +96,43 @@ it('aperta a metà, e tornando indietro, è già tutto al suo posto', async () =
   within(scheda()).getByRole('heading', { name: 'Lia' })
 })
 
+it('«Indietro» mentre qualcuno arriva non fa ripetere l’arrivo di chi era già unito; riandando avanti si riparte', async () => {
+  const { passa } = apri(vista([]))
+  passa(vista(['Ugo']))
+  passa(vista(['Ugo', 'Lia']))
+  passa(vista(['Ugo']))
+  const conUgo = ['1Ada21 punti', '2Gigi20 punti', '3Lia12 punti', '4Ugo2 punti=Resta al 4° posto']
+  expect(righe()).toEqual(conUgo)
+  await passano(SPOSTA)
+  expect(righe()).toEqual(conUgo)
+  passa(vista(['Ugo', 'Lia']))
+  expect(righe()).toEqual(conUgo)
+  await passano(SPOSTA)
+  expect(righe()[0]).toBe('1Lia27 punti▲2Sale di 2 posti')
+})
+
+it('chi è a pari punti non si scambia di posto mentre si legge la somma', () => {
+  const riga = (id: string, nome: string, posto: number, unito = false): RigaUnione =>
+    ({ id, nome, foto: null, presente: true, posto, partenza: 1, puntiTop5: 5, puntiGioco2: unito ? 1 : null, punti: unito ? 6 : 5, unito })
+  const con = (righe: RigaUnione[], corrente: string | null): VistaShow =>
+    ({ ...vista([]), finale: { righe, corrente, mancanti: righe.filter((r) => !r.unito).length } })
+  // Il database può ordinare i nomi in un altro modo: qui «Zoe» viene prima di «ada».
+  const { passa } = apri(con([riga('z', 'Zoe', 1), riga('a', 'ada', 1), riga('b', 'bea', 1)], null))
+  passa(con([riga('a', 'ada', 1, true), riga('z', 'Zoe', 2), riga('b', 'bea', 2)], 'a'))
+  expect(righe()).toEqual(['1Zoe5 punti', '1ada5 punti', '1bea5 punti'])
+})
+
+it('la zona letta ad alta voce c’è da subito e cambia solo il contenuto', () => {
+  const { passa } = apri(vista([]))
+  const zona = document.querySelector('[aria-live]')!
+  passa(vista(['Ugo']))
+  expect(zona.textContent).toContain('0 più 2 uguale 2')
+  passa(vista(['Ugo', 'Lia']))
+  expect(zona.isConnected).toBe(true)
+  expect(zona.textContent).toContain('12 più 15 uguale 27')
+  expect(document.querySelectorAll('[aria-live]')).toHaveLength(1)
+})
+
 it('con le animazioni ridotte la riga è subito al posto nuovo', () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }))
   const { passa } = apri(vista(['Ugo']))

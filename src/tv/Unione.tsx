@@ -12,13 +12,15 @@ export const SPOSTA = 2_000
 
 /** L'unione dei due giochi: dai punti Eurovision dei presenti, a uno a uno si aggiungono quelli dei piatti. */
 export function Unione({ api, finale }: { api: Api; finale: NonNullable<VistaShow['finale']> }) {
-  const inArrivo = useInArrivo(finale)
-  const righe = inArrivo ? primaDi(finale.righe, inArrivo) : finale.righe
+  const arrivo = useArrivo(finale)
+  const righe = arrivo ? primaDi(finale.righe, arrivo) : finale.righe
   const corrente = finale.righe.find((r) => r.id === finale.corrente && r.unito)
   return (
     <div className={righe.length > IN_COLONNA ? 'scena larga' : 'scena'}>
       <h1>La classifica della serata</h1>
-      {corrente ? <ChiSiAggiunge key={corrente.id} api={api} riga={corrente} /> : <p>Uno alla volta si aggiungono i punti dei piatti.</p>}
+      <div className="aggiunta" aria-live="polite">
+        {corrente ? <ChiSiAggiunge key={corrente.id} api={api} riga={corrente} /> : <p>Uno alla volta si aggiungono i punti dei piatti.</p>}
+      </div>
       <Classifica
         api={api} ferma evidenza={corrente?.id}
         righe={righe.map((r) => ({
@@ -38,7 +40,7 @@ function ChiSiAggiunge({ api, riga }: { api: Api; riga: RigaUnione }) {
         <h2 style={larghezza(nome)}>{nome}</h2>
         <Anello presente={presente} etichetta><Ritratto api={api} persona={riga} lato={96} /></Anello>
       </div>
-      <div className="totale" aria-live="polite">
+      <div className="totale">
         {puntiTop5 === null ? <strong>{punti} punti</strong> : (
           <>
             <strong aria-hidden="true" style={larghezza(somma)}>{somma}</strong>
@@ -62,22 +64,37 @@ function Freccia({ partenza, posto }: RigaUnione) {
   )
 }
 
-/** Chi si è appena unito, finché se ne legge la somma. Se lo schermo si apre a metà o si torna indietro, nessuno. */
-function useInArrivo({ righe, corrente }: NonNullable<VistaShow['finale']>): string | null {
-  const uniti = righe.filter((r) => r.unito).length
-  const [arrivati, setArrivati] = useState(uniti)
-  useEffect(() => {
-    if (uniti <= arrivati) return setArrivati(uniti)
-    const orologio = setTimeout(() => setArrivati(uniti), SPOSTA)
-    return () => clearTimeout(orologio)
-  }, [uniti, arrivati])
-  return uniti > arrivati && !animazioniRidotte() ? corrente : null
+interface Arrivo {
+  chi: string
+  /** Le persone nell'ordine di un attimo prima. */
+  ordine: string[]
 }
 
-/** La classifica di un attimo prima: chi è in arrivo ha ancora i soli punti Eurovision. */
-function primaDi(righe: RigaUnione[], inArrivo: string): RigaUnione[] {
-  const prima = righe.map((r) => (r.id === inArrivo ? { ...r, unito: false, puntiGioco2: null, punti: r.puntiTop5 ?? 0 } : r))
+/**
+ * Chi si è appena unito, finché se ne legge la somma. Conta il passo appena fatto: se lo schermo si apre a metà o si
+ * torna indietro non arriva nessuno.
+ */
+function useArrivo({ righe, corrente }: NonNullable<VistaShow['finale']>): Arrivo | null {
+  const uniti = righe.filter((r) => r.unito).length
+  const adesso = { uniti, ordine: righe.map((r) => r.id), arrivo: null }
+  const [visto, setVisto] = useState<{ uniti: number; ordine: string[]; arrivo: Arrivo | null }>(adesso)
+  let { arrivo } = visto
+  if (uniti !== visto.uniti) {
+    arrivo = uniti > visto.uniti && corrente && !animazioniRidotte() ? { chi: corrente, ordine: visto.ordine } : null
+    setVisto({ ...adesso, arrivo })
+  }
+  useEffect(() => {
+    if (!arrivo) return
+    const orologio = setTimeout(() => setVisto((v) => ({ ...v, arrivo: null })), SPOSTA)
+    return () => clearTimeout(orologio)
+  }, [arrivo])
+  return arrivo
+}
+
+/** La classifica di un attimo prima: chi arriva ha ancora i soli punti Eurovision, e i pari merito restano nel loro ordine. */
+function primaDi(righe: RigaUnione[], { chi, ordine }: Arrivo): RigaUnione[] {
+  const prima = righe.map((r) => (r.id === chi ? { ...r, unito: false, puntiGioco2: null, punti: r.puntiTop5 ?? 0 } : r))
   return prima
     .map((r) => ({ ...r, posto: 1 + prima.filter((altri) => altri.punti > r.punti).length }))
-    .sort((a, b) => a.posto - b.posto || a.nome.localeCompare(b.nome, 'it'))
+    .sort((a, b) => a.posto - b.posto || ordine.indexOf(a.id) - ordine.indexOf(b.id))
 }
