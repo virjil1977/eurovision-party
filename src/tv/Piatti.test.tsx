@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { apiFinta, edizioneFinta } from '../api/finta'
 import type { InClassifica, Mini, VistaShow } from '../api/tipi'
-import { Scena, ULTIMO_PIATTO } from './Scena'
+import { CLASSIFICA_PIATTI, Scena, ULTIMO_PIATTO } from './Scena'
 
 type Piatti = NonNullable<VistaShow['piatti']>
 const mini = (nome: string): Mini => ({ id: nome.toLowerCase(), nome, foto: null, presente: true })
@@ -101,6 +101,9 @@ it('dopo l’ultimo piatto resta la soluzione, poi arriva la classifica a tutto 
   screen.getByText('Vince Lia!')
   expect(righe()).toEqual(['1Lia1 punti', '2Ada0 punti', '2Gigi0 punti'])
   expect(screen.queryByText('Di fianco')).toBeNull()
+  // Sul telefono di chi è a casa resta: è la TV a tornare all'attesa.
+  await passano(CLASSIFICA_PIATTI + 5000)
+  screen.getByRole('heading', { level: 1, name: 'La classifica dei piatti' })
   passa(vista({ numero: 5 }))
   screen.getByText('Piatto 5 di 5')
 })

@@ -19,9 +19,10 @@ const SOTTO_GLI_APPLAUSI = (DURATA.podio - 4) * 1000
 
 /**
  * I suoni della TV: seguono la vista, mai il disegno della pagina, e obbediscono agli interruttori dell'edizione.
+ * `inAttesa`: fra un gioco e l'altro la TV è tornata alla schermata di prima dello show, e così la musica.
  * Tutto comincia da `attiva`, da chiamare in un clic. Dove il browser non sa suonare la TV resta muta e basta.
  */
-export function useAudio(inScena: InScena | null) {
+export function useAudio(inScena: InScena | null, inAttesa = false) {
   const [impianto, setImpianto] = useState<Impianto | null>(null)
   const [acceso, setAcceso] = useState(false)
   const [finale, setFinale] = useState<Finale>('lontano')
@@ -32,7 +33,7 @@ export function useAudio(inScena: InScena | null) {
   const effetti = edizione?.audio_effetti ?? false
   const musica = edizione?.audio_musica ?? false
   const voce = edizione?.audio_voce ?? false
-  const base = edizione && vista ? baseDi(edizione, vista, finale, effetti) : null
+  const base = edizione && vista ? baseDi(edizione, vista, finale, effetti, inAttesa) : null
   // Prima degli effetti: se arrivano insieme, un interruttore spento vale già per questo passo.
   useEffect(() => {
     altoparlanti.current = impianto
@@ -107,9 +108,9 @@ export const animazioniRidotte = () => window.matchMedia?.('(prefers-reduced-mot
  * A serata aperta quella leggera, durante lo show quella tesa, che tace dal rullo; dopo gli applausi del podio quella
  * della festa, che resta finché resta il podio, anche a serata salvata. Senza effetti non ci sono applausi da aspettare.
  */
-function baseDi({ stato }: MiaEdizione, { fase }: VistaShow, finale: Finale, effetti: boolean): Base | null {
+function baseDi({ stato }: MiaEdizione, { fase }: VistaShow, finale: Finale, effetti: boolean, inAttesa: boolean): Base | null {
   if (fase !== 'fermo' && (finale === 'festa' || (finale === 'podio' && !effetti))) return 'festa'
   if (stato !== 'in_corso') return null
-  if (fase === 'fermo') return 'vigilia'
+  if (fase === 'fermo' || inAttesa) return 'vigilia'
   return finale === 'lontano' ? 'show' : null
 }

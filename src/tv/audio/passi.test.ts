@@ -196,6 +196,20 @@ describe('i piatti e l’unione', () => {
     expect(eventi(unione(['lia', 'ugo', 'ada']), unione(['lia', 'ugo', 'ada', 'pina'], { piatti }))).toEqual([{ suono: 'scende', tra: 0 }, arrivo])
   })
 
+  it('se fra una lettura e l’altra si uniscono in due, si sente l’ultimo', () => {
+    expect(eventi(unione(['lia']), unione(['lia', 'ugo', 'ada']))).toEqual([{ suono: 'resta', tra: 0 }, arrivo])
+  })
+
+  it('fra i pari merito l’arrivo si sente solo se la riga cambia posto sullo schermo', () => {
+    // Ada raggiunge Pina e Ugo, tutti a 10, e si infila fra i due.
+    const piatti = { ada: 2, ugo: 5 }
+    const [prima, dopo] = [unione(['lia', 'ugo'], { piatti }), unione(['lia', 'ugo', 'ada'], { piatti })]
+    expect([prima, dopo].map((v) => v.finale!.righe.map((r) => r.id))).toEqual([['pina', 'ugo', 'ada', 'lia'], ['pina', 'ada', 'ugo', 'lia']])
+    expect(eventi(prima, dopo)).toEqual([{ suono: 'sale', tra: 0 }, arrivo])
+    // Qui raggiunge solo Pina, e resta sotto di lei.
+    expect(eventi(unione(['lia']), unione(['lia', 'ada'], { piatti }))).toEqual([{ suono: 'sale', tra: 0 }])
+  })
+
   it('con le animazioni ridotte la riga si sposta subito, e così suona', () => {
     expect(eventi(unione(['lia']), unione(['lia', 'ugo']), true)).toEqual([{ suono: 'sale', tra: 0 }, { suono: 'arrivo', tra: 0 }])
   })

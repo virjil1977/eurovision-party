@@ -119,7 +119,9 @@ describe('una serata intera', () => {
   it('prima lo show Eurovision, poi i piatti', async () => {
     const { api } = await apriShow()
     await giocaTop5()
-    screen.getByText('Manca il gioco dei piatti.')
+    const manca = screen.getByText(/^Manca il gioco dei piatti/)
+    expect(manca.textContent).toBe('Manca il gioco dei piatti. Se non lo fate, spegnilo in Piatti e potrai salvare.')
+    expect(within(manca).getByRole('link', { name: 'Piatti' }).getAttribute('href')).toBe('#/regia/piatti')
     await siVede('Avvia il gioco dei piatti', 'Indietro')
     await giocaPiatti()
     await siVede('Unisci le classifiche', 'Indietro')

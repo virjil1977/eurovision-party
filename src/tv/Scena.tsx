@@ -15,6 +15,8 @@ import './tv.css'
 export const ULTIMI_PUNTI = 19_400
 /** Fra l'ultimo ingrediente svelato e la classifica finale dei piatti. */
 export const ULTIMO_PIATTO = 7_000
+/** Quanto resta in TV la classifica dei piatti, se poi c'è da aspettare lo show Eurovision: vedi Tv.tsx. */
+export const CLASSIFICA_PIATTI = 60_000
 /** Fra l'ultimo unito e il podio della serata: la somma, la riga che si sposta e il tempo di guardarla. */
 export const ULTIMA_UNIONE = 8_000
 

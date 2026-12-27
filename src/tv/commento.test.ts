@@ -16,6 +16,9 @@ it.each([
   ['in fondo', ['Ada 1 43', 'Lia 2 12', 'Gino 3 0'], 'Entra al 3° posto.'],
   ['pari in testa', ['Gino 1 30', 'Lia 1 30'], 'A pari merito con Lia, al 1° posto.'],
   ['pari con tanti', ['Ada 1 0', 'Gino 1 0', 'Lia 1 0', 'Pina 1 0', 'Ugo 1 0'], 'A pari merito con Ada, Lia e altri 2, al 1° posto.'],
+  ['in mezzo, ottavo', ['Gino 8 30', 'Lia 9 12'], "Supera Lia ed è all'8° posto."],
+  ['in fondo, undicesimo', ['Ada 1 43', 'Gino 11 0'], "Entra all'11° posto."],
+  ['pari, ottavo', ['Gino 8 30', 'Lia 8 30'], "A pari merito con Lia, all'8° posto."],
 ])('%s', (_caso, righe, testo) => expect(commento(classifica(...righe), 'Gino')).toBe(testo))
 
 it.each([
@@ -36,4 +39,8 @@ it.each([
   [2, 3, 'Scende di 1 posto'],
   [1, 4, 'Scende di 3 posti'],
   [3, 3, 'Resta al 3° posto'],
+  [8, 8, "Resta all'8° posto"],
+  [11, 11, "Resta all'11° posto"],
+  [18, 18, 'Resta al 18° posto'],
+  [80, 80, "Resta all'80° posto"],
 ])('dal %i° al %i°', (partenza, posto, testo) => expect(spostamento({ partenza, posto })).toBe(testo))

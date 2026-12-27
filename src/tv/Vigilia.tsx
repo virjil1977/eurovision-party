@@ -17,9 +17,13 @@ export interface PrimaDelloShow {
   ospiti: Arrivato[]
 }
 
+/** Finiti i piatti, si aspetta lo show Eurovision: possono passare ore. */
+export const fraIGiochi = ({ top5_esclusa }: MiaEdizione, { fase, piattiFinito, top5Finito }: VistaShow): boolean =>
+  fase === 'piatti' && piattiFinito && !top5Finito && !top5_esclusa
+
 /** Solo a serata in corso: prima il codice non farebbe entrare, a show partito ci pensa Accanto. */
 export async function leggiVigilia(api: Api, edizione: MiaEdizione, vista: VistaShow): Promise<PrimaDelloShow | null> {
-  if (edizione.stato !== 'in_corso' || vista.fase !== 'fermo') return null
+  if (edizione.stato !== 'in_corso' || (vista.fase !== 'fermo' && !fraIGiochi(edizione, vista))) return null
   const [{ codice, codice_casa: codiceCasa }, foto, stato] = await Promise.all([
     api.segreti(edizione.id), api.foto(edizione.id), api.statoSerata(edizione.id),
   ])
@@ -28,7 +32,7 @@ export async function leggiVigilia(api: Api, edizione: MiaEdizione, vista: Vista
 }
 
 /**
- * Prima dello show: come si entra, chi c'è e le foto che arrivano dai telefoni. Finché non c'è nessuno il protagonista
+ * Prima dello show, o fra i piatti e lo show Eurovision: come si entra, chi c'è e le foto che arrivano dai telefoni. Finché non c'è nessuno il protagonista
  * è il QR; dal primo che entra lo sono gli ospiti, e il QR si fa più piccolo. Il conto resta finché non arriva a zero.
  */
 export function Vigilia({ api, edizione, dati, conto }: {

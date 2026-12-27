@@ -100,7 +100,10 @@ export function Show(schermata: Schermata) {
       <InTv api={api} vista={vista} conclusa={conclusa} />
       {azione.errore && partenza === versione && <p className="errore" role="alert">{spiega(azione.errore)}.</p>}
 
-      {fraIDue && top5Finito !== piattiFinito && <p>{top5Finito ? 'Manca il gioco dei piatti.' : 'Manca lo show Eurovision.'}</p>}
+      {fraIDue && top5Finito && !piattiFinito && (
+        <p>Manca il gioco dei piatti. Se non lo fate, spegnilo in <a href="#/regia/piatti">Piatti</a> e potrai salvare.</p>
+      )}
+      {fraIDue && !top5Finito && piattiFinito && <p>Manca lo show Eurovision.</p>}
       {prima && !conclusa && !top5Finito && (
         <Avvio
           key={`${versione}|${edizione.top5_aperta}`} {...schermata} {...prima} pronto={azioni.includes('avvia_top5')}
@@ -346,7 +349,7 @@ function cheCosaAnnulla(vista: VistaShow): string {
   const altro = annullaPiatti(vista)
   if (altro) return altro
   const corrente = vista.top5?.corrente
-  if (!corrente) return 'Indietro annulla l’avvio dello show. La votazione resta chiusa.'
+  if (!corrente) return "Indietro annulla l'avvio dello show. La votazione resta chiusa."
   if (corrente.totale === null) return `Indietro annulla la scelta di ${corrente.nome}.`
   return `Indietro toglie dalla TV i punti di ${corrente.nome}.`
 }

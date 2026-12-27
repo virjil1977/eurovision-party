@@ -247,7 +247,7 @@ describe('telecomando', () => {
     await tocca('Indietro')
     await screen.findByText('Indietro annulla la scelta di Gino.')
     await tocca('Indietro')
-    await screen.findByText('Indietro annulla l’avvio dello show. La votazione resta chiusa.')
+    await screen.findByText('Indietro annulla l\'avvio dello show. La votazione resta chiusa.')
     await tocca('Indietro')
     await screen.findByRole('button', { name: 'Avvia lo show' })
     expect(comandi()).toEqual(['Avvia lo show'])

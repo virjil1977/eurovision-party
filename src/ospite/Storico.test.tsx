@@ -102,7 +102,7 @@ describe('con il gioco dei piatti', () => {
     await apri({
       edizioni: [edizione(2027, acceso)],
       risultati: { 'ed-2027': [
-        conPiatti(riga('Ugo', 0, null), 12, 4), conPiatti(riga('Lia', 12, 3), 3, 3), conPiatti({ ...riga('Gino', 43, 1), presente: false }, null, null),
+        conPiatti(riga('Ugo', 0, null), 12, 4), conPiatti(riga('Lia', 12, 3), 1, 3), conPiatti({ ...riga('Gino', 43, 1), presente: false }, null, null),
         conPiatti(riga('Pina', 20, 2), 0, 1), conPiatti(riga('Ada', 9, 4), 11, 1),
       ] },
     })
@@ -110,7 +110,7 @@ describe('con il gioco dei piatti', () => {
     expect(titoli()).toEqual(['Podio Eurovision', 'Podio della serata', 'Il risultato ufficiale', 'Le foto'])
     expect(righe('Podio della serata')).toEqual([
       '1°Ada20 punti9 Eurovision + 11 piatti', '1°Pinatu20 punti20 Eurovision + 0 piatti',
-      '3°Lia15 punti12 Eurovision + 3 piatti', '4°Ugo12 punti0 Eurovision + 12 piatti',
+      '3°Lia13 punti12 Eurovision + 1 piatto', '4°Ugo12 punti0 Eurovision + 12 piatti',
     ])
     expect(righe('Podio Eurovision')).toEqual(['1°Gino43 punti', '2°Pinatu20 punti', '3°Lia12 punti', '4°Ada9 punti'])
   })
@@ -121,11 +121,11 @@ describe('con il gioco dei piatti', () => {
   ])('senza il gioco Eurovision c’è solo il podio della serata, e del voto non si parla: %s', async (_caso, voti) => {
     await apri({
       edizioni: [edizione(2027, { ...acceso, top5_esclusa: true })], voti,
-      risultati: { 'ed-2027': [conPiatti(riga('Pina', null, null), 3, 2), conPiatti(riga('Lia', null, null), 5, 1)] },
+      risultati: { 'ed-2027': [conPiatti(riga('Pina', null, null), 1, 2), conPiatti(riga('Lia', null, null), 5, 1)] },
     })
     await screen.findByRole('list', { name: 'Podio della serata' })
     expect(titoli()).toEqual(['Podio della serata', 'Il risultato ufficiale', 'Le foto'])
-    expect(righe('Podio della serata')).toEqual(['1°Lia5 punti5 piatti', '2°Pinatu3 punti3 piatti'])
+    expect(righe('Podio della serata')).toEqual(['1°Lia5 punti5 piatti', '2°Pinatu1 punto1 piatto'])
     expect(righe('Il risultato ufficiale')[0]).toBe('1ItaliaArtista 1, Titolo 1')
     expect(screen.getByRole('main').textContent).not.toMatch(/voto|votato|indovinat|scelto/i)
   })
