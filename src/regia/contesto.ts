@@ -10,14 +10,24 @@ export interface InDubbio {
   apre?: (edizioni: MiaEdizione[]) => string | undefined
 }
 
+/** Ciò che resta anche andando alla pagina degli ospiti e tornando; con «Esci» si svuota. */
+export interface Memoria {
+  /** Ciò che si è scritto e non ancora salvato. */
+  bozze: Map<string, unknown>
+  /** Quella su cui si lavora. */
+  edizione: string | null
+}
+
+export const nuovaMemoria = (): Memoria => ({ bozze: new Map(), edizione: null })
+
 export interface Contesto {
   /** Comincia un'azione: l'esito di quella di prima non serve più. */
   comincia: () => void
   segna: (dubbio: InDubbio) => void
   /** Il database ha negato una lettura: ricontrolla se l'accesso vale ancora. */
   ricontrolla: () => Promise<void>
-  /** Ciò che si è scritto e non ancora salvato: sopravvive al cambio di sezione e di edizione. */
-  bozze: Map<string, unknown>
+  /** Quelle della Memoria: sopravvivono al cambio di sezione e di edizione. */
+  bozze: Memoria['bozze']
 }
 
 export const ContestoRegia = createContext<Contesto | null>(null)

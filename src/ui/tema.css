@@ -319,6 +319,18 @@ label.bottone:focus-within {
   max-width: 760px;
 }
 
+/* Sotto le schermate della regia, senza allungarsi. */
+.colonna.in-fondo {
+  flex: none;
+  padding-top: 0;
+}
+
+.in-fondo .scheda {
+  margin: 0;
+  gap: 14px;
+  align-items: flex-start;
+}
+
 .colonna > h1 {
   font-size: clamp(38px, 5.4vw, 68px);
   line-height: 1;
@@ -959,6 +971,16 @@ li.posto strong + span {
 }
 
 /* Regia */
+
+/* Il collegamento alle altre pagine, subito sotto la testata. */
+.altrove {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 32px);
+  max-width: 1200px;
+  margin: 4px auto -8px;
+  text-align: right;
+}
 
 .affiancati.centrati {
   justify-content: center;

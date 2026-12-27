@@ -8,17 +8,22 @@ import { spiega } from './testi'
 type Errori = Partial<Record<'email' | 'password' | 'generale', string>>
 
 export function Accesso({ api, entrato }: { api: Api; entrato: () => void }) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [errori, setErrori] = useState<Errori>({})
   const [attesa, setAttesa] = useState(false)
+  const [visibile, setVisibile] = useState(false)
   const inCorso = useRef(false)
 
-  async function invia(evento: FormEvent) {
+  async function invia(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (inCorso.current) return
+    // Letti dai campi, non a ogni tasto: un riempimento automatico può non avvisare la pagina.
+    const modulo = new FormData(evento.currentTarget)
+    const email = String(modulo.get('email')).trim()
+    const password = String(modulo.get('password'))
+    // Nascosta di nuovo: un campo visibile il browser potrebbe non riconoscerlo come password da salvare.
+    setVisibile(false)
     const mancano: Errori = {}
-    if (!email.trim()) mancano.email = "Scrivi l'email."
+    if (!email) mancano.email = "Scrivi l'email."
     if (!password) mancano.password = 'Scrivi la password.'
     setErrori(mancano)
     if (Object.keys(mancano).length) return
@@ -26,7 +31,7 @@ export function Accesso({ api, entrato }: { api: Api; entrato: () => void }) {
     inCorso.current = true
     setAttesa(true)
     try {
-      await api.accediRegia(email.trim(), password)
+      await api.accediRegia(email, password)
       entrato()
     } catch (errore) {
       setErrori({ generale: spiega(codiceDi(errore)) })
@@ -44,13 +49,16 @@ export function Accesso({ api, entrato }: { api: Api; entrato: () => void }) {
           <h1>Regia</h1>
           <p className="nota">Solo per chi conduce la serata.</p>
           <Campo
-            etichetta="Email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
-            value={email} errore={errori.email} cambia={setEmail}
+            etichetta="Email" id="email" name="email" type="email" autoComplete="username" autoCapitalize="none"
+            spellCheck={false} errore={errori.email}
           />
           <Campo
-            etichetta="Password" type="password" autoComplete="current-password"
-            value={password} errore={errori.password} cambia={setPassword}
+            etichetta="Password" id="password" name="password" type={visibile ? 'text' : 'password'}
+            autoComplete="current-password" autoCapitalize="none" spellCheck={false} errore={errori.password}
           />
+          <button type="button" className="bottone testo" onClick={() => setVisibile(!visibile)}>
+            {visibile ? 'Nascondi password' : 'Mostra password'}
+          </button>
           {errori.generale && <p className="errore" role="alert">{errori.generale}</p>}
           <button type="submit" className="bottone" aria-disabled={attesa}>{attesa ? 'Un momento…' : 'Entra'}</button>
           <a className="bottone testo" href="#/">Vai alla pagina degli ospiti</a>

@@ -3,7 +3,8 @@ import type { Api, MiaEdizione } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
 import { Testata } from '../ui/Testata'
 import { useLettura } from '../ui/useLettura'
-import { ContestoRegia, type Contesto, type InDubbio } from './contesto'
+import { ContestoRegia, type Contesto, type InDubbio, type Memoria } from './contesto'
+import { LinkRegia } from './LinkRegia'
 import { NuovaEdizione } from './NuovaEdizione'
 import { SceltaEdizione } from './SceltaEdizione'
 import { SEZIONI } from './sezioni'
@@ -14,20 +15,22 @@ const RIPROVA = 3000
 interface Proprieta {
   api: Api
   sezione: string
+  memoria: Memoria
   ricontrolla: () => Promise<void>
   esci: () => void
 }
 
 /** La regia dopo l'accesso: l'edizione su cui si lavora e le sezioni. */
-export function Sala({ api, sezione, ricontrolla, esci }: Proprieta) {
+export function Sala({ api, sezione, memoria, ricontrolla, esci }: Proprieta) {
   const { dati: edizioni, errore, rileggi } = useLettura(useCallback(() => api.mieEdizioni(), [api]))
-  const [scelta, setScelta] = useState<string | null>(null)
+  const [scelta, setScelta] = useState(memoria.edizione)
+  useEffect(() => void (memoria.edizione = scelta), [memoria, scelta])
   /** Un'edizione appena creata che le letture non danno ancora. */
   const [attesa, setAttesa] = useState<string | null>(null)
   const [dubbio, setDubbio] = useState<InDubbio | null>(null)
   const [esito, setEsito] = useState<string | null>(null)
   const contesto = useMemo<Contesto>(
-    () => ({ comincia: () => setEsito(null), segna: setDubbio, ricontrolla, bozze: new Map() }), [ricontrolla],
+    () => ({ comincia: () => setEsito(null), segna: setDubbio, ricontrolla, bozze: memoria.bozze }), [ricontrolla, memoria],
   )
 
   const { id, Schermata } = SEZIONI.find((s) => s.id === sezione) ?? SEZIONI[0]
@@ -65,6 +68,7 @@ export function Sala({ api, sezione, ricontrolla, esci }: Proprieta) {
   return (
     <ContestoRegia.Provider value={contesto}>
       <Testata marchio="Regia" voci={SEZIONI} attuale={id} esci={esci} />
+      <p className="altrove"><a className="bottone testo" href="#/">Vai alla pagina degli ospiti</a></p>
       {!edizioni ? <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
         : edizione ? (
           <>
@@ -91,6 +95,7 @@ export function Sala({ api, sezione, ricontrolla, esci }: Proprieta) {
             </main>
           </>
         )}
+      {edizioni && <LinkRegia />}
     </ContestoRegia.Provider>
   )
 }
