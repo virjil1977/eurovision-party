@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { InClassifica, VistaShow } from '../../api/tipi'
-import { suoniDelPasso, TEMPI } from './passi'
+import { SPOSTA } from '../Unione'
+import { scena, suoniDelPasso, TEMPI } from './passi'
 import { GRADINI } from './suoni'
 
 type Riga = [id: string, posto: number]
@@ -130,4 +131,97 @@ it('i tempi sono quelli delle animazioni in tv.css', () => {
   for (const [posto, quando] of Object.entries(GRADINI)) {
     expect(css).toMatch(new RegExp(`\\.posto-${posto} \\{\\s*animation-delay: ${quando}s`))
   }
+})
+
+describe('i piatti e l’unione', () => {
+  const inComune = { versione: 1, azioni: [], top5Finito: true, piattiFinito: false }
+  /** Il piatto numero `numero`; `indovini` è null finché non è svelato. */
+  const piatto = (numero: number, indovini: string[] | null = null, altro: Partial<VistaShow> = {}): VistaShow => ({
+    ...inComune, fase: 'piatti', ...altro,
+    piatti: {
+      numero, totale: 6, nome: `Piatto ${numero}`, immagine: null, opzioni: ['Menta', 'Curry'], classifica: [],
+      misterioso: indovini && 'Menta', indovinato: (indovini ?? []).map((id) => ({ id, nome: id, foto: null, presente: true })),
+    },
+  })
+  type Unito = [id: string, partenza: number, posto: number]
+  /** Gli uniti nell'ordine; `manca` c'è sempre e non si unisce mai. */
+  const unione = (uniti: Unito[], puntiTop5: number | null = 10): VistaShow => ({
+    ...inComune, fase: 'finale', piattiFinito: true,
+    finale: {
+      righe: [...uniti, ['manca', 1, 1] as Unito].map(([id, partenza, posto]) =>
+        ({ ...riga([id, posto]), partenza, puntiTop5, puntiGioco2: id === 'manca' ? null : 3, unito: id !== 'manca' })),
+      corrente: uniti.at(-1)?.[0] ?? null, mancanti: 1,
+    },
+  })
+  const podio = vista('ada', PUNTI, [['ada', 1]])
+  const eventi = suoniDelPasso
+  const APERTURA = [{ suono: 'apertura', tra: 0 }]
+
+  it('l’apertura si sente quando parte un gioco, qualunque cosa ci fosse prima', () => {
+    expect(eventi(fermo, piatto(0))).toEqual(APERTURA)
+    expect(eventi(podio, piatto(0))).toEqual(APERTURA)
+    expect(eventi(piatto(6, [], { piattiFinito: true }), vista(null, null))).toEqual(APERTURA)
+    expect(eventi(piatto(6, [], { piattiFinito: true }), unione([]))).toEqual(APERTURA)
+    expect(eventi(podio, unione([]))).toEqual(APERTURA)
+  })
+
+  it('ogni piatto ha il suo stacco, e dopo il quarto si ricomincia', () => {
+    const stacchi = [1, 2, 3, 4, 5].flatMap((n) => eventi(piatto(n - 1, n > 1 ? ['ada'] : null), piatto(n)))
+    expect(stacchi).toEqual([1, 2, 3, 4, 1].map((n) => ({ suono: 'chiamata', tra: 0, frase: `ingresso-${n}` })))
+  })
+
+  it('svelato, si applaude chi ha indovinato; se non c’è nessuno, solo un campanellino', () => {
+    expect(eventi(piatto(1), piatto(1, ['ada', 'ugo']))).toEqual([{ suono: 'giusto', tra: 0 }, { suono: 'applausi', tra: 0.6 }])
+    expect(eventi(piatto(1), piatto(1, []))).toEqual([{ suono: 'sbagliato', tra: 0 }])
+    // Se una lettura salta il piatto da indovinare si sente solo com'è andata.
+    expect(eventi(piatto(1, ['ada']), piatto(2, []))).toEqual([{ suono: 'sbagliato', tra: 0 }])
+  })
+
+  it('chi si unisce sale, scende o resta, e se si è spostato arriva quando si muove la riga', () => {
+    const arrivo = { suono: 'arrivo', tra: SPOSTA / 1000 }
+    expect(eventi(unione([]), unione([['ada', 3, 1]]))).toEqual([{ suono: 'sale', tra: 0 }, arrivo])
+    expect(eventi(unione([['ada', 3, 1]]), unione([['ada', 3, 1], ['ugo', 1, 2]]))).toEqual([{ suono: 'scende', tra: 0 }, arrivo])
+    expect(eventi(unione([]), unione([['ada', 2, 2]]))).toEqual([{ suono: 'resta', tra: 0 }])
+  })
+
+  it('con le animazioni ridotte la riga si sposta subito, e così suona', () => {
+    expect(eventi(unione([]), unione([['ada', 3, 1]]), true)).toEqual([{ suono: 'sale', tra: 0 }, { suono: 'arrivo', tra: 0 }])
+  })
+
+  it('senza il gioco Eurovision lo spostamento non si vede e non si sente', () => {
+    expect(eventi(unione([], null), unione([['ada', 3, 1]], null))).toEqual([{ suono: 'resta', tra: 0 }])
+  })
+
+  const finito = piatto(6, ['ada'], { piattiFinito: true })
+  it.each<[string, VistaShow | null, VistaShow]>([
+    ['la prima vista letta, un piatto', null, piatto(1)],
+    ['la prima vista letta, l’unione', null, unione([['ada', 3, 1]])],
+    ['lo stesso piatto riletto', piatto(1), piatto(1)],
+    ['lo stesso piatto svelato, riletto', piatto(1, ['ada']), piatto(1, ['ada'])],
+    ['lo stesso unito, riletto', unione([['ada', 3, 1]]), unione([['ada', 3, 1]])],
+    ['«Indietro» sul piatto svelato', piatto(1, ['ada']), piatto(1)],
+    ['«Indietro» sul piatto nuovo', piatto(2), piatto(1, ['ada'])],
+    ['due «Indietro» sui piatti', piatto(2), piatto(1)],
+    ['«Ricomincia» i piatti', piatto(3), piatto(0)],
+    ['«Indietro» su chi si è unito', unione([['ada', 3, 1], ['ugo', 1, 2]]), unione([['ada', 3, 1]])],
+    ['«Ricomincia» l’unione', unione([['ada', 3, 1]]), unione([])],
+    ['«Indietro» dall’avvio dei piatti al podio', piatto(0), podio],
+    ['i piatti spenti: torna il podio', piatto(2, ['ada']), podio],
+    ['«Indietro» dall’avvio dell’unione al podio', unione([]), podio],
+    ['«Indietro» dall’avvio dell’unione ai piatti', unione([]), finito],
+    ['«Indietro» dall’avvio dello show Eurovision ai piatti', vista(null, null), finito],
+    ['i piatti riaccesi a metà', fermo, piatto(2, ['ada'])],
+    ['i piatti annullati', piatto(0), fermo],
+  ])('non suona nulla: %s', (_caso, prima, dopo) => {
+    expect(eventi(prima, dopo)).toEqual([])
+  })
+
+  it('ogni passo è una scena nuova, una rilettura no', () => {
+    const passi = [
+      podio, piatto(0), piatto(1), piatto(1, []), piatto(2), piatto(2, ['ada']),
+      unione([]), unione([['ada', 3, 1]]), unione([['ada', 3, 1], ['ugo', 1, 2]]),
+    ]
+    expect(new Set(passi.map(scena)).size).toBe(passi.length)
+    expect(scena({ ...piatto(1), versione: 9 })).toBe(scena(piatto(1)))
+  })
 })

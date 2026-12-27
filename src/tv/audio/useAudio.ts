@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MiaEdizione, VistaShow } from '../../api/tipi'
-import { ULTIMI_PUNTI } from '../Scena'
+import { ULTIMA_UNIONE, ULTIMI_PUNTI, uniti } from '../Scena'
 import { Impianto } from './impianto'
 import type { Base } from './musica'
 import { scena, suoniDelPasso, type Evento } from './passi'
@@ -12,7 +12,7 @@ interface InScena {
   vista: VistaShow
 }
 
-/** Quando ascoltare che cosa: l'annuncio del vincitore e il rullo contano dagli ultimi punti, come in Scena. */
+/** Quando ascoltare che cosa: l'annuncio del vincitore e il rullo contano dagli ultimi punti, o dall'ultimo unito, come in Scena. */
 type Finale = 'lontano' | 'rullo' | 'podio' | 'festa'
 /** La musica della festa entra sotto gli ultimi applausi, in millisecondi dal podio. */
 const SOTTO_GLI_APPLAUSI = (DURATA.podio - 4) * 1000
@@ -54,17 +54,19 @@ export function useAudio(inScena: InScena | null) {
     prima.current = inScena
   }, [inScena])
 
-  const inShow = vista !== undefined && vista.fase !== 'fermo'
-  const finito = inShow && vista.top5Finito && !!vista.top5?.classifica.length
-  /** L'edizione di cui si è visto lo show ancora in corso: solo allora il podio è una novità. */
+  const fase = vista?.fase ?? 'fermo'
+  /** Se arriva un podio, dell'Eurovision o della serata: i piatti non ne hanno uno. */
+  const finito = vista !== undefined && (uniti(vista) || (vista.top5Finito && !!vista.top5?.classifica.length))
+  /** L'edizione e il gioco che si è visto ancora in corso: solo allora il podio è una novità, e non lo è tornandoci da un altro gioco. */
   const seguita = useRef<string | null>(null)
   useEffect(() => {
+    const gioco = `${id}|${fase}`
     if (!finito) {
-      seguita.current = inShow ? id : null
+      seguita.current = fase === 'fermo' ? null : gioco
       setFinale('lontano')
       return
     }
-    if (seguita.current !== id) {
+    if (seguita.current !== gioco) {
       setFinale('festa')
       return
     }
@@ -73,10 +75,13 @@ export function useAudio(inScena: InScena | null) {
         if (quale !== 'vincitore') setFinale(quale)
         altoparlanti.current?.suona([{ suono: quale, tra: 0 }])
       }, quando)
-    const orologi = [fra(ULTIMI_PUNTI - (RULLO + VINCITORE) * 1000, 'vincitore'), fra(ULTIMI_PUNTI - RULLO * 1000, 'rullo'), fra(ULTIMI_PUNTI, 'podio')]
-    orologi.push(setTimeout(() => setFinale('festa'), ULTIMI_PUNTI + SOTTO_GLI_APPLAUSI))
+    const attesa = fase === 'finale' ? ULTIMA_UNIONE : ULTIMI_PUNTI
+    const orologi = [fra(attesa - RULLO * 1000, 'rullo'), fra(attesa, 'podio')]
+    // L'annuncio nomina l'Eurovision: per la serata no.
+    if (fase === 'top5') orologi.push(fra(attesa - (RULLO + VINCITORE) * 1000, 'vincitore'))
+    orologi.push(setTimeout(() => setFinale('festa'), attesa + SOTTO_GLI_APPLAUSI))
     return () => orologi.forEach(clearTimeout)
-  }, [id, inShow, finito])
+  }, [id, fase, finito])
 
   const attiva = useCallback(() => {
     try {

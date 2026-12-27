@@ -43,10 +43,10 @@ const festa: Partial<StatoFinto> = {
 const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
 const pulsante = () => screen.queryByRole('button', { name: "Attiva l'audio" })
 
-async function apri(edizione: Partial<Edizione> = {}, pagina = 'tv') {
+async function apri(edizione: Partial<Edizione> = {}, pagina = 'tv', altro: Partial<StatoFinto> = {}) {
   history.replaceState(null, '', `/#/${pagina}`)
   const ospite = apiFinta({
-    io: 'gino', regiaDentro: true, edizioni: [edizioneFinta(edizione)], canzoni: { [ED]: CANZONI }, ...structuredClone(festa),
+    io: 'gino', regiaDentro: true, edizioni: [edizioneFinta(edizione)], canzoni: { [ED]: CANZONI }, ...structuredClone(festa), ...altro,
   })
   const api = regiaFinta(ospite)
   const monta = () => render(<Sito api={(ruolo) => (ruolo === 'regia' ? api : ospite)} />)
@@ -598,5 +598,188 @@ describe('il presentatore', () => {
   })
   it('un anno senza la sua frase usa quella che non lo dice', async () => {
     expect((await conAnno(2050)).vincitore).toBe('vincitore')
+  })
+})
+
+describe('con il gioco dei piatti', () => {
+  const opzioni = ['Menta', 'Curry', 'Anice', 'Aneto', 'Timo'].map((testo, i) => ({ id: `o${i}`, testo }))
+  const piatto = (n: number) => ({
+    id: `p${n}`, ordine: n, nome: `Piatto ${n}`, ingredienti: ['Riso'], allergeni: 'nessuno', immagine: null, giusta: 'o0',
+    opzioni,
+  })
+  // Lia indovina il primo piatto, il secondo nessuno: Lia 12 + 50, Pina 52, Gino 12. Si uniscono Lia, Gino e Pina.
+  const conPiatti = (edizione: Partial<Edizione> = {}) => apri({ piatti_esclusa: false, punti_piatto: 50, ...edizione }, 'tv', {
+    piatti: { [ED]: [piatto(1), piatto(2)] },
+    risposte: { [ED]: { lia: { p1: 'o0', p2: 'o1' }, gino: { p1: 'o1' }, pina: { p2: 'o2' } } },
+  })
+  type Tv = Awaited<ReturnType<typeof conPiatti>>
+  const eurovision = async ({ passo, svela }: Tv) => {
+    await passo('avvia_top5')
+    for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
+  }
+  const fai = async ({ passo }: Tv, ...azioni: AzioneShow[]) => {
+    for (const azione of azioni) await passo(azione)
+  }
+  const TUTTI_I_PIATTI: AzioneShow[] = ['avvia_piatti', 'piatto', 'svela', 'piatto', 'svela']
+  const laFesta = (tv: AltoparlantiFinti) => tv.musica().map((n) => n.buffer?.length === FESTA_FINTA)
+
+  it('ogni passo ha i suoi suoni, una volta sola, con la musica dello show', async () => {
+    const pagina = await conPiatti()
+    const tv = await accendi()
+    const passi: [AzioneShow, [Suono, number][]][] = [
+      ['avvia_piatti', [['apertura', 0]]],
+      ['piatto', [['chiamata', 0]]],
+      ['svela', [['giusto', 0], ['applausi', 0.6]]],
+      ['piatto', [['chiamata', 0]]],
+      ['svela', [['sbagliato', 0]]],
+    ]
+    for (const [azione, attesi] of passi) {
+      daCapo()
+      await pagina.passo(azione)
+      await act(async () => pagina.api.avvisa())
+      await passano(10)
+      expect(suonati).toEqual(attesi)
+      expect(laFesta(tv)).toEqual([false])
+    }
+  })
+
+  it('dal podio Eurovision, avviando i piatti o l’unione torna la musica dello show', async () => {
+    const pagina = await conPiatti()
+    const tv = await accendi()
+    await eurovision(pagina)
+    await passano(32)
+    expect(laFesta(tv)).toEqual([true])
+    await pagina.passo('avvia_piatti')
+    // Il tempo di sfumare.
+    await passano(8)
+    expect(laFesta(tv)).toEqual([false])
+    cleanup()
+
+    const altra = await conPiatti()
+    await fai(altra, ...TUTTI_I_PIATTI)
+    const nuova = await accendi()
+    await eurovision(altra)
+    await passano(32)
+    expect(nomi().filter((n) => n === 'vincitore')).toHaveLength(2)
+    expect(laFesta(nuova)).toEqual([true])
+    daCapo()
+    await altra.passo('avvia_finale')
+    await passano(8)
+    expect(nomi()).toEqual(['apertura'])
+    expect(laFesta(nuova)).toEqual([false])
+  })
+
+  it.each<[string, (pagina: Tv) => Promise<void>]>([
+    ['spegnendo il gioco a metà', async (p) => {
+      await fai(p, 'avvia_piatti', 'piatto', 'svela')
+      await passano(5)
+      daCapo()
+      await act(() => p.api.escludiGioco(ED, 'piatti', true))
+    }],
+    ['spegnendo il gioco finito', async (p) => {
+      await fai(p, ...TUTTI_I_PIATTI)
+      await passano(10)
+      daCapo()
+      await act(() => p.api.escludiGioco(ED, 'piatti', true))
+    }],
+    ['con «Indietro» dall’avvio dei piatti', async (p) => {
+      await p.passo('avvia_piatti')
+      await passano(5)
+      daCapo()
+      await p.passo('indietro')
+    }],
+  ])('%s torna il podio Eurovision con la musica della festa, senza rifare vincitore, rullo e applausi', async (_caso, torna) => {
+    const pagina = await conPiatti()
+    const tv = await accendi()
+    await eurovision(pagina)
+    await passano(32)
+    expect(nomi()).toContain('vincitore')
+    await torna(pagina)
+    await passano(8)
+    expect(document.querySelector('.podio')).not.toBeNull()
+    expect(laFesta(tv)).toEqual([true])
+    await passano(40)
+    expect(nomi()).toEqual([])
+  })
+
+  it('l’unione: chi si sposta, poi il rullo e il podio della serata, senza il vincitore dell’Eurovision', async () => {
+    const pagina = await conPiatti()
+    const tv = await accendi()
+    await eurovision(pagina)
+    await fai(pagina, ...TUTTI_I_PIATTI, 'avvia_finale')
+    await passano(8)
+    daCapo()
+    await pagina.passo('prossimo')
+    expect(suonati).toEqual([['sale', 0], ['arrivo', 2]])
+    await act(async () => pagina.api.avvisa())
+    await passano(5)
+    await pagina.passo('prossimo')
+    await passano(5)
+    daCapo()
+    await pagina.passo('prossimo')
+    expect(suonati).toEqual([['scende', 0], ['arrivo', 2]])
+    expect(laFesta(tv)).toEqual([false])
+    daCapo()
+    await passano(4.7)
+    expect(nomi()).toEqual([])
+    await passano(0.2)
+    expect(nomi()).toEqual(['rullo'])
+    expect(document.querySelector('.podio')).toBeNull()
+    await passano(3.2)
+    expect(nomi()).toEqual(['rullo', 'podio'])
+    expect(document.querySelector('.podio')).not.toBeNull()
+    await passano(12)
+    expect(laFesta(tv)).toEqual([true])
+    // Salvare la serata non la ferma e non rifà nulla.
+    await act(() => pagina.api.salvaEdizione(ED))
+    await passano(40)
+    expect(laFesta(tv)).toEqual([true])
+    expect(nomi()).toEqual(['rullo', 'podio'])
+  })
+
+  it('«Indietro» prima del podio della serata annulla il rullo; rifatto l’ultimo passo si risente tutto', async () => {
+    const pagina = await conPiatti()
+    const tv = await accendi()
+    await eurovision(pagina)
+    await fai(pagina, ...TUTTI_I_PIATTI, 'avvia_finale', 'prossimo', 'prossimo', 'prossimo')
+    await passano(4)
+    daCapo()
+    await pagina.passo('indietro')
+    await passano(20)
+    expect(nomi()).toEqual([])
+    expect(laFesta(tv)).toEqual([false])
+    await pagina.passo('prossimo')
+    await passano(8.1)
+    expect(nomi()).toEqual(['scende', 'arrivo', 'rullo', 'podio'])
+  })
+
+  it('l’arrivo che deve ancora suonare si ferma con il passo dopo e con «Indietro»', async () => {
+    const pagina = await conPiatti()
+    const tv = await accendi()
+    await eurovision(pagina)
+    await fai(pagina, ...TUTTI_I_PIATTI, 'avvia_finale')
+    await passano(8)
+    expect(tv.effetti()).toEqual([])
+    for (const poi of ['prossimo', 'indietro'] as const) {
+      await pagina.passo('prossimo')
+      await passano(1)
+      const inProgramma = tv.effetti()
+      expect(inProgramma.length).toBeGreaterThan(0)
+      await pagina.passo(poi)
+      await passano(0.5)
+      expect(inProgramma.filter((n) => tv.siSente(n))).toEqual([])
+    }
+  })
+
+  it('aperta a classifiche unite c’è subito la musica della festa, senza applausi', async () => {
+    const pagina = await conPiatti({ top5_esclusa: true })
+    await fai(pagina, ...TUTTI_I_PIATTI, 'avvia_finale', 'prossimo', 'prossimo', 'prossimo')
+    pagina.unmount()
+    pagina.monta()
+    await passano(0)
+    const tv = await accendi()
+    await passano(20)
+    expect(nomi()).toEqual([])
+    expect(laFesta(tv)).toEqual([true])
   })
 })

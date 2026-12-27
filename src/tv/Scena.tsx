@@ -18,6 +18,9 @@ export const ULTIMO_PIATTO = 7_000
 /** Fra l'ultimo unito e il podio della serata: la somma, la riga che si sposta e il tempo di guardarla. */
 export const ULTIMA_UNIONE = 8_000
 
+/** Vero quando si sono uniti tutti: manca solo il podio della serata. */
+export const uniti = ({ finale }: VistaShow): boolean => !!finale?.righe.length && !finale.mancanti
+
 interface Proprieta {
   api: Api
   edizione: Edizione
@@ -36,9 +39,8 @@ export function Scena(proprieta: Proprieta) {
 
 function Gioco({ api, edizione, vista, suona, accanto }: Proprieta) {
   const { top5, piatti, finale } = vista
-  const unite = !!finale?.righe.length && !finale.mancanti
   const [finito, attesa]: [boolean, number] = vista.fase === 'piatti' ? [vista.piattiFinito, ULTIMO_PIATTO]
-    : vista.fase === 'finale' ? [unite, ULTIMA_UNIONE]
+    : vista.fase === 'finale' ? [uniti(vista), ULTIMA_UNIONE]
     : [vista.top5Finito, ULTIMI_PUNTI]
   const fine = useDopo(finito, attesa)
   const podio = { api, edizione, dalVivo: fine === 'dal vivo', suona }

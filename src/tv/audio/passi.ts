@@ -1,6 +1,7 @@
 import type { VistaShow } from '../../api/tipi'
 import { comEra, type Cambio } from '../../lib/punteggio'
 import { POSTI } from '../../lib/punti'
+import { SPOSTA } from '../Unione'
 import { fraseDelPaese } from './paesi'
 import type { Suono } from './suoni'
 
@@ -34,8 +35,9 @@ export const TEMPI = {
   /** La riga entra in classifica. */
   riga: 9.8,
 }
-/** Gli stacchi d'ingresso, `ingresso-1`…: a ogni concorrente tocca il successivo. */
+/** Gli stacchi d'ingresso, `ingresso-1`…: a ogni concorrente, e a ogni piatto, tocca il successivo. */
 const INGRESSI = 4
+const stacco = (gia: number) => `ingresso-${(gia % INGRESSI) + 1}`
 /** Con le animazioni ridotte compare tutto insieme: i sette tocchi si sgranano appena, per distinguerli, e si legge solo il totale. */
 const RIDOTTI: typeof TEMPI = { ...TEMPI, primoPunto: 0, fraIPunti: 0.06, totale: 0.4, riga: 0 }
 
@@ -69,10 +71,16 @@ export function suoniComplessiva(righe: Cambio[], ridotte = false): Evento[] {
 }
 
 /** Se cambia, la scena di prima non c'è più: i suoi effetti si fermano. */
-export function scena({ fase, top5 }: VistaShow): string {
+export function scena({ fase, top5, piatti, finale }: VistaShow): string {
+  if (piatti) return `${fase}|${piatti.numero}|${piatti.misterioso !== null}`
+  if (finale) return `${fase}|${finale.corrente}`
   const chi = top5?.corrente
   return `${fase}|${chi?.id}|${chi ? chi.totale !== null : ''}`
 }
+
+/** Un gioco avviato di cui non si è ancora visto nulla. */
+const appenaAvviato = ({ top5, piatti, finale }: VistaShow): boolean =>
+  piatti ? !piatti.numero : finale ? !finale.corrente : !!top5 && !top5.corrente && !top5.classifica.length
 
 /**
  * Che cosa suona passando da una vista a quella nuova. Guarda ciò che è cambiato, non la versione: rileggere la stessa
@@ -81,14 +89,18 @@ export function scena({ fase, top5 }: VistaShow): string {
  */
 export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte = false): Evento[] {
   if (!prima) return []
+  if (prima.fase !== dopo.fase && appenaAvviato(dopo)) return [{ suono: 'apertura', tra: 0 }]
+  if (dopo.piatti) return prima.piatti ? suoniDelPiatto(prima.piatti, dopo.piatti) : []
+  if (dopo.finale) return prima.finale ? suoniDellUnione(prima.finale, dopo.finale, ridotte) : []
   const corrente = dopo.top5?.corrente
-  if (!corrente) return prima.fase === 'fermo' && dopo.fase === 'top5' && !dopo.top5?.classifica.length ? [{ suono: 'apertura', tra: 0 }] : []
+  // Da un altro gioco si torna solo a ciò che si era già visto.
+  if (!corrente || prima.piatti || prima.finale) return []
   // Chi era già in classifica può tornare in scena solo con «Indietro».
   if (prima.top5?.classifica.some((r) => r.id === corrente.id)) return []
   if (corrente.totale === null) {
     if (prima.top5?.corrente?.id === corrente.id) return []
     return [
-      { suono: 'chiamata', tra: 0, frase: `ingresso-${(dopo.top5!.classifica.length % INGRESSI) + 1}` },
+      { suono: 'chiamata', tra: 0, frase: stacco(dopo.top5!.classifica.length) },
       ...corrente.pronostici.flatMap(({ posto, paese }): Evento[] => {
         const tra = TEMPI.primaNazione + (POSTI - posto) * TEMPI.fraLeNazioni
         const frase = fraseDelPaese(paese)
@@ -117,4 +129,21 @@ export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte 
   // Da solo in testa, con qualcuno dietro: chi apre la classifica non ha superato nessuno.
   if (classifica.length > 1 && primi.length === 1 && primi[0]!.id === corrente.id) suoni.push({ suono: 'primo', tra: riga + 0.6 })
   return suoni
+}
+
+function suoniDelPiatto(prima: NonNullable<VistaShow['piatti']>, dopo: NonNullable<VistaShow['piatti']>): Evento[] {
+  const { numero, misterioso, indovinato } = dopo
+  if (numero < prima.numero || (numero === prima.numero && (misterioso === null || prima.misterioso !== null))) return []
+  if (misterioso === null) return [{ suono: 'chiamata', tra: 0, frase: stacco(numero - 1) }]
+  return indovinato.length ? [{ suono: 'giusto', tra: 0 }, { suono: 'applausi', tra: 0.6 }] : [{ suono: 'sbagliato', tra: 0 }]
+}
+
+function suoniDellUnione(prima: NonNullable<VistaShow['finale']>, dopo: NonNullable<VistaShow['finale']>, ridotte: boolean): Evento[] {
+  const riga = dopo.righe.find((r) => r.id === dopo.corrente)
+  // Chi era già unito può tornare in scena solo con «Indietro».
+  if (!riga || prima.righe.some((r) => r.id === riga.id && r.unito)) return []
+  const { partenza, posto, puntiTop5 } = riga
+  // Senza i punti Eurovision nemmeno lo schermo dice di quanto si è spostato.
+  if (puntiTop5 === null || posto === partenza) return [{ suono: 'resta', tra: 0 }]
+  return [{ suono: posto < partenza ? 'sale' : 'scende', tra: 0 }, { suono: 'arrivo', tra: ridotte ? 0 : SPOSTA / 1000 }]
 }
