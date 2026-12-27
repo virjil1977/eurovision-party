@@ -185,6 +185,58 @@ describe('senza fotocamera', () => {
     expect(accese()).toBe(0)
   })
 
+  it('finché il lettore si scarica non dice di inquadrare, e se ci mette troppo lo spiega', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(caricaLettore).mockReturnValue(new Promise(() => {}))
+    apri()
+    await inquadra()
+    expect(accese()).toBe(1)
+    screen.getByText('Apro la fotocamera…')
+    await passa(20_000)
+    expect(screen.getByRole('alert').textContent).toMatch(/codice a mano/)
+    expect(accese()).toBe(0)
+  })
+
+  it('il permesso si aspetta quanto serve, anche se il lettore è lento', async () => {
+    let arriva = (_: unknown) => {}
+    let pronto = (_: () => string | null) => {}
+    vi.mocked(caricaLettore).mockReturnValue(new Promise((si) => (pronto = si)))
+    chiediFotocamera.mockImplementation(() => new Promise((si) => (arriva = si)))
+    apri()
+    await inquadra()
+    await passa(300_000)
+    expect(screen.queryByRole('alert')).toBeNull()
+    await act(async () => arriva(flusso()))
+    screen.getByText('Apro la fotocamera…')
+    await act(async () => pronto(() => inquadrato))
+    screen.getByText('Inquadra il QR sulla TV o sul foglio.')
+    // Una volta pronto non scade più nulla.
+    await passa(60_000)
+    expect(accese()).toBe(1)
+  })
+
+  it('se il video non parte lo spiega, senza dare la colpa al permesso', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValue(new DOMException('', 'NotAllowedError'))
+    apri()
+    await inquadra()
+    expect(screen.getByRole('alert').textContent).toBe('La fotocamera non si apre. Scrivi il codice a mano.')
+    expect(accese()).toBe(0)
+  })
+
+  it('l’avvio interrotto dal nostro spegnimento non è un guasto', async () => {
+    const interrotti: (() => void)[] = []
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(
+      () => new Promise((_, no) => interrotti.push(() => no(new DOMException('', 'AbortError')))),
+    )
+    apri()
+    await inquadra()
+    premi('Annulla')
+    await act(async () => interrotti.forEach((interrompi) => interrompi()))
+    expect(interrotti.length).toBeGreaterThan(0)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('se si interrompe mentre inquadra lo spiega', async () => {
     apri()
     await inquadra()

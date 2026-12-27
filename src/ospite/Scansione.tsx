@@ -5,6 +5,8 @@ import { caricaLettore, codiceDaQR } from '../lib/leggiQR'
 const PAUSA = 120
 /** Quanto resta l'avviso dopo l'ultima volta che si è visto un QR estraneo. */
 const AVVISO = 3000
+/** Quanto si aspetta il lettore a fotocamera accesa: di solito è già arrivato mentre si dava il permesso. */
+const ATTESA_LETTORE = 15_000
 
 /** Falso anche dove il sito non è aperto in modo sicuro (https). */
 export const haFotocamera = () => !!navigator.mediaDevices?.getUserMedia
@@ -65,9 +67,10 @@ export function Scansione(proprieta: Proprieta) {
       if (finito) return spegni()
       ottenuto.getVideoTracks().forEach((traccia) => (traccia.onended = () => guasto(new Error('fotocamera interrotta'))))
       schermo.srcObject = ottenuto
-      // Se non parte da solo non c'è nulla da leggere, e resta «Annulla».
-      schermo.play().catch(() => {})
-      setStato('inquadra')
+      // Si interrompe anche quando spegniamo noi, ma allora `guasto` non fa nulla. L'errore si avvolge: il suo nome
+      // farebbe pensare che manchi il permesso della fotocamera.
+      schermo.play().catch((cause) => guasto(new Error('il video non parte', { cause })))
+      orologio = setTimeout(guasto, ATTESA_LETTORE, new Error('il lettore di QR non arriva'))
     }
 
     let ultimoEstraneo = -Infinity
@@ -92,7 +95,9 @@ export function Scansione(proprieta: Proprieta) {
 
     setStato('apre')
     Promise.all([caricaLettore(), accendi()]).then(([leggi]) => {
-      if (!finito) prova(leggi)
+      if (finito) return
+      clearTimeout(orologio)
+      prova(leggi)
     }).catch(guasto)
     return spegni
   }, [inVista])

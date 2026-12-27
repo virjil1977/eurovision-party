@@ -1,6 +1,8 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { indirizzoInvito } from './indirizzi'
 import { codiceDaQR } from './leggiQR'
+
+afterEach(() => vi.unstubAllGlobals())
 
 const base = `${location.origin}${import.meta.env.BASE_URL}`
 
@@ -30,4 +32,12 @@ it.each([
   ['un indirizzo che esegue', 'javascript:alert(1)//#/entra/FESTA234'],
 ])('rifiuta %s', (_caso, testo) => {
   expect(codiceDaQR(testo)).toBeNull()
+})
+
+it('funziona anche dove URL.canParse non c’è, come sugli iPhone con iOS 16', () => {
+  class Vecchio extends URL {}
+  Object.defineProperty(Vecchio, 'canParse', { value: undefined })
+  vi.stubGlobal('URL', Vecchio)
+  expect(codiceDaQR(indirizzoInvito('FESTA234'))).toBe('FESTA234')
+  expect(codiceDaQR('Ciao a tutti')).toBeNull()
 })

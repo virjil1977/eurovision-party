@@ -7,9 +7,18 @@ const SOLO_CODICE = /^[A-HJKMNP-Z2-9]{8}$/i
 export function codiceDaQR(testo: string): string | null {
   const scritto = testo.trim()
   if (SOLO_CODICE.test(scritto)) return scritto
-  if (!URL.canParse(scritto)) return null
-  const { origin, pathname, hash } = new URL(scritto)
-  return origin === location.origin && pathname === import.meta.env.BASE_URL ? leggiPercorso(hash).codice : null
+  const indirizzo = leggiIndirizzo(scritto)
+  if (indirizzo?.origin !== location.origin || indirizzo.pathname !== import.meta.env.BASE_URL) return null
+  return leggiPercorso(indirizzo.hash).codice
+}
+
+/** Senza URL.canParse, che gli iPhone con iOS 16 non hanno. */
+function leggiIndirizzo(testo: string): URL | null {
+  try {
+    return new URL(testo)
+  } catch {
+    return null
+  }
 }
 
 /**
