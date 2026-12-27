@@ -68,7 +68,12 @@ const vistaTop5 = (classifica: InClassifica[], altro: Partial<VistaShow> = {}): 
 })
 const conVista = (vista: VistaShow) => apri({ viste: { [ED]: vista } })
 const classifica = () => screen.getByRole('list', { name: 'Classifica' })
-const righe = () => within(classifica()).getAllByRole('listitem').map((r) => r.textContent)
+/** Come si vedono: nella pagina l'ordine può essere un altro. */
+const righe = () => within(classifica()).getAllByRole('listitem')
+  .sort((a, b) => Number(a.style.getPropertyValue('--n')) - Number(b.style.getPropertyValue('--n'))).map((r) => r.textContent)
+const inAttesa = () => [...classifica().querySelectorAll('.aspetta .nome')].map((n) => n.textContent).sort()
+/** I punti si contano, poi la classifica si muove. */
+const siMuove = () => act(() => vi.advanceTimersByTimeAsync(10_000))
 const testo = () => document.body.textContent!
 const finisceIlPodio = () => act(() => vi.advanceTimersByTimeAsync(20_000))
 
@@ -385,7 +390,8 @@ describe('chi è arrivato', () => {
 })
 
 describe('top 7', () => {
-  it('segue lo show passo per passo e non dice mai chi manca', async () => {
+  it('segue lo show passo per passo, e chi manca resta in fondo senza numeri', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api } = apri()
     await screen.findByText('CASA2345')
     await passo(api, 'avvia_top5')
@@ -397,25 +403,48 @@ describe('top 7', () => {
     const pronostici = within(screen.getByRole('list', { name: 'I suoi pronostici' })).getAllByRole('listitem')
     expect(pronostici.map((p) => p.textContent)).toEqual(['1Malta', '2Belgio', '3Islanda', '4Albania', '5Cipro', '6Norvegia', '7Svezia'])
     expect(document.querySelector('.concorrente.scopre')).not.toBeNull()
-    expect(testo()).not.toMatch(/Pina|Lia|punti\b(?! vanno)/)
+    expect(testo()).not.toMatch(/punti\b(?! vanno)/)
+    expect(righe()).toEqual(['Ginoda casa', 'Lia', 'Pina'])
+    expect(classifica().querySelector('.in-scena')!.textContent).toBe('Ginoda casa')
 
     await passo(api, 'mostra')
     await screen.findByText('12 punti')
     screen.getByText('Apre la classifica.')
+    // Finché i punti si contano la classifica non li anticipa.
+    expect(righe()).toEqual(['Ginoda casa', 'Lia', 'Pina'])
+    await siMuove()
+    expect(righe()).toEqual(['1Ginoda casa12 punti', 'Lia', 'Pina'])
+    expect(classifica().querySelector('.evidenza')!.textContent).toContain('Gino')
     expect(pronostici[0]!.textContent).toBe('1Malta+12')
     // Le nazioni si scoprono solo la prima volta: non più tornando indietro dai punti.
     expect(document.querySelector('.scopre')).toBeNull()
     await passo(api, 'indietro')
     await waitFor(() => expect(screen.queryByText('12 punti')).toBeNull())
     expect(document.querySelector('.scopre')).toBeNull()
+    expect(inAttesa()).toEqual(['Gino', 'Lia', 'Pina'])
     await passo(api, 'mostra')
     await screen.findByText('12 punti')
     expect(pronostici[1]!.textContent).toBe('2Belgio0')
 
     await svela(api, 'lia')
     await screen.findByText('A pari merito con Gino, al 1° posto.')
-    expect(righe()).toEqual(['1Ginoda casa12 punti', '1Lia12 punti'])
-    expect(testo()).not.toContain('Pina')
+    await siMuove()
+    expect(righe()).toEqual(['1Ginoda casa12 punti', '1Lia12 punti', 'Pina'])
+  })
+
+  it('chi supera gli altri sale solo quando i punti sono contati, e nella pagina le righe non cambiano ordine', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = apri()
+    await screen.findByText('CASA2345')
+    await passo(api, 'avvia_top5')
+    await svela(api, 'gino')
+    await siMuove()
+    const nodi = [...classifica().children]
+    await svela(api, 'pina')
+    expect(righe()).toEqual(['1Ginoda casa12 punti', 'Lia', 'Pina'])
+    await siMuove()
+    expect(righe()).toEqual(['1Pina52 punti', '2Ginoda casa12 punti', 'Lia'])
+    expect([...classifica().children]).toEqual(nodi)
   })
 
   it('dallo show al podio resta di fianco il QR, senza foto; sul podio no', async () => {
@@ -466,12 +495,14 @@ describe('top 7', () => {
   })
 
   it('rimontata a metà riparte dallo stesso punto', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     const { api, monta, unmount } = apri()
     await screen.findByText('CASA2345')
     await passo(api, 'avvia_top5')
     await svela(api, 'gino')
     await svela(api, 'pina')
     await screen.findByText('52 punti')
+    await siMuove()
     // Con l'ultimo da svelare il podio arriva da solo: qui ne manca ancora uno.
     const prima = document.querySelector('.tv')!.textContent
     unmount()

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Api, Edizione, VistaShow } from '../api/tipi'
-import type { Evento } from './audio/passi'
+import { TEMPI, type Evento } from './audio/passi'
+import { animazioniRidotte } from './audio/useAudio'
 import { Cartello } from './Cartello'
 import { Classifica, IN_COLONNA } from './Classifica'
 import { Concorrente } from './Concorrente'
@@ -32,22 +33,44 @@ export function Scena({ api, edizione, vista, suona, accanto }: Proprieta) {
 }
 
 function Gara({ api, vista: { top5, top5Finito } }: Pick<Proprieta, 'api' | 'vista'>) {
+  const inConto = useInConto(top5?.corrente)
   if (!top5 || (top5Finito && !top5.classifica.length)) {
     return <Cartello titolo="Eurovision Party">Lo show continua fra poco.</Cartello>
   }
-  const { corrente, classifica } = top5
+  const { corrente, classifica, restanti } = top5
   if (!corrente && !classifica.length) {
     return <Cartello titolo="Chi apre la classifica?">Si riempie un concorrente alla volta.</Cartello>
   }
+  // Finché i suoi punti si contano, chi è in scena resta fra chi aspetta e la classifica è quella di prima.
+  const inArrivo = classifica.find((r) => r.id === inConto)
+  const righe = inArrivo
+    ? classifica.filter((r) => r !== inArrivo).map((r) => (r.posto > inArrivo.posto ? { ...r, posto: r.posto - 1 } : r))
+    : classifica
+  // A chi partecipa i nomi di chi manca non arrivano: sul suo telefono aspetta solo chi è in scena.
+  const inScena = corrente && !righe.some((r) => r.id === corrente.id) ? corrente : null
+  const attesa = [...restanti, ...(inScena ? [inScena] : [])].sort((a, b) => a.nome.localeCompare(b.nome, 'it'))
   return (
-    <div className={classifica.length > IN_COLONNA ? 'scena larga' : 'scena'}>
+    <div className={righe.length + attesa.length > IN_COLONNA ? 'scena larga' : 'scena'}>
       <h1>E i punti vanno a…</h1>
       {corrente && <Concorrente key={corrente.id} api={api} corrente={corrente} classifica={classifica} />}
-      {classifica.length > 0
-        ? <Classifica api={api} righe={classifica} evidenza={corrente?.totale == null ? undefined : corrente.id} />
-        : <p className="apre">È il primo: la classifica comincia da qui.</p>}
+      <Classifica api={api} righe={righe} attesa={attesa} evidenza={corrente?.totale == null ? undefined : corrente.id} inScena={inScena?.id} />
     </div>
   )
+}
+
+/**
+ * Chi ha appena avuto i punti, finché sullo schermo si contano: la classifica si muove solo dopo. Se lo schermo si apre a
+ * punti già svelati, o con meno animazioni, è già tutto al suo posto.
+ */
+function useInConto(corrente: NonNullable<VistaShow['top5']>['corrente'] | undefined): string | null {
+  const svelato = corrente && corrente.totale !== null ? corrente.id : null
+  const [arrivato, setArrivato] = useState(svelato)
+  useEffect(() => {
+    if (!svelato) return setArrivato(null)
+    const orologio = setTimeout(() => setArrivato(svelato), animazioniRidotte() ? 0 : TEMPI.riga * 1000)
+    return () => clearTimeout(orologio)
+  }, [svelato])
+  return svelato === arrivato ? null : svelato
 }
 
 /** Quando è ora del podio: subito, se si apre lo schermo a gioco finito; se no, dal vivo, dopo gli ultimi punti. */

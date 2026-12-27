@@ -125,7 +125,7 @@ it('i tempi sono quelli delle animazioni in tv.css', () => {
   expect(css).toContain(`--quando: calc(${TEMPI.primoPunto}s + (7 - var(--n)) * ${TEMPI.fraIPunti}s)`)
   // Una volta con il movimento e una senza.
   expect(css.split(`calc(${TEMPI.primaNazione}s + (7 - var(--n)) * ${TEMPI.fraLeNazioni}s)`)).toHaveLength(3)
-  expect(css).toMatch(new RegExp(`\\.svelato ~ \\.classifica \\.evidenza \\{\\s*animation-delay: ${TEMPI.riga}s`))
+  expect(css).toContain(`.svelato .totale > span {\n  animation: compare 0.5s ${TEMPI.riga}s`)
   expect(css).toContain(`.svelato .totale strong {\n  animation: scatto 0.5s ${TEMPI.totale}s`)
   for (const [posto, quando] of Object.entries(GRADINI)) {
     expect(css).toMatch(new RegExp(`\\.posto-${posto} \\{\\s*animation-delay: ${quando}s`))
