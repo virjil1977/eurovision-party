@@ -85,7 +85,7 @@ describe('bozza e risposte perse', () => {
     scegli(1, 'c8')
     scegli(2, 'c1')
     vai('serata')
-    await titolo('Serata')
+    await titolo('Votazione')
     api.stato.canzoni[ED] = api.stato.canzoni[ED]!.filter((c) => c.id !== 'c8')
     vai('risultato')
     await titolo('Risultato della finale')

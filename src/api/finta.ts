@@ -66,6 +66,8 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
     nome_gioco2: 'Ingrediente misterioso',
     audio_effetti: true,
     audio_musica: true,
+    audio_voce: true,
+    audio_lingua: 'en',
     ...campi,
   }
 }
@@ -305,6 +307,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     showAzione: nonSimulato('showAzione'),
     salvaEdizione: nonSimulato('salvaEdizione'),
     impostaAudio: nonSimulato('impostaAudio'),
+    impostaVoce: nonSimulato('impostaVoce'),
     chiudiFoto: nonSimulato('chiudiFoto'),
     spazioUsato: nonSimulato('spazioUsato'),
     copiaSerata: nonSimulato('copiaSerata'),

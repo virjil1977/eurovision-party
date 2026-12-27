@@ -31,7 +31,7 @@ const tocca = async (nome: string) => {
   premi(nome)
 }
 const comandi = () =>
-  within(screen.getByRole('main')).queryAllByRole('button').map((b) => b.textContent)
+  within(screen.getByRole('main')).queryAllByRole('button').filter((b) => !b.closest('.suoni')).map((b) => b.textContent)
 const inTv = () => screen.getByRole('region', { name: 'In TV adesso' }).textContent
 
 describe('prima di partire', () => {
@@ -450,6 +450,15 @@ describe('i suoni della TV', () => {
     await cambia('Effetti')
     await waitFor(() => expect(nelDatabase(api.stato.edizioni[0]!)).toEqual([false, true]))
     await waitFor(() => expect(accesi()).toEqual([false, true]))
+  })
+
+  it('«Voce» si spegne e si riaccende da sola', async () => {
+    const { api } = await apriShow()
+    await cambia('Voce')
+    await waitFor(() => expect(api.stato.edizioni[0]).toMatchObject({ audio_voce: false, audio_effetti: true, audio_musica: true }))
+    await waitFor(() => expect(interruttore('Voce').getAttribute('aria-checked')).toBe('false'))
+    await cambia('Voce')
+    await waitFor(() => expect(api.stato.edizioni[0]!.audio_voce).toBe(true))
   })
 
   it('risponde subito al tocco e aspetta la risposta prima di prenderne un altro', async () => {

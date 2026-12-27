@@ -21,7 +21,7 @@ const ospiti: Partial<StatoFinto> = {
 }
 const apriSerata = async (edizione: Partial<Edizione> = { top5_aperta: true }, stato = ospiti) => {
   const aperta = apri('serata', structuredClone(stato), edizione)
-  await titolo('Serata')
+  await titolo('Votazione')
   return aperta
 }
 const riga = (nome: string) =>
@@ -50,7 +50,7 @@ describe('ospiti', () => {
     history.replaceState(null, '', '/#/regia/serata')
     const finti = scenario('regia', false)
     render(<Sito api={(ruolo) => finti[ruolo]} />)
-    await titolo('Serata')
+    await titolo('Votazione')
     const ritratti = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.closest('li')!.querySelector('img'))
     await waitFor(() => expect(ritratti().filter(Boolean)).toHaveLength(3))
     expect(ritratti()).toHaveLength(6)

@@ -1,4 +1,6 @@
-// Il presentatore: frasi in inglese già registrate con una voce sintetica (Chatterbox, licenza MIT, sul timbro `bm_george` di Kokoro, Apache 2.0), non di una persona vera.
+import type { Lingua } from '../../api/tipi'
+
+// Il presentatore: frasi in inglese e in italiano già registrate con una voce sintetica (Chatterbox, licenza MIT, sul timbro `bm_george` di Kokoro, Apache 2.0), non di una persona vera.
 
 /**
  * Le frasi per nome: `posto-1`…`posto-7`, `paese-<nome>`, `punti-<n>` per ogni punteggio possibile e `vincitore`.
@@ -7,13 +9,19 @@
  */
 export type Voci = Record<string, AudioBuffer | undefined>
 
-const FILE = import.meta.glob<string>(['./voce/*.mp3', './effetti/*.mp3'], { eager: true, query: '?url', import: 'default' })
-const PER_NOME = Object.fromEntries(Object.entries(FILE).map(([f, url]) => [f.slice(f.lastIndexOf('/') + 1, -4), url]))
-const file = (nome: string) => PER_NOME[nome]
-const UGUALI_OGNI_ANNO = Object.keys(PER_NOME).filter((nome) => !nome.startsWith('vincitore'))
+const FILE = import.meta.glob<string>(['./voce/*/*.mp3', './effetti/*.mp3'], { eager: true, query: '?url', import: 'default' })
+/** I file di una cartella, per nome. */
+const nella = (cartella: string) =>
+  Object.fromEntries(Object.entries(FILE).filter(([f]) => f.startsWith(cartella)).map(([f, url]) => [f.slice(cartella.length, -4), url]))
+const EFFETTI = nella('./effetti/')
+const FRASI: Record<Lingua, Record<string, string>> = { en: nella('./voce/en/'), it: nella('./voce/it/') }
+
+/** Ciò che non cambia con la lingua: gli stacchi e il pubblico già arrivati. */
+export const senzaFrasi = (voci: Voci): Voci => Object.fromEntries(Object.entries(voci).filter(([nome]) => nome in EFFETTI))
 
 /** Scarica le frasi una per una; quelle che non arrivano restano mute e lo show va avanti. */
-export async function caricaVoci(ctx: BaseAudioContext, anno: number, voci: Voci) {
+export async function caricaVoci(ctx: BaseAudioContext, anno: number, lingua: Lingua, voci: Voci) {
+  const frasi = FRASI[lingua]
   const carica = async (quale: string, da: string | undefined) => {
     try {
       const risposta = da ? await fetch(da) : null
@@ -23,8 +31,8 @@ export async function caricaVoci(ctx: BaseAudioContext, anno: number, voci: Voci
     }
   }
   await Promise.all([
-    ...UGUALI_OGNI_ANNO.map((nome) => carica(nome, file(nome))),
+    ...Object.entries({ ...EFFETTI, ...frasi }).filter(([nome]) => !nome.startsWith('vincitore') && !voci[nome]).map(([nome, da]) => carica(nome, da)),
     // Un anno senza la sua frase usa quella che non lo dice.
-    carica('vincitore', file(`vincitore-${anno}`) ?? file('vincitore')),
+    carica('vincitore', frasi[`vincitore-${anno}`] ?? frasi.vincitore),
   ])
 }

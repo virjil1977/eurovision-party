@@ -58,11 +58,11 @@ export const SUONI = {
   annuncio(b: BancoEffetti, quando: number, posto = 1) {
     parla(b, quando, b.voci[`posto-${posto}`], 0.25)
   },
-  /** La nazione appena comparsa, i punti di un pronostico azzeccato o il totale: «Italy!», «Twelve points!». */
+  /** La nazione appena comparsa, i punti di un pronostico azzeccato o il totale: «Italy!», «Twelve points!», «Italia!», «Dodici punti!». */
   legge(b: BancoEffetti, quando: number, _posto?: number, frase = '') {
     parla(b, quando, b.voci[frase], 0.25)
   },
-  /** «And the winner of…»: prima del rullo. */
+  /** «And the winner of…», «E il vincitore…»: prima del rullo. */
   vincitore(b: BancoEffetti, quando: number) {
     parla(b, quando, b.voci.vincitore, 0.4)
   },
@@ -97,11 +97,11 @@ export const SUONI = {
     accordo(b, quando, [n - 24, n - 12, n - 5, n], 4200, { vol: 0.07, attacco: 0.012, tiene: 0.12, cala: 0.12, eco: 0.5 })
     soffio(b, quando, 'highpass', 6000, { vol: 0.08, attacco: 0.002, cala: 0.05, eco: 0.5 })
   },
-  /** Un pronostico sbagliato: lo stesso passo, ma smorzato. Non deve prendere in giro nessuno. */
+  /** Un pronostico sbagliato: un campanellino solo, leggero, «blimp». Non deve prendere in giro nessuno. */
   sbagliato(b: BancoEffetti, quando: number, posto = 1) {
-    const n = SCALA[posto - 1]! - 24
-    campana(b, quando, n, { vol: 0.42, cala: 0.08, eco: 0.25 }, 0.5)
-    soffio(b, quando, 'lowpass', 700, { vol: 0.2, attacco: 0.002, cala: 0.02 })
+    const n = SCALA[posto - 1]! + 7
+    campana(b, quando, n - 5, { vol: 0.12, cala: 0.03, eco: 0.3 }, 0.6)
+    campana(b, quando + 0.055, n, { vol: 0.22, cala: 0.16, eco: 0.5 }, 0.6)
   },
   /** Letto il totale il pubblico applaude chi ha preso almeno un punto, e fischia chi non ne ha presi. */
   applausi(b: BancoEffetti, quando: number) {
@@ -176,7 +176,7 @@ export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, apertura: 4.1, chiamata: 5, nazione: 1, giusto: 0.8, sbagliato: 0.3, applausi: PUBBLICO, buu: PUBBLICO, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
+  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, apertura: 4.1, chiamata: 5, nazione: 1, giusto: 0.8, sbagliato: 0.5, applausi: PUBBLICO, buu: PUBBLICO, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
 /** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */

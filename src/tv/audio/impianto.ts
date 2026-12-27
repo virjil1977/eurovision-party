@@ -1,7 +1,8 @@
+import type { Lingua } from '../../api/tipi'
 import folla from './folla.mp3'
 import { caricaFesta, GIRO_DELLA_FESTA, preparaBase, type Base } from './musica'
 import type { Evento } from './passi'
-import { caricaVoci, type Voci } from './voce'
+import { caricaVoci, senzaFrasi, type Voci } from './voce'
 import { creaRiverbero, creaRumore, creaSala } from './strumenti'
 import { CODA_PUBBLICO, creaApplauso, DURATA, SUONI, type Suono } from './suoni'
 
@@ -10,8 +11,8 @@ const SOTTO = 0.3
 // Costanti di tempo, in secondi: dopo tre volte tanto il cambiamento è quasi finito.
 const SUBITO = 0.05
 const PIANO = 0.7
-/** Questi non coprono la musica: sotto le nazioni che compaiono la tensione deve restare. */
-const SOPRA_LA_MUSICA: Suono[] = ['nazione', 'annuncio', 'legge', 'vincitore']
+/** Questi non coprono la musica: sotto le nazioni che compaiono la tensione deve restare. Nemmeno la voce: vedi SOTTO_LA_VOCE. */
+const SOPRA_LA_MUSICA: Suono[] = ['nazione']
 /** Le frasi del presentatore: la musica fa posto solo mentre parla. */
 const PARLATE: Suono[] = ['annuncio', 'legge', 'vincitore']
 const SOTTO_LA_VOCE = 0.45
@@ -44,17 +45,21 @@ export function creaBancoEffetti(ctx: BaseAudioContext, uscita: AudioNode) {
 export class Impianto {
   private readonly ctx = new AudioContext()
   private readonly effetti = this.ctx.createGain()
+  /** Il presentatore, con la sua sala: parla anche a effetti spenti, e tace anche se sono accesi. */
+  private readonly voce = this.ctx.createGain()
+  private readonly salaDellaVoce: AudioNode
   /** Si abbassa sotto gli effetti. */
   private readonly musica = this.ctx.createGain()
   /** L'interruttore: vale anche per una base che sta ancora sfumando. */
   private readonly conMusica = this.ctx.createGain()
   private readonly banco: ReturnType<typeof creaBancoEffetti>
-  private readonly inCorso = new Set<() => void>()
+  private readonly inCorso = new Map<() => void, 'effetti' | 'voce'>()
   private readonly basi = new Map<Base, Promise<AudioBuffer>>()
   /** Si abbassa un poco mentre il presentatore parla. */
   private readonly sottoVoce = this.ctx.createGain()
-  private anno: number | null = null
+  private presentata = ''
   private conEffetti = false
+  private conVoce = false
   private base: Base | null = null
   private sfuma: ((quanto: number) => void) | null = null
   /** Fino a quando la musica resta bassa. */
@@ -67,6 +72,9 @@ export class Impianto {
       this.effetti.connect(uscita)
       this.musica.connect(this.sottoVoce).connect(this.conMusica).connect(uscita)
       this.banco = creaBancoEffetti(this.ctx, this.effetti)
+      this.voce.connect(uscita)
+      this.salaDellaVoce = creaSala(this.ctx, creaRiverbero(this.ctx))
+      this.salaDellaVoce.connect(this.voce)
     } catch (errore) {
       // Il browser ne concede pochi: uno riuscito a metà non deve restare aperto.
       this.ctx.close().catch(() => {})
@@ -96,17 +104,22 @@ export class Impianto {
   }
 
   /** Il presentatore dice l'anno: le sue frasi si scaricano quando si sa di che edizione si tratta. */
-  presenta(anno: number) {
-    if (anno === this.anno) return
-    this.anno = anno
-    void caricaVoci(this.ctx, anno, this.banco.voci)
+  presenta(anno: number, lingua: Lingua) {
+    if (this.presentata === `${anno} ${lingua}`) return
+    this.presentata = `${anno} ${lingua}`
+    // Un elenco nuovo: le frasi dell'altra lingua che stanno ancora arrivando finiscono in quello vecchio.
+    this.banco.voci = senzaFrasi(this.banco.voci)
+    void caricaVoci(this.ctx, anno, lingua, this.banco.voci)
   }
 
-  regola(effetti: boolean, base: Base | null, musica: boolean) {
+  regola(effetti: boolean, voce: boolean, base: Base | null, musica: boolean) {
     this.conEffetti = effetti
+    this.conVoce = voce
     // Anche il riverbero di ciò che ha appena suonato.
     this.effetti.gain.setTargetAtTime(effetti ? 1 : 0, this.ctx.currentTime, SUBITO)
-    if (!effetti) this.interrompi()
+    this.voce.gain.setTargetAtTime(voce ? 1 : 0, this.ctx.currentTime, SUBITO)
+    if (!effetti) this.interrompi('effetti')
+    if (!voce) this.interrompi('voce')
     this.conMusica.gain.setTargetAtTime(musica ? 1 : 0, this.ctx.currentTime, SUBITO)
     const voluta = musica ? base : null
     if (voluta === this.base) return
@@ -117,19 +130,25 @@ export class Impianto {
   }
 
   suona(eventi: Evento[]) {
-    if (!eventi.length || !this.conEffetti || !this.acceso) return
+    if (!this.acceso) return
+    if (this.conEffetti) this.inProgramma('effetti', eventi.filter((e) => !PARLATE.includes(e.suono)))
+    if (this.conVoce) this.inProgramma('voce', eventi.filter((e) => PARLATE.includes(e.suono)))
+  }
+
+  private inProgramma(di: 'effetti' | 'voce', eventi: Evento[]) {
+    if (!eventi.length) return
     const { ctx } = this
     // Ogni gruppo ha i suoi due ingressi: staccandoli si ferma tutto, anche le note già in programma.
     const uscita = ctx.createGain()
     const eco = ctx.createGain()
-    uscita.connect(this.effetti)
-    eco.connect(this.banco.eco)
+    uscita.connect(this[di])
+    eco.connect(di === 'voce' ? this.salaDellaVoce : this.banco.eco)
     const inizio = ctx.currentTime + PRONTI
     let durata = 0
     let bassa = 0
     for (const { suono, tra, posto, frase } of eventi) {
       SUONI[suono]({ ...this.banco, uscita, eco }, inizio + tra, posto, frase)
-      if (PARLATE.includes(suono)) {
+      if (di === 'voce') {
         const { gain } = this.sottoVoce
         gain.setTargetAtTime(SOTTO_LA_VOCE, inizio + tra, 0.06)
         gain.setTargetAtTime(1, inizio + tra + DURATA[suono], 0.2)
@@ -137,7 +156,7 @@ export class Impianto {
       durata = Math.max(durata, tra + DURATA[suono])
       if (!SOPRA_LA_MUSICA.includes(suono)) bassa = durata - (suono === 'podio' ? CODA_PUBBLICO : 0)
     }
-    this.abbassa(inizio, inizio + bassa)
+    if (di === 'effetti') this.abbassa(inizio, inizio + bassa)
 
     const stacca = () => {
       uscita.disconnect()
@@ -154,18 +173,23 @@ export class Impianto {
       this.inCorso.delete(ferma)
       stacca()
     }, (durata + 3) * 1000)
-    this.inCorso.add(ferma)
+    this.inCorso.set(ferma, di)
   }
 
-  /** Ferma gli effetti a metà e rialza la musica. */
-  interrompi() {
-    if (!this.inCorso.size) return
-    this.inCorso.forEach((ferma) => ferma())
-    const { gain } = this.sottoVoce
-    gain.cancelScheduledValues(this.ctx.currentTime)
-    gain.setTargetAtTime(1, this.ctx.currentTime, SUBITO)
-    this.bassaFino = 0
-    this.abbassa(this.ctx.currentTime, this.ctx.currentTime)
+  /** Ferma a metà gli effetti, la voce o tutti e due, e rialza la musica. */
+  interrompi(quali?: 'effetti' | 'voce') {
+    const fermati = [...this.inCorso].filter(([, di]) => !quali || di === quali)
+    for (const [ferma] of fermati) ferma()
+    const ora = this.ctx.currentTime
+    if (fermati.some(([, di]) => di === 'voce')) {
+      const { gain } = this.sottoVoce
+      gain.cancelScheduledValues(ora)
+      gain.setTargetAtTime(1, ora, SUBITO)
+    }
+    if (fermati.some(([, di]) => di === 'effetti')) {
+      this.bassaFino = 0
+      this.abbassa(ora, ora)
+    }
   }
 
   /** Pochi secondi dopo il clic, molto prima che serva. Se non arriva restano gli applausi di riserva. */

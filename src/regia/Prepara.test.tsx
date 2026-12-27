@@ -403,7 +403,7 @@ describe('bozza e domande delle canzoni', () => {
     premi("Modifica l'elenco")
     incolla('Italia; A; B')
     vai('serata')
-    await titolo('Serata')
+    await titolo('Votazione')
     vai('prepara')
     await pronta()
     expect(testo().value).toBe('Italia; A; B')

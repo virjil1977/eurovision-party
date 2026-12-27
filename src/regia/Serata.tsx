@@ -26,7 +26,7 @@ export function Serata(schermata: Schermata) {
   const { ospiti, canzoni, showIniziato } = dati
   return (
     <main className="colonna">
-      <h1>Serata</h1>
+      <h1>Votazione</h1>
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <div className="schede">
         {/* Aperta e chiusa hanno domande opposte: se cambia, si riparte da capo. */}

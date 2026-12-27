@@ -19,7 +19,7 @@ type DaCancellare = Record<Spazio, string[]>
 
 const EDIZIONE =
   'id, anno, prova, stato, top5_aperta, piatti_aperta, top5_esclusa, piatti_esclusa, foto_aperte, ' +
-  'punti_piatto, in_rivelazione, piatti_svelati, nome_gioco2, audio_effetti, audio_musica'
+  'punti_piatto, in_rivelazione, piatti_svelati, nome_gioco2, audio_effetti, audio_musica, audio_voce, audio_lingua'
 
 // Un collegamento a un file vale un'ora; si riusa per 50 minuti, così il browser non riscarica la foto.
 const VALE = 60 * 60
@@ -269,6 +269,8 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     salvaEdizione: (edizione) => chiama('salva_edizione', { p_edizione: edizione }),
     impostaAudio: (edizione, { effetti, musica }) =>
       chiama('imposta_audio', { p_edizione: edizione, p_effetti: effetti, p_musica: musica }),
+    impostaVoce: (edizione, { voce, lingua }) =>
+      chiama('imposta_voce', { p_edizione: edizione, p_voce: voce, p_lingua: lingua }),
     chiudiFoto: (edizione, chiuse) => chiama('chiudi_foto', { p_edizione: edizione, p_chiuse: chiuse }),
     spazioUsato: () => chiama('spazio_usato'),
     copiaSerata: (edizione) => chiama('copia_serata', { p_edizione: edizione }),

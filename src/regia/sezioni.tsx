@@ -23,7 +23,7 @@ type Sezione = Voce & { Schermata: ComponentType<Schermata> }
 /** Le sezioni della regia, nell'ordine della testata; l'indirizzo è #/<id>. La prima è quella di partenza. */
 export const SEZIONI: [Sezione, ...Sezione[]] = [
   { id: 'regia/prepara', nome: 'Prepara', Schermata: Prepara },
-  { id: 'regia/serata', nome: 'Serata', Schermata: Serata },
+  { id: 'regia/serata', nome: 'Votazione', Schermata: Serata },
   { id: 'regia/risultato', nome: 'Risultato', Schermata: Risultato },
   { id: 'regia/show', nome: 'Show', Schermata: Show },
   { id: 'regia/dopo', nome: 'Dopo', Schermata: Dopo },

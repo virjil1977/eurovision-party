@@ -38,7 +38,7 @@ describe('accesso', () => {
     await titolo('Prepara')
     const voci = within(screen.getByRole('navigation', { name: 'Sezioni' })).getAllByRole('link')
     expect(voci.map((v) => [v.textContent, v.getAttribute('href')])).toEqual([
-      ['Prepara', '#/regia/prepara'], ['Serata', '#/regia/serata'], ['Risultato', '#/regia/risultato'],
+      ['Prepara', '#/regia/prepara'], ['Votazione', '#/regia/serata'], ['Risultato', '#/regia/risultato'],
       ['Show', '#/regia/show'], ['Dopo', '#/regia/dopo'],
     ])
     expect(document.body.textContent).not.toMatch(/host|piatt|ingrediente|allergen/i)
@@ -85,7 +85,7 @@ describe('accesso', () => {
 
   it("se l'accesso non vale più torna al login", async () => {
     const { api } = apri('serata')
-    await titolo('Serata')
+    await titolo('Votazione')
     api.stato.regiaDentro = false
     act(() => api.avvisa())
     await accesso()
@@ -98,7 +98,7 @@ describe('edizione su cui si lavora', () => {
 
   it('parte da quella in corso e la prova si riconosce', async () => {
     apri('serata', due)
-    await titolo('Serata')
+    await titolo('Votazione')
     expect([...scelta().options].map((o) => o.text)).toEqual(['2027, in preparazione', 'Prova 2027, in corso'])
     expect(scelta().value).toBe(PROVA)
     screen.getByText('Edizione di prova: non entra nello storico.')
@@ -108,7 +108,7 @@ describe('edizione su cui si lavora', () => {
 
   it("resta la stessa cambiando sezione, e anche se un'altra va in corso", async () => {
     const { api } = apri('serata', due)
-    await titolo('Serata')
+    await titolo('Votazione')
     Object.assign(api.stato.edizioni[1]!, { stato: 'preparazione' })
     Object.assign(api.stato.edizioni[0]!, { stato: 'in_corso' })
     act(() => api.avvisa())

@@ -161,21 +161,23 @@ export function Show(schermata: Schermata) {
 /** Il titolo e, accanto, i suoni della TV: sempre a portata di dito, senza togliere posto ai comandi dello show. */
 function SuoniTv({ api, edizione, rileggi }: Pick<Schermata, 'api' | 'edizione'> & { rileggi: () => Promise<unknown> }) {
   const { occupato, errore, fai } = useAzione(rileggi)
-  const vero = { effetti: edizione.audio_effetti, musica: edizione.audio_musica }
+  const vero = { effetti: edizione.audio_effetti, musica: edizione.audio_musica, voce: edizione.audio_voce, lingua: edizione.audio_lingua }
   const [voluto, setVoluto] = useState(vero)
   // Risponde subito al tocco; poi vale ciò che dice il database.
   const mostrato = occupato ? voluto : vero
   // Se si è persa solo la risposta non è un errore.
-  const fallito = errore && (voluto.effetti !== vero.effetti || voluto.musica !== vero.musica)
+  const fallito = errore && JSON.stringify(voluto) !== JSON.stringify(vero)
 
-  const interruttore = (quale: 'effetti' | 'musica', nome: string) => (
+  const imposta = (cambio: Partial<typeof vero>) => {
+    const nuovo = { ...vero, ...cambio }
+    setVoluto(nuovo)
+    void fai(() => ('voce' in cambio || 'lingua' in cambio ? api.impostaVoce : api.impostaAudio)(edizione.id, nuovo))
+  }
+
+  const interruttore = (quale: 'effetti' | 'musica' | 'voce', nome: string) => (
     <button
       type="button" role="switch" className="interruttore" aria-checked={mostrato[quale]} disabled={occupato}
-      onClick={() => {
-        const nuovo = { ...vero, [quale]: !vero[quale] }
-        setVoluto(nuovo)
-        void fai(() => api.impostaAudio(edizione.id, nuovo))
-      }}
+      onClick={() => imposta({ [quale]: !vero[quale] })}
     >
       {nome}
     </button>
@@ -187,6 +189,7 @@ function SuoniTv({ api, edizione, rileggi }: Pick<Schermata, 'api' | 'edizione'>
         <div className="suoni" role="group" aria-label="Suoni della TV">
           {interruttore('effetti', 'Effetti')}
           {interruttore('musica', 'Musica')}
+          {interruttore('voce', 'Voce')}
         </div>
       </div>
       {fallito && <p className="errore" role="alert">{spiega(errore)}.</p>}
@@ -241,7 +244,7 @@ function Avvio({ edizione, ospiti, conRisultato, pronto, avvia }: ProprietaAvvio
   const id = useId()
   const manca = [
     edizione.stato !== 'in_corso' && <>Metti la serata in corso, in <a href="#/regia/prepara">Prepara</a>.</>,
-    !ospiti.some(votoCompleto) && <>Nessuno ha ancora un voto completo: controlla in <a href="#/regia/serata">Serata</a>.</>,
+    !ospiti.some(votoCompleto) && <>Nessuno ha ancora un voto completo: controlla in <a href="#/regia/serata">Votazione</a>.</>,
     !conRisultato && <>Inserisci i primi 7 della finale, in <a href="#/regia/risultato">Risultato</a>.</>,
   ].filter(Boolean)
   return (

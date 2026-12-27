@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 const TITOLI = [
-  ['prepara', 'Prepara'], ['serata', 'Serata'], ['risultato', 'Risultato della finale'], ['show', 'Show'], ['dopo', 'Dopo'],
+  ['prepara', 'Prepara'], ['serata', 'Votazione'], ['risultato', 'Risultato della finale'], ['show', 'Show'], ['dopo', 'Dopo'],
 ] as const
 const manda = () => screen.getByRole('link', { name: 'Manda su WhatsApp' }) as HTMLAnchorElement
 const ospiti = () => screen.getByRole('link', { name: 'Vai alla pagina degli ospiti' }) as HTMLAnchorElement
@@ -44,7 +44,7 @@ describe('regia sul cellulare', () => {
     scrivi('Email', 'regia@esempio.test')
     scrivi('Password', 'parola-finta')
     premi('Entra')
-    await titolo('Serata')
+    await titolo('Votazione')
     expect(decodeURIComponent(manda().href)).not.toMatch(/esempio|@|parola|FESTA234|CASA2345|gettone|token|finta|ed-2027|serata/i)
   })
 

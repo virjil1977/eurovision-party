@@ -60,7 +60,11 @@ async function apri(edizione: Partial<Edizione> = {}, pagina = 'tv') {
       await passo('scegli', chi)
       await passo('mostra')
     },
-    audio: (effetti: boolean, musica: boolean) => act(() => api.impostaAudio(ED, { effetti, musica })),
+    /** Se non si dice altro, la voce segue gli effetti. */
+    audio: async (effetti: boolean, musica: boolean, voce = effetti) => {
+      await act(() => api.impostaAudio(ED, { effetti, musica }))
+      await act(() => api.impostaVoce(ED, { voce, lingua: 'en' }))
+    },
   }
 }
 async function accendi() {
@@ -69,8 +73,9 @@ async function accendi() {
   return altoparlanti.at(-1)!
 }
 const nomi = () => suonati.map(([suono]) => suono)
-/** Un concorrente in scena, poi le sue sette nazioni. */
-const ENTRA = ['chiamata', ...Array(7).fill(['annuncio', 'nazione', 'legge']).flat()]
+/** Un concorrente in scena, poi le sue sette nazioni; dopo gli effetti, la voce. */
+const ENTRA = ['chiamata', ...Array(7).fill('nazione'), ...Array(7).fill(['annuncio', 'legge']).flat()]
+const perTempo = (chi: [Suono, number][]) => [...chi].sort(([, a], [, b]) => a - b)
 const daCapo = () => void (suonati = [])
 
 it('prima del clic non suona nulla e lo show va avanti; quello che è già passato non suona nemmeno dopo', async () => {
@@ -106,18 +111,18 @@ it('ogni passo suona una volta sola, anche se la vista si rilegge, e segue le an
   await passo('scegli', 'gino')
   await act(async () => api.avvisa())
   await passano(20)
-  expect(suonati).toEqual([
+  expect(perTempo(suonati)).toEqual(perTempo([
     ['chiamata', 0], ['annuncio', 23], ['nazione', 24.6], ['legge', 24.8], ['annuncio', 19.8], ['nazione', 21.4], ['legge', 21.6],
     ['annuncio', 16.6], ['nazione', 18.2], ['legge', 18.4], ['annuncio', 13.4], ['nazione', 15], ['legge', 15.2],
     ['annuncio', 10.2], ['nazione', 11.8], ['legge', 12], ['annuncio', 7], ['nazione', 8.6], ['legge', 8.8], ['annuncio', 3.8], ['nazione', 5.4], ['legge', 5.6],
-  ])
+  ]))
   daCapo()
   await passo('mostra')
   await act(async () => api.avvisa())
   await passano(9)
-  expect(suonati).toEqual([
+  expect(perTempo(suonati)).toEqual(perTempo([
     ['giusto', 7.5], ['legge', 7.8], ['sbagliato', 6.3], ['sbagliato', 5.1], ['sbagliato', 3.9], ['sbagliato', 2.7], ['sbagliato', 1.5], ['sbagliato', 0.3], ['legge', 8.7], ['applausi', 8.8], ['arrivo', 9.8],
-  ])
+  ]))
 })
 
 it('ricaricata a metà show non risuona i passi già fatti', async () => {
@@ -354,6 +359,27 @@ it('«Effetti» spento: tace subito, anche a metà, e la musica resta', async ()
   expect(nomi()).toEqual(ENTRA)
 })
 
+it('«Voce» e «Effetti» sono indipendenti: si sente l’una senza gli altri', async () => {
+  const { passo, svela, audio } = await apri()
+  const tv = await accendi()
+  await audio(true, true, false)
+  await passo('avvia_top5')
+  daCapo()
+  await passo('scegli', 'gino')
+  expect(nomi()).toEqual(ENTRA.filter((n) => n !== 'annuncio' && n !== 'legge'))
+  await audio(false, true, true)
+  expect(tv.effetti()).toEqual([])
+  await passo('mostra')
+  daCapo()
+  await passo('scegli', 'lia')
+  expect(nomi()).toEqual(ENTRA.filter((n) => n === 'annuncio' || n === 'legge'))
+  await passo('mostra')
+  await svela('pina')
+  daCapo()
+  await passano(20)
+  expect(nomi()).toEqual(['vincitore'])
+})
+
 it('«Musica» spenta: tace subito, gli effetti restano, e riaccesa torna', async () => {
   const { passo, audio } = await apri()
   const tv = await accendi()
@@ -555,7 +581,7 @@ describe('il presentatore', () => {
     const tv = await accendi()
     await passo('avvia_top5')
     await passo('scegli', 'gino')
-    const dette = () => tv.nodi.flatMap((n) => (n.buffer as unknown as { nome?: string })?.nome?.match(/voce\/(.+)\.mp3/)?.[1] ?? [])
+    const dette = () => tv.nodi.flatMap((n) => (n.buffer as unknown as { nome?: string })?.nome?.match(/voce\/en\/(.+)\.mp3/)?.[1] ?? [])
     const posti = dette()
     await passo('mostra')
     const punti = dette().slice(posti.length)

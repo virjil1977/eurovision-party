@@ -18,7 +18,7 @@ type Finale = 'lontano' | 'rullo' | 'podio' | 'festa'
 const SOTTO_GLI_APPLAUSI = (DURATA.podio - 4) * 1000
 
 /**
- * I suoni della TV: seguono la vista, mai il disegno della pagina, e obbediscono ai due interruttori dell'edizione.
+ * I suoni della TV: seguono la vista, mai il disegno della pagina, e obbediscono agli interruttori dell'edizione.
  * Tutto comincia da `attiva`, da chiamare in un clic. Dove il browser non sa suonare la TV resta muta e basta.
  */
 export function useAudio(inScena: InScena | null) {
@@ -31,16 +31,18 @@ export function useAudio(inScena: InScena | null) {
   const id = edizione?.id ?? null
   const effetti = edizione?.audio_effetti ?? false
   const musica = edizione?.audio_musica ?? false
+  const voce = edizione?.audio_voce ?? false
   const base = edizione && vista ? baseDi(edizione, vista, finale, effetti) : null
   // Prima degli effetti: se arrivano insieme, un interruttore spento vale già per questo passo.
   useEffect(() => {
     altoparlanti.current = impianto
-    impianto?.regola(effetti, base, musica)
-  }, [impianto, effetti, base, musica])
+    impianto?.regola(effetti, voce, base, musica)
+  }, [impianto, effetti, voce, base, musica])
   const anno = edizione?.anno
+  const lingua = edizione?.audio_lingua
   useEffect(() => {
-    if (anno) impianto?.presenta(anno)
-  }, [impianto, anno])
+    if (anno && lingua) impianto?.presenta(anno, lingua)
+  }, [impianto, anno, lingua])
   useEffect(() => () => impianto?.chiudi(), [impianto])
 
   const prima = useRef<InScena | null>(null)
@@ -91,7 +93,7 @@ export function useAudio(inScena: InScena | null) {
   /** Per i suoni che seguono la scena e non un passo dello show. */
   const suona = useCallback((eventi: Evento[]) => altoparlanti.current?.suona(eventi), [])
 
-  const serve = !edizione || (edizione.stato !== 'conclusa' && (effetti || musica))
+  const serve = !edizione || (edizione.stato !== 'conclusa' && (effetti || musica || voce))
   return { daAttivare: 'AudioContext' in window && !acceso && serve, attiva, suona, festa: acceso && musica && base === 'festa' }
 }
 
