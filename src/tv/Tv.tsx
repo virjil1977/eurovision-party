@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Api } from '../api/tipi'
 import { prossimaFinale } from '../lib/finali'
 import { SoloRegia } from '../regia/SoloRegia'
+import { Accanto } from './Accanto'
 import { AttivaAudio } from './AttivaAudio'
 import { AUTORE_DELLA_FESTA } from './audio/musica'
 import { useAudio } from './audio/useAudio'
@@ -38,7 +39,12 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
     const { edizione, vista, altro } = spettacolo
     scena = vista.fase === 'fermo'
       ? <Vigilia key={edizione.id} api={api} edizione={edizione} dati={altro} conto={conto} />
-      : <Scena key={edizione.id} api={api} edizione={edizione} vista={vista} suona={audio.suona} />
+      : (
+        <Scena
+          key={edizione.id} api={api} edizione={edizione} vista={vista} suona={audio.suona}
+          accanto={edizione.stato === 'in_corso' && <Accanto api={api} edizione={edizione.id} />}
+        />
+      )
   }
   return (
     <div className={useMouseFermo() ? 'tv ferma' : 'tv'}>

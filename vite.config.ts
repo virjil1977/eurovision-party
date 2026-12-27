@@ -14,7 +14,8 @@ export default defineConfig(({ command, mode }) => {
     test: {
       projects: [
         { extends: true, test: { name: 'ui', environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] } },
-        { extends: true, test: { name: 'sql', environment: 'node', include: ['tests/sql/**/*.test.ts'] } },
+        // Ogni prova può accendere un database suo, che a computer carico ci mette parecchio.
+        { extends: true, test: { name: 'sql', environment: 'node', include: ['tests/sql/**/*.test.ts'], testTimeout: 20_000 } },
       ],
     },
   }

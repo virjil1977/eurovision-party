@@ -12,8 +12,8 @@ it('i numeri di «Come si calcola» sono quelli del database', async () => {
   await db.prova(async () => {
     // Tre persone, due anni: vince sempre Prima; Seconda vince e poi arriva ultima; Terza sempre dietro.
     const persone = await db.admin<{ id: string; nome: string }>(
-      `insert into persone (nome, cognome, chiave)
-       select n, 'Prova', n from unnest(array['Prima', 'Seconda', 'Terza']) n returning id, nome`,
+      `insert into persone (nome, chiave)
+       select n, n from unnest(array['Prima', 'Seconda', 'Terza']) n returning id, nome`,
     )
     const id = (nome: string) => persone.find((p) => p.nome === nome)!.id
     const anno = async (quale: number, posti: Record<string, number>) => {
@@ -57,9 +57,9 @@ it('i numeri di «Come si calcola» sono quelli del database', async () => {
 
 it('la classifica mostrata sul podio è quella che il database darà dopo il salvataggio', async () => {
   await db.prova(async () => {
-    const persone = await db.admin<{ id: string; nome: string; cognome: string }>(
-      `insert into persone (nome, cognome, chiave)
-       select 'P' || lpad(n::text, 2, '0'), 'Prova', 'q' || n from generate_series(1, 9) n returning id, nome, cognome`,
+    const persone = await db.admin<{ id: string; nome: string }>(
+      `insert into persone (nome, chiave)
+       select 'P' || lpad(n::text, 2, '0'), 'q' || n from generate_series(1, 9) n returning id, nome`,
     )
     let caso = 11
     const tira = (quanti: number) => (caso = (caso * 16807) % 2147483647) % quanti
@@ -68,7 +68,7 @@ it('la classifica mostrata sul podio è quella che il database darà dopo il sal
       // Ogni anno manca qualcuno, e i pari merito sono frequenti.
       const inGara = persone.filter(() => tira(4) > 0).map((p) => ({ ...p, punti: tira(6) }))
       const serata = inGara.map((p): InClassifica => ({
-        ...p, nickname: null, foto: null, presente: true, posto: 1 + inGara.filter((x) => x.punti > p.punti).length,
+        ...p, foto: null, presente: true, posto: 1 + inGara.filter((x) => x.punti > p.punti).length,
       }))
       const prima = await chiama<RigaGenerale[]>(REGIA, 'classifica_generale')
       const prevista = conLaSerata(prima, serata, anno)

@@ -61,7 +61,7 @@ const svela = async (api: Finta, chi: string) => {
   await passo(api, 'mostra')
 }
 const riga = (id: string, posto: number, punti: number, altro: Partial<InClassifica> = {}): InClassifica =>
-  ({ id, nome: id, cognome: 'Finta', nickname: null, foto: null, presente: true, posto, punti, ...altro })
+  ({ id, nome: id, foto: null, presente: true, posto, punti, ...altro })
 const vistaTop5 = (classifica: InClassifica[], altro: Partial<VistaShow> = {}): VistaShow => ({
   versione: 9, fase: 'top5', azioni: [], top5Finito: false, piattiFinito: false,
   top5: { corrente: null, classifica, restanti: [] }, ...altro,
@@ -288,11 +288,11 @@ describe('chi è arrivato', () => {
   it('aprendo la TV ci sono già tutti, senza saluti; chi entra compare da solo ed è salutato', async () => {
     const { api, monta, unmount } = apri()
     await screen.findByText('CASA2345')
-    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta'])
+    expect(arrivati()).toEqual(['Ginoda casa', 'Lia', 'Pina'])
     entra(api, 'ada', 'Ada')
     entra(api, 'ugo', 'Ugo', false)
     await act(async () => api.avvisa())
-    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta', 'Ciao, Ada!', 'Ciao, Ugo!da casa'])
+    expect(arrivati()).toEqual(['Ginoda casa', 'Lia', 'Pina', 'Ciao, Ada!', 'Ciao, Ugo!da casa'])
     unmount()
     monta()
     await screen.findByText('CASA2345')
@@ -330,14 +330,6 @@ describe('chi è arrivato', () => {
     },
   )
 
-  it('il nickname arriva dal database accanto al nome', async () => {
-    const { api } = apri()
-    await screen.findByText('CASA2345')
-    api.stato.persone.find((p) => p.id === 'lia')!.nickname = 'Lilli'
-    await act(async () => api.avvisa())
-    expect(arrivati()).toEqual(['GinoFintada casa', 'Lia (Lilli)Finta', 'PinaFinta'])
-  })
-
   it('un’altra edizione riparte da capo: nessuno è salutato', async () => {
     const { api } = apri()
     await screen.findByText('CASA2345')
@@ -348,7 +340,7 @@ describe('chi è arrivato', () => {
     api.stato.codici.push({ edizione: 'altra', codice: 'ALTRA234', codice_casa: 'ALTRA567' })
     await act(async () => api.avvisa())
     await screen.findByText('ALTRA567')
-    expect(arrivati()).toEqual(['AdaFinta'])
+    expect(arrivati()).toEqual(['Ada'])
   })
 
   it('foto profilo e nickname cambiati, che la diretta non segnala, arrivano entro 5 secondi', async () => {
@@ -361,19 +353,19 @@ describe('chi è arrivato', () => {
       await ospite.impostaNickname('Lilli')
     })
     expect(foto()).toBeUndefined()
-    expect(arrivati()).toContain('LiaFinta')
+    expect(arrivati()).toContain('Lia')
     await act(() => vi.advanceTimersByTimeAsync(5000))
     expect(foto()).toBe('https://foto/lia')
-    expect(arrivati()).toContain('Lia (Lilli)Finta')
+    expect(arrivati()).toContain('Lilli')
   })
 
   it('del voto non mostra e non riceve nulla', async () => {
     const { api } = apri({ partecipazioni: [parte('pina', { top5_chiuso: true })] }, { top5_aperta: true })
     await screen.findByText('CASA2345')
-    expect(arrivati()).toEqual(['PinaFinta'])
+    expect(arrivati()).toEqual(['Pina'])
     const edizione = (await api.mieEdizioni())[0]!
     const dati = await leggiVigilia(api, edizione, await api.showVista(ED))
-    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null, presente: true }])
+    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', foto: null, presente: true }])
   })
 
   it('se la lettura non riesce resta l’ultima schermata buona, poi si aggiorna', async () => {
@@ -385,10 +377,10 @@ describe('chi è arrivato', () => {
     await act(async () => api.avvisa())
     expect(spia).toHaveBeenCalled()
     screen.getByText('CASA2345')
-    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta'])
+    expect(arrivati()).toEqual(['Ginoda casa', 'Lia', 'Pina'])
     spia.mockRestore()
     await act(() => vi.advanceTimersByTimeAsync(3000))
-    expect(arrivati()).toEqual(['GinoFintada casa', 'LiaFinta', 'PinaFinta', 'Ciao, Ada!'])
+    expect(arrivati()).toEqual(['Ginoda casa', 'Lia', 'Pina', 'Ciao, Ada!'])
   })
 })
 
@@ -401,7 +393,7 @@ describe('top 5', () => {
     expect(testo()).not.toMatch(/Pina|Gino|Lia/)
 
     await passo(api, 'scegli', 'gino')
-    await screen.findByRole('heading', { name: /Gino Finta/ })
+    await screen.findByRole('heading', { name: /Gino/ })
     const pronostici = within(screen.getByRole('list', { name: 'I suoi pronostici' })).getAllByRole('listitem')
     expect(pronostici.map((p) => p.textContent)).toEqual(['1Malta', '2Belgio', '3Islanda', '4Albania', '5Cipro'])
     expect(document.querySelector('.concorrente.scopre')).not.toBeNull()
@@ -422,8 +414,28 @@ describe('top 5', () => {
 
     await svela(api, 'lia')
     await screen.findByText('A pari merito con Gino, al 1° posto.')
-    expect(righe()).toEqual(['1Gino Fintada casa12 punti', '1Lia Finta12 punti'])
+    expect(righe()).toEqual(['1Ginoda casa12 punti', '1Lia12 punti'])
     expect(testo()).not.toContain('Pina')
+  })
+
+  it('dallo show al podio restano di fianco le foto e il QR; sul podio no', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const foto = (id: string): Foto => ({ id, autore: 'pina', percorso: `${id}.jpg`, miniatura: `${id}_m.jpg`, creata: '' })
+    const { api } = apri({ file: { 'a.jpg': 'https://foto/a', 'b.jpg': 'https://foto/b' } })
+    await screen.findByText('CASA2345')
+    await passo(api, 'avvia_top5')
+    const accanto = await screen.findByRole('complementary', { name: 'Foto della festa' })
+    await within(accanto).findByRole('img', { name: /Codice QR/ })
+    expect(accanto.querySelector('.foto-in-scena')).toBeNull()
+
+    api.stato.foto = { [ED]: [foto('a')] }
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    await waitFor(() => expect(accanto.querySelector('.foto-in-scena')?.getAttribute('src')).toBe('https://foto/a'))
+    for (const chi of ['gino', 'lia', 'pina']) await svela(api, chi)
+    // Fra un concorrente e l'altro il carosello non riparte da capo.
+    expect(accanto.isConnected).toBe(true)
+    await finisceIlPodio()
+    expect(screen.queryByRole('complementary', { name: 'Foto della festa' })).toBeNull()
   })
 
   it('chi è da casa ha un altro anello ovunque, l’etichetta quando è in scena e la casetta in classifica', async () => {
@@ -434,76 +446,25 @@ describe('top 5', () => {
     await screen.findByRole('list', { name: 'Classifica' })
     const anelli = (dove: Element) => [...dove.querySelectorAll('.anello')].map((a) => a.className)
     expect(anelli(classifica())).toEqual(['anello casa', 'anello'])
-    expect(righe()).toEqual(['1Gino Fintada casa12 punti', '2Lia Finta0 punti'])
+    expect(righe()).toEqual(['1Ginoda casa12 punti', '2Lia0 punti'])
     expect(classifica().querySelector('.da-casa .solo-voce')).not.toBeNull()
 
     const inGara = screen.getByRole('region', { name: 'Concorrente in gara' })
-    screen.getByRole('heading', { name: 'Gino Finta' })
+    screen.getByRole('heading', { name: 'Gino' })
     expect(anelli(inGara)).toEqual(['anello casa'])
     expect(inGara.querySelector('.anello .da-casa.scritta')!.textContent).toBe('da casa')
     expect(within(inGara).getAllByText('da casa')).toHaveLength(1)
   })
 
-  it('il nickname è accanto al nome in classifica, di chi è in scena e sul podio', async () => {
+  it('sul podio chi è da casa ha il suo anello e la scritta', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    const { api } = apri({
-      persone: [
-        { ...persona('pina', 'Pina'), nickname: 'Pinuccia' }, { ...persona('gino', 'Gino'), nickname: 'Gigi' }, persona('lia', 'Lia'),
-      ],
-    })
+    const { api } = apri()
     await screen.findByText('CASA2345')
     await passo(api, 'avvia_top5')
-    await svela(api, 'gino')
-    screen.getByRole('heading', { name: /^Gino Finta \(Gigi\)/ })
-    expect(righe()).toEqual(['1Gino Finta (Gigi)da casa12 punti'])
-    await svela(api, 'lia')
-    screen.getByText('A pari merito con Gino (Gigi), al 1° posto.')
-    await svela(api, 'pina')
+    for (const chi of ['gino', 'lia', 'pina']) await svela(api, chi)
     await finisceIlPodio()
-    screen.getByRole('heading', { name: 'Vince Pina Finta (Pinuccia)!' })
-    const sulPodio = [...document.querySelectorAll('.gradino li')].map((p) => p.textContent)
-    expect(sulPodio).toEqual(['Gino (Gigi) Fintada casa', 'Lia Finta', 'Pina (Pinuccia) Finta'])
+    expect([...document.querySelectorAll('.gradino li')].map((p) => p.textContent)).toEqual(['Ginoda casa', 'Lia', 'Pina'])
     expect([...document.querySelectorAll('.gradino .anello')].map((a) => a.className)).toEqual(['anello casa', 'anello', 'anello'])
-  })
-
-  it('se nome, cognome e nickname non ci stanno si accorcia il cognome, e chi ascolta sente tutto', async () => {
-    const lunga = { nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!' }
-    const altri = (n: number) => Array.from({ length: n }, (_, i) => riga(`p${i}`, i + 3, 20 - i))
-    const vista = (n: number) => vistaTop5([riga('a', 1, 43, lunga), riga('b', 2, 30, { ...lunga, nickname: null }), ...altri(n)])
-    const nomi = () => [...classifica().querySelectorAll('.nome')].slice(0, 2)
-    conVista(vista(2))
-    await screen.findByRole('list', { name: 'Classifica' })
-    expect(nomi()[0]!.textContent).toBe('Massimiliana Inventatissimi della Prova (Regina dei Lustrini!)')
-    cleanup()
-    conVista(vista(18))
-    await screen.findByRole('list', { name: 'Classifica' })
-    const [conNickname, senza] = nomi()
-    expect(conNickname!.querySelector('[aria-hidden]')!.textContent).toBe('Massimiliana I. (Regina dei Lustrini!)')
-    expect(conNickname!.querySelector('.solo-voce')!.textContent).toBe('Massimiliana Inventatissimi della Prova (Regina dei Lustrini!)')
-    expect(senza!.textContent).toBe('Massimiliana Inventatissimi della Prova')
-  })
-
-  it('sul telefono di chi è da casa il cognome si accorcia prima, e ancora prima accanto alla casetta', async () => {
-    vi.stubGlobal('matchMedia', (domanda: string) => ({ matches: domanda.includes('max-width') }))
-    const media = { nome: 'Mariangela', cognome: 'Finta della Prova', nickname: 'Lustrini belli' }
-    conVista(vistaTop5([
-      riga('a', 1, 43, { nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!' }),
-      riga('b', 2, 30, media), riga('c', 3, 20, { ...media, presente: false }),
-    ]))
-    await screen.findByRole('list', { name: 'Classifica' })
-    expect([...classifica().querySelectorAll('.nome')].map((n) => (n.querySelector('[aria-hidden]') ?? n).textContent)).toEqual([
-      'Massimiliana I. (Regina dei Lustrini!)', 'Mariangela Finta della Prova (Lustrini belli)', 'Mariangela F. (Lustrini belli)',
-    ])
-  })
-
-  it('anche nella frase sotto i punti', async () => {
-    const omonima = { nome: 'Massimiliana', cognome: 'Inventatissimi della Prova', nickname: 'Regina dei Lustrini!' }
-    const righe = ['a', 'b', 'c', 'd'].map((id) => riga(id, 1, 12, omonima))
-    const corrente = { id: 'a', ...omonima, foto: null, presente: true, totale: 12, pronostici: [] }
-    conVista(vistaTop5(righe, { top5: { corrente, classifica: righe, restanti: [] } }))
-    const corta = 'Massimiliana I. (Regina dei Lustrini!)'
-    await screen.findByText(`A pari merito con ${corta}, ${corta} e ${corta}, al 1° posto.`)
-    expect(document.querySelector('.totale .solo-voce')!.textContent).toContain('Massimiliana Inventatissimi della Prova (Regina')
   })
 
   it('rimontata a metà riparte dallo stesso punto', async () => {
@@ -549,9 +510,9 @@ describe('podio', () => {
     await svela(api, 'lia')
     await svela(api, 'pina')
     await screen.findByText('43 punti')
-    expect(screen.queryByText('Vince Pina Finta!')).toBeNull()
+    expect(screen.queryByText('Vince Pina!')).toBeNull()
     await finisceIlPodio()
-    screen.getByRole('heading', { name: 'Vince Pina Finta!' })
+    screen.getByRole('heading', { name: 'Vince Pina!' })
     expect(gradini()).toEqual([['2', ['Gino', 'Lia']], ['1', ['Pina']]])
     // «Indietro» riporta a prima dei punti.
     await passo(api, 'indietro')
@@ -561,19 +522,19 @@ describe('podio', () => {
 
   it('aperta a gioco finito lo mostra subito, e resta anche a serata salvata', async () => {
     const { api } = conVista(finita(riga('Ada', 1, 43), riga('Gino', 2, 30), riga('Lia', 3, 12), riga('Ugo', 4, 0)))
-    await screen.findByRole('heading', { name: 'Vince Ada Finta!' })
+    await screen.findByRole('heading', { name: 'Vince Ada!' })
     expect(gradini()).toEqual([['2', ['Gino']], ['1', ['Ada']], ['3', ['Lia']]])
-    expect(righe()).toEqual(['4Ugo Finta0 punti'])
+    expect(righe()).toEqual(['4Ugo0 punti'])
     api.stato.edizioni[0]!.stato = 'conclusa'
     await act(async () => api.avvisa())
-    screen.getByRole('heading', { name: 'Vince Ada Finta!' })
+    screen.getByRole('heading', { name: 'Vince Ada!' })
   })
 
   it.each([
-    ['uno solo', [riga('Ada', 1, 0)], 'Vince Ada Finta!', [['1', ['Ada']]]],
+    ['uno solo', [riga('Ada', 1, 0)], 'Vince Ada!', [['1', ['Ada']]]],
     ['due primi', [riga('Ada', 1, 9), riga('Gino', 1, 9), riga('Lia', 3, 0)], 'Vincono a pari merito Ada e Gino!', [['1', ['Ada', 'Gino']], ['3', ['Lia']]]],
     ['tutti pari', [riga('Ada', 1, 0), riga('Gino', 1, 0), riga('Lia', 1, 0), riga('Ugo', 1, 0)], 'Vincono in 4 a pari merito!', [['1', ['Ada', 'Gino', 'Lia', 'Ugo']]]],
-    ['terzi a pari', [riga('Ada', 1, 9), riga('Gino', 2, 8), riga('Lia', 3, 0), riga('Ugo', 3, 0)], 'Vince Ada Finta!', [['2', ['Gino']], ['1', ['Ada']], ['3', ['Lia', 'Ugo']]]],
+    ['terzi a pari', [riga('Ada', 1, 9), riga('Gino', 2, 8), riga('Lia', 3, 0), riga('Ugo', 3, 0)], 'Vince Ada!', [['2', ['Gino']], ['1', ['Ada']], ['3', ['Lia', 'Ugo']]]],
   ])('%s', async (_caso, classifica, titolo, attesi) => {
     conVista(finita(...classifica))
     await screen.findByRole('heading', { name: titolo })
@@ -648,7 +609,7 @@ describe('rete', () => {
     const spia = vi.spyOn(api, 'showVista').mockRejectedValue(new ErroreApi('rete'))
     await act(async () => api.avvisa())
     screen.getByText('Collegamento interrotto: riprovo fra poco.')
-    expect(righe()).toEqual(['1Gino Finta12 punti'])
+    expect(righe()).toEqual(['1Gino12 punti'])
     spia.mockRestore()
     await act(() => vi.advanceTimersByTimeAsync(3000))
     expect(screen.queryByText(/Collegamento interrotto/)).toBeNull()
@@ -667,7 +628,7 @@ describe('rete', () => {
 
 describe('la classifica complessiva accanto al podio', () => {
   const generale = (persona: string, punteggio: number, posto: number): RigaGenerale =>
-    ({ persona, nome: persona, cognome: 'Finta', nickname: null, punteggio, variazione: 0, posto, anni: [] })
+    ({ persona, nome: persona, punteggio, variazione: 0, posto, anni: [] })
   const passati = [generale('gino', 80, 1), generale('zoe', 60, 2), generale('pina', 40, 3)]
   const elenco = () => screen.queryByRole('region', { name: 'Classifica complessiva' })
   /** Le righe come si vedono: il posto è dato dal CSS. */
@@ -690,10 +651,10 @@ describe('la classifica complessiva accanto al podio', () => {
     await allaFine({ generale: passati })
     expect(elenco()).toBeNull()
     await passano(14)
-    expect(inOrdine()).toEqual(['1 gino Finta', '2 zoe Finta', '3 pina Finta', '– Lia Finta'].map((r) => r.replace('gino', 'Gino').replace('pina', 'Pina')))
+    expect(inOrdine()).toEqual(['1 Gino', '2 zoe', '3 Pina', '– Lia'])
     await passano(8)
     // Pina vince: 40 → 64. Gino e Lia ultimi a pari merito, voto 25: 80 → 58, 50 → 40.
-    expect(inOrdine()).toEqual(['1 Pina Finta', '2 zoe Finta', '3 Gino Finta', '4 Lia Finta'])
+    expect(inOrdine()).toEqual(['1 Pina', '2 zoe', '3 Gino', '4 Lia'])
     expect(punti('Pina')).toContain('64, in crescita di 24')
     expect(punti('Pina')).toContain('prima 40')
     expect(punti('Gino')).toContain('58, in calo di 22')
@@ -706,7 +667,7 @@ describe('la classifica complessiva accanto al podio', () => {
     await allaFine({ generale: [] }, { prova: true })
     await passano(14)
     await passano(8)
-    expect(inOrdine()).toEqual(['1 Pina Finta', '2 Gino Finta', '2 Lia Finta'])
+    expect(inOrdine()).toEqual(['1 Pina', '2 Gino', '2 Lia'])
     expect(document.querySelector('.punteggi .prima')).toBeNull()
     expect(punti('Pina')).toBe('7070')
     screen.getByText('È una prova: questi punteggi non si salvano.')
@@ -723,6 +684,6 @@ describe('la classifica complessiva accanto al podio', () => {
     expect(elenco()).toBeNull()
     api.classificaGenerale = vera
     await passano(4)
-    expect(inOrdine()[0]).toBe('1 Pina Finta')
+    expect(inOrdine()[0]).toBe('1 Pina')
   })
 })

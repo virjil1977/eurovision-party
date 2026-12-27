@@ -8,7 +8,7 @@ const ED = 'ed-2027'
 const CANZONI = ['Malta', 'Islanda', 'Albania', 'Cipro', 'Norvegia', 'Belgio'].map((paese, i) => ({
   id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
 }))
-const persona = (id: string, nome: string) => ({ id, nome, cognome: 'Finta', nickname: null, foto: null, pin: '1234' })
+const persona = (id: string, nome: string) => ({ id, nome, foto: null, pin: '1234' })
 const parte = (id: string) => ({ edizione: ED, persona: id, presente: true, top5_chiuso: false, piatti_chiuso: false })
 
 beforeEach(() => {
@@ -331,8 +331,7 @@ describe('telefono condiviso', () => {
     expect(localStorage).toHaveLength(0)
     conRete(api)
     fireEvent.change(screen.getByLabelText('Codice'), { target: { value: 'FESTA234' } })
-    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Gino' } })
-    fireEvent.change(screen.getByLabelText('Cognome'), { target: { value: 'Finta' } })
+    fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: 'Gino' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entra' }))
     fireEvent.change(await screen.findByLabelText('PIN'), { target: { value: '1234' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entra' }))

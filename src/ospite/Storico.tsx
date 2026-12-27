@@ -94,7 +94,7 @@ type Classificato = Risultato & { posto_top5: number }
 
 const inClassifica = (risultati: Risultato[]) =>
   risultati.filter((r): r is Classificato => r.posto_top5 !== null).sort(
-    (a, b) => a.posto_top5 - b.posto_top5 || a.cognome.localeCompare(b.cognome, 'it') || a.nome.localeCompare(b.nome, 'it'),
+    (a, b) => a.posto_top5 - b.posto_top5 || a.nome.localeCompare(b.nome, 'it'),
   )
 
 interface ProprietaUfficiale {

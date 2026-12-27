@@ -5,10 +5,8 @@ export type Spazio = 'foto' | 'profili' | 'piatti'
 
 export interface Persona {
   id: string
+  /** Il nickname, l'unico nome che si vede: non ce ne sono due uguali. Con il PIN serve a rientrare. */
   nome: string
-  cognome: string
-  /** Facoltativo e non unico: come si scrive accanto al nome lo dice lib/nomi.ts. */
-  nickname: string | null
   /** Percorso nello spazio `profili`; si apre con collegamentoFoto(). */
   foto: string | null
 }
@@ -76,8 +74,6 @@ export type Voto = (string | null)[]
 export interface StatoOspite {
   persona: string
   nome: string
-  cognome: string
-  nickname: string | null
   foto: string | null
   presente: boolean
   top5_scelti: number
@@ -99,8 +95,6 @@ export interface Segreti {
 export interface Risultato {
   persona: string
   nome: string
-  cognome: string
-  nickname: string | null
   foto: string | null
   presente: boolean
   punti_top5: number | null
@@ -122,8 +116,6 @@ export interface Foto {
 export interface RigaGenerale {
   persona: string
   nome: string
-  cognome: string
-  nickname: string | null
   punteggio: number
   variazione: number
   posto: number
@@ -191,11 +183,8 @@ export interface CopiaSerata {
 /** Ogni metodo, se non riesce, rifiuta con ErroreApi: il testo per lo schermo è messaggio(codice). */
 export interface Api {
   // Ingresso
-  /**
-   * Crea l'accesso anonimo se manca. Ripeterla con gli stessi dati dopo una risposta persa è sicuro.
-   * Senza nickname resta quello che la persona ha già.
-   */
-  entra(codice: string, nome: string, cognome: string, pin?: string, nickname?: string): Promise<Ingresso>
+  /** Crea l'accesso anonimo se manca. Ripeterla con gli stessi dati dopo una risposta persa è sicuro. */
+  entra(codice: string, nickname: string, pin?: string): Promise<Ingresso>
   /** Riesce sempre su questo telefono, anche senza rete, e non aspetta la revoca sul server. */
   esci(): Promise<void>
 
@@ -238,7 +227,7 @@ export interface Api {
   caricaProfilo(immagine: Blob): Promise<string>
   /** null toglie la foto. */
   impostaFotoProfilo(percorso: string | null): Promise<void>
-  /** Il proprio. Al massimo 20 caratteri, spazi ai bordi esclusi; vuoto lo toglie. */
+  /** Il proprio, con cui poi si rientra. Da 1 a 20 caratteri, spazi ai bordi esclusi. */
   impostaNickname(nickname: string): Promise<void>
   /** Anche la regia, su qualsiasi foto. */
   eliminaFoto(foto: string): Promise<void>
@@ -253,8 +242,7 @@ export interface Api {
   impostaStato(edizione: string, stato: 'preparazione' | 'in_corso'): Promise<void>
   rigeneraCodice(edizione: string): Promise<{ codice: string; codice_casa: string }>
   azzeraPin(persona: string): Promise<void>
-  /** Il nickname vuoto toglie quello che c'è. */
-  rinominaPersona(persona: string, nome: string, cognome: string, nickname: string): Promise<void>
+  rinominaPersona(persona: string, nickname: string): Promise<void>
   rimuoviPartecipante(edizione: string, persona: string): Promise<void>
   eliminaPersona(persona: string): Promise<void>
   eliminaProva(edizione: string): Promise<void>

@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Api, AzioneShow, Mini, StatoOspite, VistaShow } from '../api/tipi'
-import { nomeMostrato } from '../lib/nomi'
 import { commento, vittoria } from '../tv/commento'
 import { larghezza } from '../tv/larghezza'
 import { Attesa } from '../ui/Attesa'
@@ -193,7 +192,7 @@ function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: 
           <div className="chi">
             <Ritratto api={api} persona={corrente} lato={56} />
             <div>
-              <strong>{nomeMostrato(corrente)}{!corrente.presente && <> <DaCasa /></>}</strong>
+              <strong>{corrente.nome}{!corrente.presente && <> <DaCasa /></>}</strong>
               <span>
                 {corrente.totale === null
                   ? 'I suoi 5 pronostici'
@@ -274,7 +273,7 @@ interface ProprietaScelta {
 
 /** Chi manca ancora, in ordine di nome: è così che ci si chiama fra amici. */
 function Scelta({ api, restanti, primo, disabled, scegli }: ProprietaScelta) {
-  const inOrdine = [...restanti].sort((a, b) => a.nome.localeCompare(b.nome, 'it') || a.cognome.localeCompare(b.cognome, 'it'))
+  const inOrdine = [...restanti].sort((a, b) => a.nome.localeCompare(b.nome, 'it'))
   return (
     <section aria-label="Scegli il concorrente">
       <h2>{primo ? 'Chi comincia?' : restanti.length === 1 ? 'Manca solo' : `Chi è il prossimo? Ne mancano ${restanti.length}`}</h2>
@@ -282,7 +281,7 @@ function Scelta({ api, restanti, primo, disabled, scegli }: ProprietaScelta) {
         {inOrdine.map((p) => (
           <button key={p.id} type="button" disabled={disabled} onClick={() => scegli(p.id)}>
             <Ritratto api={api} persona={p} lato={36} />
-            <span><strong style={larghezza(p.nome)}>{p.nome}</strong> {p.cognome}{p.nickname && ` (${p.nickname})`}{!p.presente && <> <DaCasa /></>}</span>
+            <span><strong style={larghezza(p.nome)}>{p.nome}</strong>{!p.presente && <> <DaCasa /></>}</span>
           </button>
         ))}
       </div>
@@ -293,6 +292,6 @@ function Scelta({ api, restanti, primo, disabled, scegli }: ProprietaScelta) {
 function cheCosaAnnulla({ top5 }: VistaShow): string {
   const corrente = top5?.corrente
   if (!corrente) return 'Indietro annulla l’avvio dello show. La votazione resta chiusa.'
-  if (corrente.totale === null) return `Indietro annulla la scelta di ${nomeMostrato(corrente)}.`
-  return `Indietro toglie dalla TV i punti di ${nomeMostrato(corrente)}.`
+  if (corrente.totale === null) return `Indietro annulla la scelta di ${corrente.nome}.`
+  return `Indietro toglie dalla TV i punti di ${corrente.nome}.`
 }

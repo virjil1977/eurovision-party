@@ -1,19 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Api } from '../api/tipi'
-import { nomeCorto, nomeMostrato } from '../lib/nomi'
 import { comEra, type Cambio } from '../lib/punteggio'
 import { Ritratto } from '../ui/Ritratto'
 import { Punteggio } from '../ui/Variazione'
-import { Accorciato } from './Accorciato'
 import { suoniComplessiva, tempiComplessiva, type Evento } from './audio/passi'
 import { animazioniRidotte } from './audio/useAudio'
 import { IN_COLONNA } from './Classifica'
-import { larghezzaACapo, sta } from './larghezza'
+import { larghezzaACapo } from './larghezza'
 
 /** Con meno righe non si allargano oltre questa misura. */
 const RIGHE_MINIME = 7
-/** Quanti caratteri ha una riga di un nome, alla misura minima. */
-const PER_RIGA = { una: 34, due: 14 }
 
 interface Proprieta {
   api: Api
@@ -46,9 +42,6 @@ export function Complessiva({ api, righe, prova, dalVivo, suona }: Proprieta) {
   const doppia = righe.length > IN_COLONNA
   const perColonna = Math.max(RIGHE_MINIME, doppia ? Math.ceil(righe.length / 2) : righe.length)
   const ordine = ordinata ? righe : comEra(righe)
-  const perRiga = PER_RIGA[doppia ? 'due' : 'una']
-  const mostrato = (r: Cambio) =>
-    [nomeMostrato(r), nomeCorto(r)].find((nome) => sta(nome, perRiga, 2)) ?? `${r.nome} ${[...r.cognome][0]}.`
   return (
     <section className="complessiva" aria-label="Classifica complessiva">
       <h2>Classifica complessiva</h2>
@@ -69,7 +62,7 @@ export function Complessiva({ api, righe, prova, dalVivo, suona }: Proprieta) {
             >
               <span className="posizione">{(ordinata ? r.posto : r.postoPrima) ?? '–'}</span>
               <span className="anello"><Ritratto api={api} persona={r} lato={36} /></span>
-              <span className="nome" style={larghezzaACapo(mostrato(r), 2)}><Accorciato intero={nomeMostrato(r)} corto={mostrato(r)} /></span>
+              <span className="nome" style={larghezzaACapo(r.nome, 2)}>{r.nome}</span>
               <span className="punteggi">
                 {r.presente !== null && r.prima !== null && <span className={dalVivo ? 'prima viva' : 'prima'}><span className="solo-voce">prima </span>{r.prima}</span>}
                 <strong className={dalVivo && r.presente !== null ? 'nuovo' : undefined}>

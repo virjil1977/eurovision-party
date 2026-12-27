@@ -12,7 +12,7 @@ const CANZONI = PAESI.map((paese, i) => ({
   id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
 }))
 const PIENO = ['c1', 'c2', 'c3', 'c4', 'c5']
-const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '1234' }
 const mia = { edizione: ED, persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }
 const chiusaDaMe = { partecipazioni: [{ ...mia, top5_chiuso: true }] }
 

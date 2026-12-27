@@ -7,17 +7,17 @@ import { Raggiera } from '../ui/Raggiera'
 import { Logo } from '../ui/Simbolo'
 import { haFotocamera, Scansione } from './Scansione'
 
-type Nome = 'codice' | 'nome' | 'cognome' | 'nickname' | 'pin' | 'ripetuto'
+type Nome = 'codice' | 'nickname' | 'pin' | 'ripetuto'
 type Errori = Partial<Record<Nome | 'generale', string>>
 /** Nell'ordine in cui stanno sulla pagina. */
-const CAMPI = ['codice', 'nome', 'cognome', 'nickname', 'pin', 'ripetuto'] as const satisfies Nome[]
+const CAMPI = ['codice', 'nickname', 'pin', 'ripetuto'] as const satisfies Nome[]
 
 interface Proprieta {
   api: Api
   /** Dal link o dal QR; null se va scritto a mano. */
   codice: string | null
   /** Chi è già collegato a questo telefono, se apre un invito nuovo. */
-  persona: { nome: string; cognome: string } | null
+  persona: { nome: string } | null
   entrato: (codice: string, edizione: string) => void
   /** Solo per chi è già collegato: lascia perdere l'invito. */
   rimanda: () => void
@@ -25,11 +25,10 @@ interface Proprieta {
 
 export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) {
   const [valori, setValori] = useState<Record<Nome, string>>({
-    // Il nickname si lascia vuoto, che non cambia quello che c'è: `persona` può averne uno vecchio.
-    codice: codice ?? '', nome: persona?.nome ?? '', cognome: persona?.cognome ?? '', nickname: '', pin: '', ripetuto: '',
+    codice: codice ?? '', nickname: persona?.nome ?? '', pin: '', ripetuto: '',
   })
   const [chiedeCodice, setChiedeCodice] = useState(!codice)
-  // Il database dice se il nome è nuovo (sceglie un PIN) o esiste già (scrive il suo).
+  // Il database dice se il nickname è nuovo (sceglie un PIN) o esiste già (scrive il suo).
   const [pin, setPin] = useState<'nuovo' | 'esistente' | null>(null)
   const [errori, setErrori] = useState<Errori>({})
   const [attesa, setAttesa] = useState(false)
@@ -51,8 +50,8 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
     cambia: (valore: string) => {
       setValori((v) => ({ ...v, [nome]: valore }))
       setErrori(({ [nome]: _, generale: __, ...altri }) => altri)
-      // Un altro nome è un'altra persona: il PIN si richiede da capo.
-      if (nome === 'nome' || nome === 'cognome') chiediPin(null)
+      // Un altro nickname è un'altra persona: il PIN si richiede da capo.
+      if (nome === 'nickname') chiediPin(null)
     },
   })
 
@@ -82,8 +81,6 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
   function controlla(): Errori {
     const e: Errori = {}
     if (!valori.codice.trim()) e.codice = 'Scrivi il codice o inquadra il QR.'
-    if (!valori.nome.trim()) e.nome = 'Scrivi il tuo nome per entrare.'
-    if (!valori.cognome.trim()) e.cognome = 'Scrivi il tuo cognome per entrare.'
     const nickname = erroreNickname(valori.nickname)
     if (nickname) e.nickname = nickname
     if (pin && valori.pin.length !== 4) e.pin = 'Il PIN è di 4 cifre.'
@@ -104,16 +101,13 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
     setAttesa(true)
     try {
       const scritto = valori.codice.trim()
-      const { esito, edizione } = await api.entra(
-        scritto, valori.nome.trim(), valori.cognome.trim(), pin ? valori.pin : undefined,
-        valori.nickname.trim() || undefined,
-      )
+      const { esito, edizione } = await api.entra(scritto, valori.nickname.trim(), pin ? valori.pin : undefined)
       if (esito === 'ok') entrato(scritto, edizione!)
       else if (esito === 'pin_da_creare' || esito === 'pin_richiesto') {
         chiediPin(esito === 'pin_da_creare' ? 'nuovo' : 'esistente')
         setFuoco({ su: 'pin' })
       } else if (esito === 'pin_errato') {
-        // Anche da «nuovo»: nel frattempo qualcuno ha preso quel nome.
+        // Anche da «nuovo»: nel frattempo qualcuno ha preso quel nickname.
         chiediPin('esistente')
         mostraErrori({ pin: messaggio(esito) })
       } else if (esito === 'codice_errato') {
@@ -134,7 +128,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
       <div className="presentazione">
         <Logo lato={72} />
         <h1 className="titolone festa">Eurovision Party</h1>
-        <p>Scrivi nome e cognome, ascolta le canzoni e indovina i primi 5 della finale.</p>
+        <p>Scegli un nickname, ascolta le canzoni e indovina i primi 5 della finale.</p>
       </div>
       <div className="palco">
         <Raggiera />
@@ -172,11 +166,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
               {guasto && <p className="errore" role="alert">{guasto}</p>}
             </div>
           )}
-          <Campo {...campo('nome')} etichetta="Nome" autoComplete="given-name" autoCapitalize="words" maxLength={40} />
-          <Campo
-            {...campo('cognome')} etichetta="Cognome" autoComplete="family-name" autoCapitalize="words" maxLength={40}
-          />
-          <Campo {...campo('nickname')} etichetta="Nickname (facoltativo)" autoComplete="nickname" />
+          <Campo {...campo('nickname')} etichetta="Nickname" autoComplete="username" autoCorrect="off" spellCheck={false} />
           {pin && (
             <>
               <p className="nota" role="status">
@@ -195,8 +185,8 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
           </button>
           {persona && <button type="button" className="bottone testo" onClick={rimanda}>Non ora</button>}
           <p className="nota">
-            Foto e classifica le vede solo chi partecipa alla serata; nella classifica generale compaiono nome,
-            nickname e punteggio.
+            Il nickname è il nome che vedranno tutti: ricordalo insieme al PIN, serve anche il prossimo anno. Foto e classifica
+            le vede solo chi partecipa alla serata.
           </p>
         </form>
       </div>

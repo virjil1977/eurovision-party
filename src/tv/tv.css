@@ -674,6 +674,32 @@
   }
 }
 
+/* Di fianco allo show, solo in TV */
+
+.accostata {
+  display: grid;
+  gap: 24px;
+}
+
+.accanto {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  font-weight: 700;
+}
+
+.accanto .qr {
+  width: 160px;
+  border-radius: 12px;
+}
+
+.accanto .foto-che-scorrono {
+  position: relative;
+  width: 100%;
+}
+
 /* Chi partecipa */
 
 .partecipano {
@@ -747,7 +773,8 @@
   font-weight: 700;
 }
 
-.arrivati :is(.nome, .cognome) {
+.arrivati .nome {
+  font-weight: 800;
   /* Un margine per le lettere che scendono sotto la riga, che altrimenti sarebbero tagliate. Poco: dopo «…» la riga
      nascosta comincia subito sotto, e ne spunterebbe la cima. */
   padding-bottom: 0.04em;
@@ -758,14 +785,6 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.arrivati .nome {
-  font-weight: 800;
-}
-
-.arrivati .cognome {
-  font-size: 0.7em;
 }
 
 .volto {
@@ -1277,6 +1296,41 @@
     min-height: calc(12 * var(--u));
   }
 
+  /* Di fianco: la colonna delle foto è larga 17 e 1,8 lo stacco, quindi allo show restano gli 8 decimi della larghezza.
+     Con --u ridotta allo stesso modo le sue proporzioni non cambiano; l'altezza resta tutta. */
+  .tv .accostata {
+    height: 100%;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) calc(17 * var(--u));
+    gap: calc(1.8 * var(--u));
+  }
+
+  .tv .accostata > .scena {
+    --intera: min(1vw, 1.7777vh);
+    --u: calc(0.8 * var(--intera));
+    --alta: calc(51.4 * var(--intera));
+  }
+
+  .tv .accanto {
+    grid-template-rows: auto;
+    gap: calc(0.8 * var(--u));
+    font-size: calc(1.6 * var(--u));
+    line-height: 1.2;
+  }
+
+  .tv .accanto:has(.foto-che-scorrono) {
+    align-content: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .tv .accanto .foto-che-scorrono {
+    grid-area: auto;
+  }
+
+  .tv .accanto .qr {
+    width: calc(12 * var(--u));
+    border-radius: calc(1 * var(--u));
+  }
+
   /* Prima dello show */
 
   .tv .cartello {
@@ -1354,7 +1408,7 @@
   }
 
   .tv .entra {
-    grid-template-columns: calc(22 * var(--u)) minmax(0, 1fr);
+    grid-template-columns: calc(16 * var(--u)) minmax(0, 1fr);
     align-items: center;
     gap: calc(2 * var(--u));
   }
@@ -1393,7 +1447,7 @@
     z-index: 1;
     grid-column: 1 / -1;
     padding: 0 calc(5 * var(--u));
-    grid-template-columns: minmax(0, 1fr) calc(32 * var(--u));
+    grid-template-columns: minmax(0, 1fr) calc(24 * var(--u));
     column-gap: calc(5 * var(--u));
   }
 
@@ -1431,7 +1485,7 @@
     z-index: 1;
     grid-column: 1;
     padding: 0;
-    grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / calc(15 * var(--u)) minmax(0, 1fr);
+    grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / calc(12 * var(--u)) minmax(0, 1fr);
     gap: 0 calc(2 * var(--u));
   }
 
@@ -1475,7 +1529,12 @@
   }
 
   .tv .con-ospiti .conto {
-    --cifra: calc(4 * var(--u));
+    --cifra: calc(3.6 * var(--u));
+    height: calc(12 * var(--u));
+  }
+
+  .tv .con-ospiti.con-conto .foto-che-scorrono {
+    margin-top: calc(13.8 * var(--u));
   }
 
   .tv .con-ospiti .voci {
@@ -1496,7 +1555,6 @@
   }
 
   /* --testo: quanto è largo lo spazio del nome, così quelli lunghi si rimpiccioliscono.
-     --massimo: quanto può essere grande un nome su due righe perché ci stia anche il cognome.
      Se cambiano queste misure va rivisto PER_RIGA in Arrivati.tsx. */
   .tv .partecipano {
     grid-column: 1;
@@ -1525,7 +1583,6 @@
   }
 
   .tv .arrivati.grandi {
-    --massimo: calc(2.4 * var(--u));
     --colonne: 2;
     --riga: calc(10.4 * var(--u));
     --lato: calc(8.4 * var(--u));
@@ -1534,7 +1591,6 @@
   }
 
   .tv .arrivati.medie {
-    --massimo: calc(1.8 * var(--u));
     --colonne: 3;
     --riga: calc(7.7 * var(--u));
     --lato: calc(6 * var(--u));
@@ -1543,17 +1599,12 @@
   }
 
   .tv .arrivati.piccole {
-    --massimo: calc(1.2 * var(--u));
     --colonne: 4;
     --riga: calc(5.1 * var(--u));
     row-gap: calc(0.45 * var(--u));
     --lato: calc(3.9 * var(--u));
     --corpo: calc(1.8 * var(--u));
     --testo: calc(9 * var(--u));
-  }
-
-  .tv .senza-foto .arrivati {
-    --massimo: 1em;
   }
 
   .tv .senza-foto .arrivati.enormi {
@@ -1581,7 +1632,7 @@
     margin-bottom: calc(2 * var(--u));
   }
 
-  .tv .senza-foto .arrivati.piccole li:has(.casa):not(:has(.cognome)) .nome {
+  .tv .senza-foto .arrivati.piccole li:has(.casa) .nome {
     -webkit-line-clamp: 4;
   }
 
@@ -1605,26 +1656,9 @@
   .tv .arrivati .nome {
     font-size: clamp(
       1.15 * var(--u),
-      max(var(--testo) / (0.6 * var(--lettere)), min(var(--testo) / (0.6 * var(--a-capo)), var(--massimo, 1em))),
+      max(var(--testo) / (0.6 * var(--lettere)), var(--testo) / (0.6 * var(--a-capo))),
       1em
     );
-  }
-
-  /* Senza cognome il saluto ha più posto. */
-  .tv .arrivati .salutato {
-    --massimo: 1em;
-  }
-
-  .tv .arrivati .cognome {
-    font-size: clamp(1.15 * var(--u), var(--testo) / (0.5 * var(--lettere)), 0.66em);
-  }
-
-  /* Senza il cognome, come nel saluto, c'è posto per una riga in più. */
-  .tv .arrivati .nome {
-    -webkit-line-clamp: 3;
-  }
-
-  .tv .arrivati li:not(:has(.cognome)) .nome {
     -webkit-line-clamp: 4;
   }
 
@@ -1646,10 +1680,6 @@
   }
 
   .tv .piccole li:has(.casa) .nome {
-    -webkit-line-clamp: 2;
-  }
-
-  .tv .piccole li:has(.casa):not(:has(.cognome)) .nome {
     -webkit-line-clamp: 3;
   }
 
@@ -1662,13 +1692,7 @@
     margin-bottom: calc(0.65 * var(--u));
   }
 
-  /* Le caselle più basse: il cognome sta su una riga e il saluto lascia un po' di margine. */
-  .tv .vigilia:not(.senza-foto) .piccole .cognome {
-    display: block;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
+  /* Le caselle più basse: il saluto lascia un po' di margine. */
   .tv .vigilia:not(.senza-foto) .piccole .salutato {
     --corpo: calc(1.5 * var(--u));
   }

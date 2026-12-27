@@ -3,7 +3,7 @@ import { apiFinta, edizioneFinta, type StatoFinto } from './finta'
 import { regiaFinta } from './fintaRegia'
 
 const ED = 'ed-2027'
-const persona = (id: string) => ({ id, nome: id, cognome: 'Finta', nickname: null, foto: null, pin: '1234' })
+const persona = (id: string) => ({ id, nome: id, foto: null, pin: '1234' })
 const parte = (id: string, altro = {}) =>
   ({ edizione: ED, persona: id, presente: true, top5_chiuso: false, piatti_chiuso: false, ...altro })
 const canzoni = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null }))
@@ -132,12 +132,11 @@ describe('come il database', () => {
 
   it('azzera il PIN, rinomina e rimuove', async () => {
     const { ospite, regia } = crea({ io: 'pina' })
-    await rifiuta(regia.rinominaPersona('pina', 'GINO', 'finta', ''), 'nome_gia_presente')
-    await rifiuta(regia.rinominaPersona('gino', 'Lino', 'Finta', 'a'.repeat(21)), 'dati_non_validi')
-    await regia.rinominaPersona('gino', 'Lino', 'Finta', ' Gigi ')
-    expect((await regia.statoSerata(ED)).map((s) => [s.nome, s.nickname])).toEqual([['Lino', 'Gigi'], ['pina', null]])
-    await regia.rinominaPersona('gino', 'Lino', 'Finta', '')
-    expect(ospite.stato.persone[1]!.nickname).toBeNull()
+    await rifiuta(regia.rinominaPersona('pina', ' GINO'), 'nickname_occupato')
+    await rifiuta(regia.rinominaPersona('gino', 'a'.repeat(21)), 'dati_non_validi')
+    await rifiuta(regia.rinominaPersona('gino', ' '), 'dati_non_validi')
+    await regia.rinominaPersona('gino', ' Il  Lino ')
+    expect((await regia.statoSerata(ED)).map((s) => s.nome)).toEqual(['Il Lino', 'pina'])
     await rifiuta(regia.impostaNickname('Regia'), 'non_autorizzato')
     await regia.azzeraPin('pina')
     expect(await ospite.mioProfilo()).toBeNull()

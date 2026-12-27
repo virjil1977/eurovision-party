@@ -14,7 +14,7 @@ vi.stubGlobal('fetch', rete)
 beforeEach(() => localStorage.clear())
 
 it("l'ospite e la regia hanno memorie separate sullo stesso telefono", async () => {
-  await collega(archivio, 'ospite').entra('ABC', 'Pina', 'Finta')
+  await collega(archivio, 'ospite').entra('ABC', 'Pina')
   expect(Object.keys(localStorage)).toEqual(['ep-ospite'])
   const ospite = localStorage.getItem('ep-ospite')
   const regia = collega(archivio, 'regia')
@@ -27,7 +27,7 @@ it("l'ospite e la regia hanno memorie separate sullo stesso telefono", async () 
 
 it("uscendo toglie l'accesso dal telefono anche se la revoca sul server non finisce mai", async () => {
   const api = collega(archivio, 'ospite')
-  await api.entra('ABC', 'Pina', 'Finta')
+  await api.entra('ABC', 'Pina')
   await api.esci()
   expect(localStorage).toHaveLength(0)
   await vi.waitFor(() => expect(rete.mock.calls.some(([indirizzo]) => indirizzo.includes('/logout'))).toBe(true))

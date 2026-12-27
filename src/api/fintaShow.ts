@@ -67,10 +67,10 @@ export function vistaFinta(stato: StatoFinto, ed: string): VistaShow {
   if (s.fase !== 'top5') return vista
 
   const mini = (chi: string): Mini => {
-    const { id, nome, cognome, nickname, foto } = stato.persone.find((p) => p.id === chi)!
-    return { id, nome, cognome, nickname, foto, presente: stato.partecipazioni.some((p) => p.edizione === ed && p.persona === chi && p.presente) }
+    const { id, nome, foto } = stato.persone.find((p) => p.id === chi)!
+    return { id, nome, foto, presente: stato.partecipazioni.some((p) => p.edizione === ed && p.persona === chi && p.presente) }
   }
-  const perNome = (a: Mini, b: Mini) => a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome)
+  const perNome = (a: Mini, b: Mini) => a.nome.localeCompare(b.nome)
   const punti = puntiTop5(stato, ed)
   // Il posto è fra i soli svelati, come nel database.
   const classifica = s.svelati
@@ -142,10 +142,10 @@ export function salvaFinta(stato: StatoFinto, ed: string) {
   if (!finito || edizione.top5_esclusa) no('show_non_finito')
   const classifica = vistaFinta(stato, ed).top5!.classifica
   stato.risultati[ed] = stato.partecipazioni.filter((p) => p.edizione === ed).map(({ persona, presente }) => {
-    const { nome, cognome, nickname, foto } = stato.persone.find((p) => p.id === persona)!
+    const { nome, foto } = stato.persone.find((p) => p.id === persona)!
     const riga = classifica.find((r) => r.id === persona)
     return {
-      persona, nome, cognome, nickname, foto, presente,
+      persona, nome, foto, presente,
       punti_top5: riga?.punti ?? null, posto_top5: riga?.posto ?? null,
       punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
     }

@@ -66,7 +66,7 @@ describe('modulo', () => {
 // Con supabase-js vero e la sola rete finta: ogni apertura è una pagina nuova con la stessa memoria del browser.
 describe('riaprendo il sito', () => {
   const ORA = 60 * 60 * 1000
-  const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null }
+  const PINA = { id: 'pina', nome: 'Pina', foto: null }
   let connesso = true
   let revocato = false
   const accessi: string[] = []
@@ -167,7 +167,7 @@ describe('riaprendo il sito', () => {
 
   it("andando alla pagina degli ospiti e tornando restano tutti e due gli accessi, ognuno nella sua memoria", async () => {
     const { ospite } = apri()
-    await ospite.entra('ABC', 'Pina', 'Finta')
+    await ospite.entra('ABC', 'Pina')
     await entra()
     const memoria = () => Object.keys(localStorage).filter((c) => c.startsWith('ep-')).sort().map((c) => [c, localStorage.getItem(c)])
     const prima = memoria()

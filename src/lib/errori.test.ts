@@ -25,7 +25,7 @@ it('usa i testi decisi nel design', () => {
   expect(messaggio('bloccato')).toBe('Troppi tentativi. Riprova fra 10 minuti o chiedi alla regia')
   expect(messaggio('archivio_in_pausa')).toBe("L'archivio sta dormendo, avvisa la regia")
   expect(messaggio('pin_richiesto')).toBe(
-    'Sei già stato qui? Scrivi il tuo PIN. Se è la prima volta, aggiungi qualcosa al nome',
+    'Sei già stato qui? Scrivi il tuo PIN. Se è la prima volta, questo nickname è già di un altro: scegline uno diverso',
   )
 })
 

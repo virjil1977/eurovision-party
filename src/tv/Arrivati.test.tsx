@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 const ospite = (nome: string, altro: Partial<Arrivato> = {}): Arrivato =>
-  ({ persona: nome, nome, cognome: 'Finta', nickname: null, foto: null, presente: true, ...altro })
+  ({ persona: nome, nome, foto: null, presente: true, ...altro })
 const tanti = (n: number) => Array.from({ length: n }, (_, i) => ospite(`P${i + 1}`))
 const passano = (secondi: number) => act(() => vi.advanceTimersByTimeAsync(secondi * 1000))
 const conteggio = () => document.querySelector('.conteggio')!.textContent
@@ -31,24 +31,7 @@ function apri(...ospiti: Arrivato[]) {
 
 it('chi c’era già compare subito e senza saluto, con «da casa» accanto a chi lo è', () => {
   apri(ospite('Ada'), ospite('Gino', { presente: false }))
-  expect(inScena()).toEqual(['AdaFinta', 'GinoFintada casa'])
-})
-
-it('il nickname sta accanto al nome, anche nel saluto', async () => {
-  const { rilegge } = apri(ospite('Ada', { nickname: 'Dada' }), ospite('Gino'))
-  expect(inScena()).toEqual(['Ada (Dada)Finta', 'GinoFinta'])
-  await rilegge(ospite('Ada', { nickname: 'Dada' }), ospite('Gino'), ospite('Lia', { nickname: 'Lilli' }))
-  expect(inScena()).toEqual(['Ada (Dada)Finta', 'GinoFinta', 'Ciao, Lia (Lilli)!'])
-})
-
-it('se nome e nickname non ci stanno si accorcia il cognome, e chi ascolta sente tutto', () => {
-  const lunga = ospite('Massimiliana', { cognome: 'Inventata', nickname: 'Regina dei Lustrini!', presente: false })
-  const { container } = apri(lunga, ospite('Lia', { nickname: 'Lilli' }), ...tanti(20))
-  const [prima, seconda] = container.querySelectorAll('li')
-  expect(prima!.querySelector('[aria-hidden="true"]:not(svg)')!.textContent).toBe('Massimiliana I. (Regina dei Lustrini!)')
-  expect(prima!.querySelector('.nome .solo-voce')!.textContent).toBe('Massimiliana Inventata (Regina dei Lustrini!)')
-  expect(prima!.querySelector('.cognome')).toBeNull()
-  expect(seconda!.textContent).toBe('Lia (Lilli)Finta')
+  expect(inScena()).toEqual(['Ada', 'Ginoda casa'])
 })
 
 it('senza nessuno non lascia un riquadro vuoto, e il primo che entra è salutato', async () => {
@@ -61,14 +44,14 @@ it('senza nessuno non lascia un riquadro vuoto, e il primo che entra è salutato
 it('chi entra va in coda ed è salutato per qualche secondo, anche se intanto si rilegge', async () => {
   const { rilegge } = apri(ospite('Lia'))
   await rilegge(ospite('Ada'), ospite('Gino', { presente: false }), ospite('Lia'))
-  expect(inScena()).toEqual(['LiaFinta', 'Ciao, Ada!', 'Ciao, Gino!da casa'])
+  expect(inScena()).toEqual(['Lia', 'Ciao, Ada!', 'Ciao, Gino!da casa'])
   await passano(3)
   await rilegge(ospite('Ada'), ospite('Bea'), ospite('Gino', { presente: false }), ospite('Lia'))
-  expect(inScena()).toEqual(['LiaFinta', 'Ciao, Ada!', 'Ciao, Gino!da casa', 'Ciao, Bea!'])
+  expect(inScena()).toEqual(['Lia', 'Ciao, Ada!', 'Ciao, Gino!da casa', 'Ciao, Bea!'])
   await passano(3)
-  expect(inScena()).toEqual(['LiaFinta', 'AdaFinta', 'GinoFintada casa', 'Ciao, Bea!'])
+  expect(inScena()).toEqual(['Lia', 'Ada', 'Ginoda casa', 'Ciao, Bea!'])
   await passano(3)
-  expect(inScena()).toEqual(['LiaFinta', 'AdaFinta', 'GinoFintada casa', 'BeaFinta'])
+  expect(inScena()).toEqual(['Lia', 'Ada', 'Ginoda casa', 'Bea'])
 })
 
 it('chi da casa arriva alla festa cambia aspetto da solo, senza un altro saluto', async () => {
@@ -76,7 +59,7 @@ it('chi da casa arriva alla festa cambia aspetto da solo, senza un altro saluto'
   const anello = container.querySelector('.anello')!
   expect(anello.className).toBe('anello casa')
   await rilegge(ospite('Gino'))
-  expect(inScena()).toEqual(['GinoFinta'])
+  expect(inScena()).toEqual(['Gino'])
   expect(container.querySelector('.anello')).toBe(anello)
   expect(anello.className).toBe('anello')
   expect(conteggio()).toBe('1 alla festa')
@@ -107,9 +90,9 @@ it.each([
 it('chi viene tolto sparisce; se rientra è salutato, in coda', async () => {
   const { rilegge } = apri(ospite('Ada'), ospite('Lia'))
   await rilegge(ospite('Lia'))
-  expect(inScena()).toEqual(['LiaFinta'])
+  expect(inScena()).toEqual(['Lia'])
   await rilegge(ospite('Ada'), ospite('Lia'))
-  expect(inScena()).toEqual(['LiaFinta', 'Ciao, Ada!'])
+  expect(inScena()).toEqual(['Lia', 'Ciao, Ada!'])
 })
 
 it('se non ci stanno tutti si vedono gli ultimi arrivati e gli altri sono contati', async () => {
@@ -118,11 +101,11 @@ it('se non ci stanno tutti si vedono gli ultimi arrivati e gli altri sono contat
   expect(screen.queryByText(/altri/)).toBeNull()
   await rilegge(ospite('Ada'), ...tanti(24))
   expect(inScena()).toHaveLength(24)
-  expect(inScena()[0]).toBe('P3Finta')
+  expect(inScena()[0]).toBe('P3')
   expect(inScena().slice(-2)).toEqual(['Ciao, Ada!', 'e altri 2'])
   // Chi torna in vista perché altri se ne vanno non è appena entrato.
   await rilegge(ospite('Ada'), ...tanti(23))
-  expect(inScena()[0]).toBe('P1Finta')
+  expect(inScena()[0]).toBe('P1')
   expect(inScena().at(-1)).toBe('Ciao, Ada!')
 })
 

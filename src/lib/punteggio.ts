@@ -56,14 +56,14 @@ export function conLaSerata(generale: RigaGenerale[], serata: InClassifica[], an
   }
 
   const posti = serata.map((r) => r.posto)
-  const inGara = serata.map(({ id, nome, cognome, nickname, foto, presente, posto }) => {
+  const inGara = serata.map(({ id, nome, foto, presente, posto }) => {
     const prima = primaDi(generale.find((g) => g.persona === id))
-    return { id, nome, cognome, nickname, foto, presente, prima, dopo: sposta(prima ?? PARTENZA, posto, posti) }
+    return { id, nome, foto, presente, prima, dopo: sposta(prima ?? PARTENZA, posto, posti) }
   })
   const fermi = generale.filter((g) => !serata.some((r) => r.id === g.persona)).flatMap((g) => {
     const prima = primaDi(g)
-    const { persona: id, nome, cognome, nickname } = g
-    return prima === null ? [] : [{ id, nome, cognome, nickname, foto: null, presente: null, prima, dopo: prima }]
+    const { persona: id, nome } = g
+    return prima === null ? [] : [{ id, nome, foto: null, presente: null, prima, dopo: prima }]
   })
   const righe = [...inGara, ...fermi].map((r) => ({ ...r, prima: r.prima === null ? null : intero(r.prima), dopo: intero(r.dopo) }))
   return righe
@@ -79,4 +79,4 @@ export function conLaSerata(generale: RigaGenerale[], serata: InClassifica[], an
 export const comEra = (righe: Cambio[]) =>
   [...righe].sort((a, b) => (a.postoPrima ?? Infinity) - (b.postoPrima ?? Infinity) || perNome(a, b))
 
-const perNome = (a: Persona, b: Persona) => a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome)
+const perNome = (a: Persona, b: Persona) => a.nome.localeCompare(b.nome)

@@ -12,7 +12,7 @@ const FOTO = [1, 2, 3].map((n) => ({
 const SALVATA: Partial<StatoFinto> = {
   persone: [persona('pina', 'Pina')], partecipazioni: [parte('pina')],
   risultati: { [ED]: [{
-    persona: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null, presente: true, punti_top5: null, posto_top5: null,
+    persona: 'pina', nome: 'Pina', foto: null, presente: true, punti_top5: null, posto_top5: null,
     punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
   }] },
   foto: { [ED]: FOTO },
@@ -70,7 +70,7 @@ describe('copia', () => {
     await screen.findByText('Copia pronta, con 3 foto.')
     expect(salvati.map((s) => s.nome)).toEqual(['eurovision-party-2027.zip'])
     expect(await contenuto(salvati[0]!.blob)).toEqual([
-      'classifica.csv', 'voti.csv', 'foto/Pina Finta_1.jpg', 'foto/Pina Finta_2.jpg', 'foto/Pina Finta_3.jpg', 'serata.json',
+      'classifica.csv', 'voti.csv', 'foto/Pina_1.jpg', 'foto/Pina_2.jpg', 'foto/Pina_3.jpg', 'serata.json',
     ])
     expect((screen.getByRole('link', { name: 'Salva di nuovo il file' }) as HTMLAnchorElement).download).toBe('eurovision-party-2027.zip')
   })

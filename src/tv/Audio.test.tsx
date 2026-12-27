@@ -266,7 +266,7 @@ it('dopo gli applausi la classifica complessiva: un suono per ogni punteggio, po
   const { api, passo, svela } = await apri()
   // Gino scende e Lia, che è alla prima volta, entra; Pina sale.
   api.stato.generale = [['gino', 80, 1], ['pina', 40, 2]].map(([persona, punteggio, posto]) => ({
-    persona: String(persona), nome: '', cognome: '', nickname: null, punteggio: Number(punteggio), variazione: 0, posto: Number(posto), anni: [],
+    persona: String(persona), nome: '', punteggio: Number(punteggio), variazione: 0, posto: Number(posto), anni: [],
   }))
   await accendi()
   await passo('avvia_top5')

@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import type { Api, MiaEdizione, Persona, RigaGenerale } from '../api/tipi'
 import { messaggio } from '../lib/errori'
-import { nomeMostrato } from '../lib/nomi'
 import { Attesa } from '../ui/Attesa'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
@@ -66,7 +65,8 @@ export function Profilo(schermata: Schermata) {
           <Chi persona={io} edizione={edizione} />
           <MioPunteggio riga={punteggio} />
           <FotoProfilo api={api} haFoto={io.foto !== null} cambiata={cambiato} />
-          <Nickname api={api} nickname={io.nickname} cambiato={cambiato} />
+          <Nickname api={api} nickname={io.nome} cambiato={cambiato} />
+          <p className="nota">Per rientrare servono questo nickname e il tuo PIN.</p>
         </section>
       </div>
     </main>
@@ -86,7 +86,7 @@ function Chi({ persona, edizione }: { persona: Persona; edizione: MiaEdizione })
   return (
     <div className="chi">
       <span>Concorrente {edizione.anno}, {edizione.partecipazione?.presente ? 'alla festa' : 'da casa'}</span>
-      <strong>{nomeMostrato(persona)}</strong>
+      <strong>{persona.nome}</strong>
     </div>
   )
 }

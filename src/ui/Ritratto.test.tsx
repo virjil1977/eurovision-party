@@ -4,7 +4,7 @@ import { apiFinta } from '../api/finta'
 import { ErroreApi } from '../lib/errori'
 import { Ritratto } from './Ritratto'
 
-const pina = () => ({ nome: 'Pina', cognome: 'Finta', foto: 'pina/1.jpg' })
+const pina = () => ({ nome: 'Pina', foto: 'pina/1.jpg' })
 const api = apiFinta()
 const collegamento = vi.spyOn(api, 'collegamentoFoto')
 beforeEach(() => void collegamento.mockReset().mockResolvedValue('https://foto/1'))

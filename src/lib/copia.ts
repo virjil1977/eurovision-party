@@ -1,7 +1,6 @@
 import { strToU8, Zip, ZipPassThrough } from 'fflate'
 import type { CopiaSerata } from '../api/tipi'
 import { ErroreApi } from './errori'
-import { nomeIntero } from './nomi'
 
 export interface Avanzamento {
   /** Le foto già provate, comprese le mancanti. */
@@ -93,15 +92,15 @@ function classifica({ edizione, persone }: CopiaSerata): Cella[][] {
   const gioco2 = !edizione.piatti_esclusa
   const nomeGioco2 = persone.find((p) => p.nome_gioco2)?.nome_gioco2 ?? "gioco dell'anno"
   const posto = (p: CopiaSerata['persone'][number]) => (top5 ? p.posto_top5 : p.posto) ?? Infinity
-  // Sottrarre non va: Infinity - Infinity non è un numero. A pari posto resta l'ordine per cognome dei dati.
+  // Sottrarre non va: Infinity - Infinity non è un numero. A pari posto resta l'ordine dei dati.
   const inOrdine = [...persone].sort((a, b) => (posto(a) === posto(b) ? 0 : posto(a) - posto(b)))
   return [
     [
-      ...(top5 ? ['Posto Eurovision'] : []), 'Nome', 'Cognome', 'Nickname', 'Presenza', ...(top5 ? ['Punti top 5'] : []),
+      ...(top5 ? ['Posto Eurovision'] : []), 'Nickname', 'Presenza', ...(top5 ? ['Punti top 5'] : []),
       ...(gioco2 ? [`Punti ${nomeGioco2}`, 'Totale della serata', 'Posto della serata'] : []),
     ],
     ...inOrdine.map((p) => [
-      ...(top5 ? [p.posto_top5] : []), p.nome, p.cognome, p.nickname, p.presente ? 'alla festa' : 'da casa', ...(top5 ? [p.punti_top5] : []),
+      ...(top5 ? [p.posto_top5] : []), p.nome, p.presente ? 'alla festa' : 'da casa', ...(top5 ? [p.punti_top5] : []),
       ...(gioco2 ? [p.punti_gioco2, p.totale, p.posto] : []),
     ]),
   ]
@@ -109,22 +108,19 @@ function classifica({ edizione, persone }: CopiaSerata): Cella[][] {
 
 function voti({ persone, voti_top5, voti_piatti }: CopiaSerata): Cella[][] {
   const chi = new Map(persone.map((p) => [p.persona, p]))
-  const nome = (id: string) => {
-    const p = chi.get(id)
-    return [p?.nome ?? '', p?.cognome ?? '', p?.nickname ?? '']
-  }
+  const nome = (id: string) => chi.get(id)?.nome ?? ''
   const giusta = (si: boolean) => (si ? 'sì' : 'no')
   return [
-    ['Nome', 'Cognome', 'Nickname', 'Gioco', 'Posto o piatto', 'Scelta', 'Artista', 'Titolo', 'Giusta', 'Punti'],
+    ['Nickname', 'Gioco', 'Posto o piatto', 'Scelta', 'Artista', 'Titolo', 'Giusta', 'Punti'],
     ...voti_top5.map((v) => {
       // Un voto incompleto, o in un gioco escluso, non dà punti.
       const vale = chi.get(v.persona)?.posto_top5 != null
       return [
-        ...nome(v.persona), 'Top 5', v.posto, v.paese, v.artista, v.titolo, vale ? giusta(v.punti > 0) : null, vale ? v.punti : null,
+        nome(v.persona), 'Top 5', v.posto, v.paese, v.artista, v.titolo, vale ? giusta(v.punti > 0) : null, vale ? v.punti : null,
       ]
     }),
     ...voti_piatti.map((v) => [
-      ...nome(v.persona), chi.get(v.persona)?.nome_gioco2 ?? "Gioco dell'anno", v.piatto, v.risposta, null, null, giusta(v.giusta), null,
+      nome(v.persona), chi.get(v.persona)?.nome_gioco2 ?? "Gioco dell'anno", v.piatto, v.risposta, null, null, giusta(v.giusta), null,
     ]),
   ]
 }
@@ -149,7 +145,7 @@ function nomiPerFile(persone: CopiaSerata['persone']): (persona: string) => stri
   const presi = new Set<string>()
   const nomi = new Map<string, string>()
   for (const p of persone) {
-    const pulito = perFile(nomeIntero(p))
+    const pulito = perFile(p.nome)
     let unico = pulito
     for (let i = 2; presi.has(unico.toLowerCase()); i++) unico = `${pulito} (${i})`
     presi.add(unico.toLowerCase())

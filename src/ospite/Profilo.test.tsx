@@ -16,7 +16,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null as string | null, foto: null as string | null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', foto: null as string | null, pin: '1234' }
 const mia = { edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }
 const apri = async (stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {}) => {
   const api = apiFinta({
@@ -28,14 +28,14 @@ const apri = async (stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione>
 }
 const pass = () => screen.getByRole('region', { name: 'Il tuo pass' })
 const riga = (campi: Partial<RigaGenerale> = {}): RigaGenerale =>
-  ({ persona: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, punteggio: 64, variazione: -6, posto: 1, anni: [], ...campi })
+  ({ persona: 'pina', nome: 'Pina', punteggio: 64, variazione: -6, posto: 1, anni: [], ...campi })
 
 describe('pass', () => {
   it('ha nome, anno, presenza e il simbolo generato dal nome', async () => {
     await apri()
-    expect(pass().textContent).toContain('Pina Finta')
+    expect(pass().textContent).toContain('Pina')
     expect(pass().textContent).toContain('Concorrente 2027, alla festa')
-    expect(pass().querySelector('path')!.getAttribute('d')).toBe(simbolo('Pina Finta').a)
+    expect(pass().querySelector('path')!.getAttribute('d')).toBe(simbolo('Pina').a)
   })
 
   it('di chi è da casa lo dice', async () => {
@@ -49,43 +49,35 @@ describe('nickname', () => {
   const scrivi = (valore: string) => fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: valore } })
   const nome = () => pass().querySelector('.chi strong')!.textContent
 
-  it('si aggiunge, si cambia e si toglie, senza toccare il simbolo', async () => {
-    const { api } = await apri()
-    const disegno = () => pass().querySelector('path')!.getAttribute('d')
-    const prima = disegno()
-    expect(nome()).toBe('Pina Finta')
-    premi('Aggiungi un nickname')
-    expect(document.activeElement).toBe(screen.getByLabelText('Nickname'))
-    expect(screen.queryByRole('button', { name: 'Togli' })).toBeNull()
-    scrivi(' Pinuccia ')
-    premi('Salva')
-    await waitFor(() => expect(nome()).toBe('Pina Finta (Pinuccia)'))
-    expect(disegno()).toBe(prima)
-
+  it('si cambia, e se è già di un altro lo dice', async () => {
+    await apri({ persone: [{ ...PINA }, { ...PINA, id: 'lia', nome: 'La Lia' }] })
+    expect(nome()).toBe('Pina')
     premi('Cambia nickname')
-    expect((screen.getByLabelText('Nickname') as HTMLInputElement).value).toBe('Pinuccia')
+    expect(document.activeElement).toBe(screen.getByLabelText('Nickname'))
+    expect((screen.getByLabelText('Nickname') as HTMLInputElement).value).toBe('Pina')
     scrivi('Pinella')
     premi('Annulla')
-    expect(nome()).toBe('Pina Finta (Pinuccia)')
+    expect(nome()).toBe('Pina')
     premi('Cambia nickname')
-    scrivi('Pinella')
+    scrivi('la  lia')
     premi('Salva')
-    await waitFor(() => expect(nome()).toBe('Pina Finta (Pinella)'))
-
-    premi('Cambia nickname')
-    premi('Togli')
-    await waitFor(() => expect(nome()).toBe('Pina Finta'))
-    expect(api.stato.persone[0]!.nickname).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Aggiungi un nickname' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Questo nickname è già di un altro ospite. Scegline uno diverso')
+    scrivi(' La  Pinuccia ')
+    premi('Salva')
+    await waitFor(() => expect(nome()).toBe('La Pinuccia'))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambia nickname' }))
   })
 
-  it('troppo lungo o senza rete lo dice e tiene ciò che si è scritto', async () => {
+  it('troppo lungo, vuoto o senza rete lo dice e tiene ciò che si è scritto', async () => {
     const { api } = await apri()
     const imposta = vi.spyOn(api, 'impostaNickname')
-    premi('Aggiungi un nickname')
+    premi('Cambia nickname')
     scrivi('a'.repeat(21))
     premi('Salva')
     expect(screen.getByRole('alert').textContent).toBe('Il nickname può avere al massimo 20 caratteri.')
+    scrivi(' ')
+    premi('Salva')
+    expect(screen.getByRole('alert').textContent).toBe('Scrivi un nickname: è il nome che vedranno tutti.')
     expect(imposta).not.toHaveBeenCalled()
     scrivi('Pinuccia')
     expect(screen.queryByRole('alert')).toBeNull()
@@ -94,7 +86,7 @@ describe('nickname', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Manca il collegamento')
     expect((screen.getByLabelText('Nickname') as HTMLInputElement).value).toBe('Pinuccia')
     premi('Salva')
-    await waitFor(() => expect(nome()).toBe('Pina Finta (Pinuccia)'))
+    await waitFor(() => expect(nome()).toBe('Pinuccia'))
   })
 })
 
@@ -239,7 +231,7 @@ describe('diretta', () => {
     vi.spyOn(api, 'mieEdizioni').mockRejectedValueOnce(new ErroreApi('rete'))
     act(() => api.avvisa())
     await screen.findByText('Manca il collegamento. Controlla la rete e riprova')
-    expect(pass().textContent).toContain('Pina Finta')
+    expect(pass().textContent).toContain('Pina')
     act(() => api.avvisa())
     await waitFor(() => expect(screen.queryByText(/Manca il collegamento/)).toBeNull())
   })

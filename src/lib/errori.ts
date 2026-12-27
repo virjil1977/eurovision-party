@@ -23,7 +23,8 @@ const TESTI = new Map(
     codice_errato: 'Questo codice non va bene. Controllalo o chiedilo alla regia',
     serata_chiusa: 'Con questo codice ora non si entra. Chiedi alla regia',
     pin_da_creare: 'Prima volta qui? Scegli un PIN di 4 cifre e tienilo a mente: ti servirà per rientrare',
-    pin_richiesto: 'Sei già stato qui? Scrivi il tuo PIN. Se è la prima volta, aggiungi qualcosa al nome',
+    pin_richiesto: 'Sei già stato qui? Scrivi il tuo PIN. Se è la prima volta, questo nickname è già di un altro: scegline uno diverso',
+    nickname_occupato: 'Questo nickname è già di un altro ospite. Scegline uno diverso',
     pin_errato: 'Il PIN non è giusto. Riprova',
     bloccato: 'Troppi tentativi. Riprova fra 10 minuti o chiedi alla regia',
 
@@ -48,6 +49,7 @@ const TESTI = new Map(
     non_regia: 'Questo account non è quello della regia',
     anno_gia_presente: "C'è già un'edizione per questo anno",
     altra_serata_in_corso: "C'è già un'altra serata in corso",
+    // Solo delle prime versioni del database, quando si entrava con nome e cognome.
     nome_gia_presente: "C'è già una persona con questo nome",
     gioco_escluso: 'Questo gioco è escluso dalla serata',
     canzone_votata: 'Non puoi togliere una canzone che qualcuno ha già votato',

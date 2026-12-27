@@ -42,11 +42,11 @@ export async function apriFesta(telefoni: string[]) {
   const codici = async (id: string) =>
     (await leggi<Codici>(REGIA, 'select codice, codice_casa from edizioni_segreti where edizione = $1', [id]))[0]
 
-  /** Ingresso riuscito di un ospite, di cognome «Prova»; restituisce la persona. */
+  /** Ingresso riuscito di un ospite; restituisce la persona. */
   async function entra(tel: string, id: string, nome: string, da: 'festa' | 'casa' = 'festa') {
     const { codice, codice_casa } = await codici(id)
     const usato = da === 'festa' ? codice : codice_casa
-    const r = await chiama<{ esito: string; persona: string }>(tel, 'entra', usato, nome, 'Prova', '1234')
+    const r = await chiama<{ esito: string; persona: string }>(tel, 'entra', usato, nome, '1234')
     expect(r.esito).toBe('ok')
     return r.persona
   }

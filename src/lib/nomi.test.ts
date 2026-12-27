@@ -1,25 +1,12 @@
 import { expect, it } from 'vitest'
-import { erroreNickname, nomeBreve, nomeCorto, nomeIntero, nomeMostrato } from './nomi'
+import { erroreNickname } from './nomi'
 
-const MARIO = { nome: 'Mario', cognome: 'Rossi' }
-
-it('il nickname va fra parentesi, solo se c’è', () => {
-  const conNickname = { ...MARIO, nickname: 'Ciccio' }
-  expect([nomeMostrato(conNickname), nomeBreve(conNickname), nomeIntero(conNickname)]).toEqual([
-    'Mario Rossi (Ciccio)', 'Mario (Ciccio)', 'Mario Rossi',
-  ])
-  const senza = { ...MARIO, nickname: null }
-  expect([nomeMostrato(senza), nomeBreve(senza)]).toEqual(['Mario Rossi', 'Mario'])
-})
-
-it('per stringere si accorcia il cognome, mai il nickname; chi non l’ha resta com’è', () => {
-  const pina = { nome: 'Pina', cognome: 'della Prova', nickname: 'Pinuccia' }
-  expect(nomeCorto(pina)).toBe('Pina D. (Pinuccia)')
-  expect(nomeCorto({ ...pina, nickname: null })).toBe('Pina della Prova')
-})
+const LUNGO = 'Il nickname può avere al massimo 20 caratteri.'
+const MANCA = 'Scrivi un nickname: è il nome che vedranno tutti.'
 
 it.each([
-  ['', true], ['🎤'.repeat(20), true], [`  ${'à'.repeat(10)}   ${'è'.repeat(9)} `, true], ['🎤'.repeat(21), false], ['a'.repeat(21), false],
-])('al massimo 20 caratteri, contati come nel database: %s', (testo, vaBene) => {
-  expect(erroreNickname(testo)).toBe(vaBene ? undefined : 'Il nickname può avere al massimo 20 caratteri.')
+  ['🎤'.repeat(20), undefined], [`  ${'à'.repeat(10)}   ${'è'.repeat(9)} `, undefined], ['Il Re del Glitter', undefined],
+  ['🎤'.repeat(21), LUNGO], ['a'.repeat(21), LUNGO], ['', MANCA], [' \u00a0', MANCA],
+])('da 1 a 20 caratteri, contati come nel database: %s', (testo, errore) => {
+  expect(erroreNickname(testo)).toBe(errore)
 })

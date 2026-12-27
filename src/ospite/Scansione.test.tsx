@@ -100,23 +100,21 @@ describe('il pulsante', () => {
 describe('un QR della festa', () => {
   it('riempie il codice, spegne la fotocamera e passa al primo campo vuoto, senza entrare', async () => {
     const { api } = apri()
-    scrivi('Nome', 'Pina')
     await inquadra(indirizzoInvito('FESTA234'))
     expect(codice()).toBe('FESTA234')
-    expect(campo('Nome').value).toBe('Pina')
-    expect(document.activeElement).toBe(campo('Cognome'))
+    expect(document.activeElement).toBe(campo('Nickname'))
     expect(video()).toBeNull()
     expect(accese()).toBe(0)
     expect(api.entra).not.toHaveBeenCalled()
     expect(location.hash).toBe('')
     premi('Entra')
     await passa()
-    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['Scrivi il tuo cognome per entrare.'])
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['Scrivi un nickname: è il nome che vedranno tutti.'])
   })
 
   it('con tutti i campi pieni passa a «Entra»', async () => {
     apri()
-    for (const nome of ['Nome', 'Cognome', 'Nickname (facoltativo)']) scrivi(nome, 'Pina')
+    scrivi('Nickname', 'Pina')
     await inquadra('FESTA234')
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Entra' }))
   })
@@ -320,7 +318,7 @@ describe('la fotocamera si spegne', () => {
 it('mentre si entra non si apre la fotocamera', async () => {
   const { api } = apri()
   vi.mocked(api.entra).mockReturnValue(new Promise(() => {}))
-  for (const nome of ['Codice', 'Nome', 'Cognome']) scrivi(nome, 'Pina')
+  for (const nome of ['Codice', 'Nickname']) scrivi(nome, 'Pina')
   premi('Entra')
   premi('Scansiona il QR')
   await passa()

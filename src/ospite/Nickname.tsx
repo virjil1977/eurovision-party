@@ -6,12 +6,12 @@ import { Campo } from '../ui/Campo'
 
 interface Proprieta {
   api: Api
-  nickname: string | null
+  nickname: string
   /** Rilegge il profilo. */
   cambiato: () => Promise<void>
 }
 
-/** Aggiunge, cambia o toglie il proprio nickname. */
+/** Cambia il proprio nickname. */
 export function Nickname({ api, nickname, cambiato }: Proprieta) {
   /** Ciò che si sta scrivendo; null a modulo chiuso. */
   const [scritto, setScritto] = useState<string | null>(null)
@@ -33,9 +33,9 @@ export function Nickname({ api, nickname, cambiato }: Proprieta) {
   }
 
   async function salva(nuovo: string) {
-    const troppoLungo = erroreNickname(nuovo)
-    setErrore(troppoLungo)
-    if (troppoLungo || attesa) return
+    const nonVa = erroreNickname(nuovo)
+    setErrore(nonVa)
+    if (nonVa || attesa) return
     setAttesa(true)
     try {
       await api.impostaNickname(nuovo.trim())
@@ -51,8 +51,8 @@ export function Nickname({ api, nickname, cambiato }: Proprieta) {
   if (!aperto) {
     return (
       <div className="azioni">
-        <button ref={apri} type="button" className="bottone testo" onClick={() => scrivi(nickname ?? '')}>
-          {nickname ? 'Cambia nickname' : 'Aggiungi un nickname'}
+        <button ref={apri} type="button" className="bottone testo" onClick={() => scrivi(nickname)}>
+          Cambia nickname
         </button>
       </div>
     )
@@ -68,9 +68,6 @@ export function Nickname({ api, nickname, cambiato }: Proprieta) {
       <Campo campo={campo} etichetta="Nickname" autoComplete="nickname" value={scritto} cambia={scrivi} errore={errore} />
       <div className="azioni">
         <button type="submit" className="bottone bianco" disabled={attesa}>{attesa ? 'Un momento…' : 'Salva'}</button>
-        {nickname && (
-          <button type="button" className="bottone testo" disabled={attesa} onClick={() => void salva('')}>Togli</button>
-        )}
         <button type="button" className="bottone testo" disabled={attesa} onClick={() => scrivi(null)}>Annulla</button>
       </div>
     </form>

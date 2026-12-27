@@ -14,14 +14,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const PINA = { id: 'pina', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '1234' }
 const partecipa = (anno: number) =>
   ({ edizione: `ed-${anno}`, persona: 'pina', presente: true, top5_chiuso: true, piatti_chiuso: false })
 const edizione = (anno: number, altro = {}) => edizioneFinta({ id: `ed-${anno}`, anno, stato: 'conclusa', ...altro })
 const canzoni = ['Italia', 'Svezia', 'Cipro', 'Grecia', 'Irlanda', 'Norvegia'].map((paese, i) =>
   ({ id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null }))
 const riga = (nome: string, punti: number | null, posto: number | null): Risultato => ({
-  persona: nome.toLowerCase(), nome, cognome: 'Finta', nickname: null, foto: null, presente: true, punti_top5: punti, posto_top5: posto,
+  persona: nome.toLowerCase(), nome, foto: null, presente: true, punti_top5: punti, posto_top5: posto,
   punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
 })
 const FINALE = {
@@ -65,15 +65,9 @@ it.each([
 it('ha il podio Eurovision con i punti e i pari merito, senza chi non è in classifica', async () => {
   await apri()
   await screen.findByRole('list', { name: 'Podio Eurovision' })
-  expect(righe('Podio Eurovision')).toEqual(['1°Ada Finta20 punti', '1°Pina Fintatu20 punti', '3°Lia Finta12 punti'])
+  expect(righe('Podio Eurovision')).toEqual(['1°Ada20 punti', '1°Pinatu20 punti', '3°Lia12 punti'])
   // Il gioco dell'anno arriva con la seconda fase.
   expect(document.body.textContent).not.toMatch(/podio della serata|ingrediente/i)
-})
-
-it('sul podio il nickname è fra parentesi, solo a chi ce l’ha', async () => {
-  await apri({ risultati: { 'ed-2027': [{ ...riga('Lia', 12, 1), nickname: 'Lilli' }, riga('Ada', 7, 2)] } })
-  await screen.findByRole('list', { name: 'Podio Eurovision' })
-  expect(righe('Podio Eurovision')).toEqual(['1°Lia Finta (Lilli)12 punti', '2°Ada Finta7 punti'])
 })
 
 it('mostra il risultato ufficiale e quali miei pronostici erano giusti', async () => {

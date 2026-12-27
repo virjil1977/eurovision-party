@@ -20,26 +20,24 @@ describe('ingresso', () => {
     expect(await a.mioProfilo()).toBeNull()
     expect(c.richieste).toEqual([])
 
-    expect((await a.entra('ABC', 'Pina', 'Finta')).esito).toBe('pin_da_creare')
-    expect(await a.entra('ABC', 'Pina', 'Finta', '1234')).toEqual({ esito: 'ok', persona: 'p', edizione: 'e' })
+    expect((await a.entra('ABC', 'Pina')).esito).toBe('pin_da_creare')
+    expect(await a.entra('ABC', 'Pina', '1234')).toEqual({ esito: 'ok', persona: 'p', edizione: 'e' })
     expect(c.richieste).toEqual(['accesso anonimo', 'entra', 'entra'])
-    expect(c.rpc).toHaveBeenLastCalledWith('entra', { p_codice: 'ABC', p_nome: 'Pina', p_cognome: 'Finta', p_pin: '1234', p_nickname: null })
-    await a.entra('ABC', 'Pina', 'Finta', '1234', 'Pinuccia')
-    expect(c.rpc.mock.lastCall![1]).toMatchObject({ p_nickname: 'Pinuccia' })
+    expect(c.rpc).toHaveBeenLastCalledWith('entra', { p_codice: 'ABC', p_nickname: 'Pina', p_pin: '1234' })
   })
 
   it('se la risposta si perde dà «rete»; ripetuta, usa lo stesso accesso', async () => {
     c.senzaSessione()
     c.risposte.entra = [senzaRete, ok({ esito: 'ok', persona: 'p', edizione: 'e' })]
     const a = api()
-    await expect(a.entra('ABC', 'Pina', 'Finta', '1234')).rejects.toMatchObject({ codice: 'rete' })
-    expect((await a.entra('ABC', 'Pina', 'Finta', '1234')).esito).toBe('ok')
+    await expect(a.entra('ABC', 'Pina', '1234')).rejects.toMatchObject({ codice: 'rete' })
+    expect((await a.entra('ABC', 'Pina', '1234')).esito).toBe('ok')
     expect(c.richieste.filter((r) => r === 'accesso anonimo')).toHaveLength(1)
   })
 
   it('senza rete non crea un secondo accesso al posto di quello che non riesce a rinnovare', async () => {
     c.auth.getSession.mockResolvedValue({ data: { session: null }, error: new AuthRetryableFetchError('Failed to fetch', 0) })
-    await expect(api().entra('ABC', 'Pina', 'Finta')).rejects.toMatchObject({ codice: 'rete' })
+    await expect(api().entra('ABC', 'Pina')).rejects.toMatchObject({ codice: 'rete' })
     await expect(api().mioProfilo()).rejects.toMatchObject({ codice: 'rete' })
     expect(c.richieste).toEqual([])
   })
@@ -49,7 +47,7 @@ describe('ingresso', () => {
       { data: null, error: { message: 'violates foreign key', code: '23503' }, status: 409 },
       ok({ esito: 'ok', persona: 'p', edizione: 'e' }),
     ]
-    expect((await api().entra('ABC', 'Pina', 'Finta', '1234')).esito).toBe('ok')
+    expect((await api().entra('ABC', 'Pina', '1234')).esito).toBe('ok')
     expect(c.richieste).toEqual(['entra', 'uscita', 'accesso anonimo', 'entra'])
   })
 
@@ -67,7 +65,7 @@ describe('ingresso', () => {
     c.risposte.entra = [ok({ esito: 'pin_da_creare', persona: null, edizione: null })]
     const a = api()
     void a.esci()
-    const ingresso = a.entra('ABC', 'Pina', 'Finta')
+    const ingresso = a.entra('ABC', 'Pina')
     await Promise.resolve()
     expect(c.richieste).toEqual([])
     tolto()
@@ -258,16 +256,16 @@ describe('letture', () => {
     }
   })
 
-  it('il nickname si legge dove si leggono nome e cognome, e si cambia', async () => {
+  it('il nickname si legge con le persone, e si cambia', async () => {
     await api().mioProfilo()
     await api().risultati('e')
     expect(c.letture.map((l) => l.colonne)).toEqual([
-      'persone(id, nome, cognome, nickname, foto)', expect.stringContaining('persone(nome, cognome, nickname, foto)'),
+      'persone(id, nome, foto)', expect.stringContaining('persone(nome, foto)'),
     ])
     await api().impostaNickname('Pinuccia')
     expect(c.rpc).toHaveBeenLastCalledWith('imposta_nickname', { p_nickname: 'Pinuccia' })
-    await api('regia').rinominaPersona('p', 'Pina', 'Finta', '')
-    expect(c.rpc).toHaveBeenLastCalledWith('rinomina_persona', { p_persona: 'p', p_nome: 'Pina', p_cognome: 'Finta', p_nickname: '' })
+    await api('regia').rinominaPersona('p', 'Pina')
+    expect(c.rpc).toHaveBeenLastCalledWith('rinomina_persona', { p_persona: 'p', p_nickname: 'Pina' })
   })
 
   it('mette nel voto cinque posti, vuoti dove manca la scelta', async () => {
@@ -312,7 +310,7 @@ describe('letture', () => {
 
 describe('foto', () => {
   const vuoti = { foto: [], profili: [], piatti: [] }
-  const io = () => (c.risposte.partecipazioni = [ok({ persone: { id: 'io', nome: 'Pina', cognome: 'Finta', nickname: null, foto: null } })])
+  const io = () => (c.risposte.partecipazioni = [ok({ persone: { id: 'io', nome: 'Pina', foto: null } })])
 
   it.each([
     ['elimina_foto', (a: ReturnType<typeof api>) => a.eliminaFoto('f')],

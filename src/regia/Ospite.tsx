@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { Api, MiaEdizione, StatoOspite } from '../api/tipi'
-import { erroreNickname, nomeBreve, nomeMostrato } from '../lib/nomi'
+import { erroreNickname } from '../lib/nomi'
 import { Campo } from '../ui/Campo'
 import { Ritratto } from '../ui/Ritratto'
 import { Conferma } from './Conferma'
@@ -30,7 +30,7 @@ export function Ospite(proprieta: Proprieta) {
   const { api, ospite } = proprieta
   const id = useId()
   const [aperto, setAperto] = useState(false)
-  const nome = nomeMostrato(ospite)
+  const nome = ospite.nome
   const tasto = aperto ? 'Nascondi' : 'Gestisci'
   return (
     <li>
@@ -61,12 +61,12 @@ function Gestione(proprieta: Proprieta) {
   const [rinomina, setRinomina] = useState(false)
   const [esito, setEsito] = useState<string | null>(null)
   const { persona } = ospite
-  const nome = nomeBreve(ospite)
+  const nome = ospite.nome
   if (rinomina) return <Rinomina {...proprieta} chiudi={() => setRinomina(false)} />
   return (
     <>
       {ospite.top5_chiuso && edizione.stato !== 'conclusa' && <Riapri {...proprieta} fatto={() => setEsito(RIAPERTO)} />}
-      <button type="button" className="bottone contorno piccolo" onClick={() => setRinomina(true)}>Rinomina</button>
+      <button type="button" className="bottone contorno piccolo" onClick={() => setRinomina(true)}>Cambia nickname</button>
       <Conferma
         testo="Azzera il PIN" si="Sì, azzera" aspetto="bottone contorno piccolo"
         chiede={`Vuoi azzerare il PIN di ${nome}? Il suo telefono esce: rientra con il codice o il link e ne sceglie uno nuovo.`}
@@ -92,34 +92,28 @@ function Riapri({ api, edizione, ospite, showIniziato, rileggi, fatto }: Proprie
   return (
     <Conferma
       testo="Riapri il voto" si="Sì, riapri" aspetto="bottone contorno piccolo"
-      chiede={`Vuoi riaprire il voto di ${nomeBreve(ospite)}? Le sue scelte restano e potrà cambiarle finché la votazione è aperta.`}
+      chiede={`Vuoi riaprire il voto di ${ospite.nome}? Le sue scelte restano e potrà cambiarle finché la votazione è aperta.`}
       azione={() => api.riapriVoto(edizione.id, ospite.persona, 'top5')} rileggi={rileggi} fatto={fatto}
     />
   )
 }
 
 function Rinomina({ api, ospite, rileggi, chiudi }: Proprieta & { chiudi: () => void }) {
-  const [nome, setNome] = useState(ospite.nome)
-  const [cognome, setCognome] = useState(ospite.cognome)
-  const [nickname, setNickname] = useState(ospite.nickname ?? '')
-  const troppoLungo = erroreNickname(nickname)
+  const [nickname, setNickname] = useState(ospite.nome)
+  const nonVa = erroreNickname(nickname)
   const { occupato, errore, fai } = useAzione(rileggi)
   async function salva(evento: FormEvent) {
     evento.preventDefault()
-    if (await fai(() => api.rinominaPersona(ospite.persona, nome.trim(), cognome.trim(), nickname.trim()))) chiudi()
+    if (await fai(() => api.rinominaPersona(ospite.persona, nickname.trim()))) chiudi()
   }
   return (
     <form noValidate onSubmit={salva}>
-      <Campo etichetta="Nome" autoComplete="off" maxLength={40} value={nome} cambia={setNome} />
-      <Campo etichetta="Cognome" autoComplete="off" maxLength={40} value={cognome} cambia={setCognome} />
-      <Campo
-        etichetta="Nickname (facoltativo)" autoComplete="off" value={nickname} cambia={setNickname} errore={troppoLungo}
-      />
-      <p className="nota">Il PIN resta lo stesso. Per rientrare dovrà scrivere il nome nuovo.</p>
+      <Campo etichetta="Nickname" autoComplete="off" value={nickname} cambia={setNickname} errore={nonVa} />
+      <p className="nota">Il PIN resta lo stesso. Per rientrare dovrà scrivere il nickname nuovo.</p>
       {errore && <p className="errore" role="alert">{spiega(errore)}.</p>}
       <div className="scelta">
-        <button type="submit" className="bottone piccolo" disabled={occupato || !nome.trim() || !cognome.trim() || !!troppoLungo}>
-          {occupato ? 'Salvo…' : 'Salva il nome'}
+        <button type="submit" className="bottone piccolo" disabled={occupato || !!nonVa}>
+          {occupato ? 'Salvo…' : 'Salva'}
         </button>
         <button type="button" className="bottone contorno piccolo" disabled={occupato} onClick={chiudi}>Annulla</button>
       </div>
@@ -129,7 +123,7 @@ function Rinomina({ api, ospite, rileggi, chiudi }: Proprieta & { chiudi: () => 
 
 /** Per chi sta per chiudere la votazione. */
 export function chiRestaFuori(ospiti: StatoOspite[]): string {
-  const incompleti = ospiti.filter((o) => !votoCompleto(o)).map(nomeMostrato)
+  const incompleti = ospiti.filter((o) => !votoCompleto(o)).map((o) => o.nome)
   if (!ospiti.length) return 'Non è ancora entrato nessuno.'
   if (!incompleti.length) return 'Tutti hanno un voto completo.'
   if (incompleti.length === 1) return `${incompleti[0]} non ha un voto completo: resterebbe fuori dalla top 5.`

@@ -25,8 +25,8 @@ const apriSerata = async (edizione: Partial<Edizione> = { top5_aperta: true }, s
   return aperta
 }
 const riga = (nome: string) =>
-  screen.getByRole('heading', { name: `${nome} Finta` }).closest('li') as HTMLElement
-const gestisci = (nome: string) => premi(`Gestisci ${nome} Finta`)
+  screen.getByRole('heading', { name: `${nome}` }).closest('li') as HTMLElement
+const gestisci = (nome: string) => premi(`Gestisci ${nome}`)
 
 describe('ospiti', () => {
   it('di ognuno dice se è presente o da casa e quante scelte ha fatto, mai quali', async () => {
@@ -90,48 +90,26 @@ describe('ospiti', () => {
     expect(avvisi()[0]).toContain('i suoi voti e le sue foto')
     expect(api.stato.partecipazioni).toHaveLength(3)
     premi('Sì, togli')
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Lia Finta' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Lia' })).toBeNull())
     expect(api.stato.partecipazioni.map((p) => p.persona)).toEqual(['pina', 'gino'])
   })
 
-  it('rinomina, e se il nome è già preso lo dice', async () => {
+  it('cambia il nickname, e se non va bene o è già preso lo dice', async () => {
     await apriSerata()
     gestisci('Lia')
-    premi('Rinomina')
-    scrivi('Nome', 'Gino')
-    premi('Salva il nome')
-    await screen.findByText("C'è già una persona con questo nome.")
-    scrivi('Nome', 'Rosalia')
-    premi('Salva il nome')
-    await screen.findByRole('heading', { name: 'Rosalia Finta' })
-  })
-
-  it('nel modulo di «Rinomina» mette, cambia e toglie il nickname, che poi si vede accanto al nome', async () => {
-    const { api } = await apriSerata()
-    gestisci('Lia')
-    premi('Rinomina')
-    expect(campo('Nickname (facoltativo)').value).toBe('')
-    scrivi('Nickname (facoltativo)', 'a'.repeat(21))
+    premi('Cambia nickname')
+    expect(campo('Nickname').value).toBe('Lia')
+    scrivi('Nickname', 'a'.repeat(21))
     expect(avvisi()).toEqual(['Il nickname può avere al massimo 20 caratteri.'])
-    expect(bottone('Salva il nome').disabled).toBe(true)
-    scrivi('Nickname (facoltativo)', ' Lilli ')
-    premi('Salva il nome')
-    await screen.findByRole('heading', { name: 'Lia Finta (Lilli)' })
-    bottone('Nascondi Lia Finta (Lilli)')
+    expect(bottone('Salva').disabled).toBe(true)
+    scrivi('Nickname', 'gino')
+    premi('Salva')
+    await screen.findByText('Questo nickname è già di un altro ospite. Scegline uno diverso.')
+    scrivi('Nickname', ' La Rosalia ')
+    premi('Salva')
+    await screen.findByRole('heading', { name: 'La Rosalia' })
     premi('Azzera il PIN')
-    expect(avvisi()[0]).toContain('Vuoi azzerare il PIN di Lia (Lilli)?')
-    premi('Annulla')
-
-    premi('Rinomina')
-    expect(campo('Nickname (facoltativo)').value).toBe('Lilli')
-    scrivi('Nome', 'Rosalia')
-    premi('Salva il nome')
-    await screen.findByRole('heading', { name: 'Rosalia Finta (Lilli)' })
-    premi('Rinomina')
-    scrivi('Nickname (facoltativo)', '')
-    premi('Salva il nome')
-    await screen.findByRole('heading', { name: 'Rosalia Finta' })
-    expect(api.stato.persone.find((p) => p.id === 'lia')!.nickname).toBeNull()
+    expect(avvisi()[0]).toContain('Vuoi azzerare il PIN di La Rosalia?')
   })
 
   it('a serata conclusa non si tolgono ospiti', async () => {
@@ -243,7 +221,7 @@ describe('votazione', () => {
     const { api } = await apriSerata()
     const aperta = () => api.stato.edizioni[0]!.top5_aperta
     premi('Chiudi la votazione')
-    expect(avvisi()[0]).toContain('Lia Finta non ha un voto completo')
+    expect(avvisi()[0]).toContain('Lia non ha un voto completo')
     premi('Annulla')
     expect(aperta()).toBe(true)
     premi('Chiudi la votazione')

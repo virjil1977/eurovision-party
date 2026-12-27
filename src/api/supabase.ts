@@ -94,10 +94,8 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
   }
 
   const api: Api = {
-    async entra(codice, nome, cognome, pin, nickname) {
-      const parametri = {
-        p_codice: codice, p_nome: nome, p_cognome: cognome, p_pin: pin ?? null, p_nickname: nickname ?? null,
-      }
+    async entra(codice, nickname, pin) {
+      const parametri = { p_codice: codice, p_nickname: nickname, p_pin: pin ?? null }
       const accedi = () => dati(sb.auth.signInAnonymously())
       await uscita
       if (!(await haAccesso())) await accedi()
@@ -131,7 +129,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       if (ruolo === 'regia' || !(await haAccesso())) return null
       // Un ospite legge solo le proprie partecipazioni: quindi la persona è lui.
       const mia = await dati<{ persone: Persona } | null>(
-        sb.from('partecipazioni').select('persone(id, nome, cognome, nickname, foto)').limit(1).maybeSingle(),
+        sb.from('partecipazioni').select('persone(id, nome, foto)').limit(1).maybeSingle(),
       )
       return mia?.persone ?? null
     },
@@ -171,11 +169,11 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
           .order('creata', { ascending: false }),
       ),
     async risultati(edizione) {
-      const righe = await dati<(Omit<Risultato, 'nome' | 'cognome' | 'nickname' | 'foto'> & { persone: Persona })[]>(
+      const righe = await dati<(Omit<Risultato, 'nome' | 'foto'> & { persone: Persona })[]>(
         sb.from('risultati')
           .select(
             'persona, presente, punti_top5, punti_gioco2, nome_gioco2, posto_top5, totale, posto, ' +
-              'persone(nome, cognome, nickname, foto)',
+              'persone(nome, foto)',
           )
           .eq('edizione', edizione),
       )
@@ -248,8 +246,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     impostaStato: (edizione, stato) => chiama('imposta_stato', { p_edizione: edizione, p_stato: stato }),
     rigeneraCodice: (edizione) => chiama('rigenera_codice', { p_edizione: edizione }),
     azzeraPin: (persona) => chiama('azzera_pin', { p_persona: persona }),
-    rinominaPersona: (persona, nome, cognome, nickname) =>
-      chiama('rinomina_persona', { p_persona: persona, p_nome: nome, p_cognome: cognome, p_nickname: nickname }),
+    rinominaPersona: (persona, nickname) => chiama('rinomina_persona', { p_persona: persona, p_nickname: nickname }),
     rimuoviPartecipante: (edizione, persona) =>
       chiamaECancella('rimuovi_partecipante', { p_edizione: edizione, p_persona: persona }),
     eliminaPersona: (persona) => chiamaECancella('elimina_persona', { p_persona: persona }),

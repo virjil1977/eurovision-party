@@ -1,7 +1,7 @@
 import { dallaPiuRecente } from '../lib/edizioni'
 import { ErroreApi } from '../lib/errori'
 import { CODICE_VIDEO } from '../lib/youtube'
-import { chiave, edizioneFinta, nicknameFinto, type ApiFinta } from './finta'
+import { edizioneFinta, nicknameFinto, type ApiFinta } from './finta'
 import { azioneFinta, puntiPosto, salvaFinta, togliPassi, top5Iniziata as avviata, vistaFinta, votoDi } from './fintaShow'
 import type { Gioco } from './tipi'
 
@@ -99,11 +99,9 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       persona(chi).pin = null
       if (stato.io === chi) stato.io = null
     },
-    async rinominaPersona(chi, nome, cognome, nickname) {
+    async rinominaPersona(chi, nickname) {
       const p = persona(chi)
-      if (!nome.trim() || !cognome.trim()) no('dati_non_validi')
-      if (stato.persone.some((x) => x !== p && chiave(x.nome, x.cognome) === chiave(nome, cognome))) no('nome_gia_presente')
-      Object.assign(p, { nome: nome.trim(), cognome: cognome.trim(), nickname: nicknameFinto(nickname) })
+      p.nome = nicknameFinto(stato.persone, nickname, p)
     },
     async rimuoviPartecipante(ed, chi) {
       daCambiare(ed)
@@ -160,14 +158,14 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       edizione(ed)
       return partecipanti(ed)
         .map((p) => {
-          const { id, nome, cognome, nickname, foto } = persona(p.persona)
+          const { id, nome, foto } = persona(p.persona)
           return {
-            persona: id, nome, cognome, nickname, foto, presente: p.presente,
+            persona: id, nome, foto, presente: p.presente,
             top5_scelti: voti(ed, id).filter(Boolean).length, top5_chiuso: p.top5_chiuso,
             piatti_scelti: 0, piatti_chiuso: p.piatti_chiuso,
           }
         })
-        .sort((a, b) => a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome))
+        .sort((a, b) => a.nome.localeCompare(b.nome))
     },
 
     async showVista(ed) {
@@ -206,7 +204,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       }
       const persone = (await ospite.risultati(ed))
         .map(({ foto: _, ...riga }) => riga)
-        .sort((a, b) => a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome))
+        .sort((a, b) => a.nome.localeCompare(b.nome))
       return {
         edizione: { id, anno, prova, top5_esclusa, piatti_esclusa },
         risultato: (stato.ufficiali[ed] ?? []).map((c, i) => ({ posto: i + 1, ...canzone(c) })),

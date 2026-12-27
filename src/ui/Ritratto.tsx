@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { Api, Persona } from '../api/tipi'
-import { nomeIntero } from '../lib/nomi'
 import { Simbolo } from './Simbolo'
 import { useRitorno } from './useRitorno'
 
 interface Proprieta {
   api: Api
-  persona: Pick<Persona, 'nome' | 'cognome' | 'foto'>
+  persona: Pick<Persona, 'nome' | 'foto'>
   lato: number
 }
 
@@ -32,7 +31,7 @@ export function Ritratto({ api, persona, lato }: Proprieta) {
     }
   }, [api, persona, foto, ritorno])
 
-  if (!foto || pronta?.foto !== foto) return <Simbolo nome={nomeIntero(persona)} lato={lato} />
+  if (!foto || pronta?.foto !== foto) return <Simbolo nome={persona.nome} lato={lato} />
   return (
     <img className="ritratto" src={pronta.indirizzo} alt="" width={lato} height={lato} onError={() => setPronta(null)} />
   )

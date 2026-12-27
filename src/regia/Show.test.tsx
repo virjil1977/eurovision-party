@@ -39,7 +39,7 @@ describe('prima di partire', () => {
     const { api } = await apriShow({}, { top5_aperta: true })
     premi('Avvia lo show')
     expect(avvisi()[0]).toContain('La votazione è ancora aperta: si chiude per tutti')
-    expect(avvisi()[0]).toContain('Lia Finta non ha un voto completo')
+    expect(avvisi()[0]).toContain('Lia non ha un voto completo')
     expect((await api.showVista(ED)).fase).toBe('fermo')
     premi('Sì, avvia')
     await screen.findByText('Chi apre la classifica?')
@@ -92,22 +92,22 @@ describe('telecomando', () => {
     premi('Avvia lo show')
     premi('Sì, avvia')
     await screen.findByText('Chi apre la classifica?')
-    expect(comandi()).toEqual(['Gino Finta da casa', 'Pina Finta', 'Indietro', 'Ricomincia'])
+    expect(comandi()).toEqual(['Gino da casa', 'Pina', 'Indietro', 'Ricomincia'])
 
-    await tocca('Gino Finta da casa')
+    await tocca('Gino da casa')
     await screen.findByRole('button', { name: 'Mostra i punti' })
     expect(comandi()).toEqual(['Mostra i punti', 'Indietro', 'Ricomincia'])
-    expect(inTv()).toContain('Gino Finta')
+    expect(inTv()).toContain('Gino')
     expect(inTv()).not.toContain('12')
 
     await tocca('Mostra i punti')
     await screen.findByText('12 punti. Apre la classifica.')
-    expect(comandi()).toEqual(['Pina Finta', 'Indietro', 'Ricomincia'])
+    expect(comandi()).toEqual(['Pina', 'Indietro', 'Ricomincia'])
 
-    await tocca('Pina Finta')
+    await tocca('Pina')
     await screen.findByRole('button', { name: 'Mostra i punti' })
     await tocca('Mostra i punti')
-    await screen.findByText(/Vince Pina Finta!/)
+    await screen.findByText(/Vince Pina!/)
     expect(comandi()).toEqual(['Salva nello storico', 'Indietro'])
 
     await tocca('Salva nello storico')
@@ -196,7 +196,7 @@ describe('telecomando', () => {
     await act(async () => arriva())
     await screen.findByText('12 punti. Apre la classifica.')
     expect(spia).toHaveBeenCalledOnce()
-    await waitFor(() => expect(bottone('Pina Finta').disabled).toBe(false))
+    await waitFor(() => expect(bottone('Pina').disabled).toBe(false))
   })
 
   it("se un'altra regia è andata avanti si allinea, senza errori né passi doppi", async () => {
@@ -243,9 +243,9 @@ describe('telecomando', () => {
     await fai(api, 'avvia_top5')
     await fai(api, 'scegli', 'gino')
     await fai(api, 'mostra')
-    await screen.findByText('Indietro toglie dalla TV i punti di Gino Finta.')
+    await screen.findByText('Indietro toglie dalla TV i punti di Gino.')
     await tocca('Indietro')
-    await screen.findByText('Indietro annulla la scelta di Gino Finta.')
+    await screen.findByText('Indietro annulla la scelta di Gino.')
     await tocca('Indietro')
     await screen.findByText('Indietro annulla l’avvio dello show. La votazione resta chiusa.')
     await tocca('Indietro')
@@ -311,29 +311,6 @@ describe('telecomando', () => {
     await waitFor(() => expect(bottone('Indietro').disabled).toBe(false))
   })
 
-  it('il nickname sta fra parentesi ovunque si nomina qualcuno', async () => {
-    const { api } = await apriShow({
-      persone: [
-        { ...persona('pina', 'Pina'), nickname: 'Pinuccia' }, { ...persona('gino', 'Gino'), nickname: 'Gigi' },
-        { ...persona('lia', 'Lia'), nickname: 'Lilli' },
-      ],
-    })
-    premi('Avvia lo show')
-    expect(avvisi()[0]).toContain('Lia Finta (Lilli) non ha un voto completo')
-    await fai(api, 'avvia_top5')
-    await screen.findByText('Chi apre la classifica?')
-    expect(comandi().slice(0, 2)).toEqual(['Gino Finta (Gigi) da casa', 'Pina Finta (Pinuccia)'])
-    await fai(api, 'scegli', 'gino')
-    await screen.findByText('Indietro annulla la scelta di Gino Finta (Gigi).')
-    expect(inTv()).toContain('Gino Finta (Gigi) da casa')
-    await fai(api, 'mostra')
-    await screen.findByText('Indietro toglie dalla TV i punti di Gino Finta (Gigi).')
-    await fai(api, 'scegli', 'pina')
-    await fai(api, 'mostra')
-    await screen.findByText(/Scalza Gino \(Gigi\) e va in testa!/)
-    await screen.findByText(/Vince Pina Finta \(Pinuccia\)!/)
-  })
-
   it('i nomi da scegliere sono in ordine alfabetico di nome', async () => {
     const nomi = ['Zoe', 'Ada', 'Mia', 'Bea']
     const { api } = await apriShow({
@@ -342,7 +319,7 @@ describe('telecomando', () => {
     })
     await fai(api, 'avvia_top5')
     await screen.findByText('Chi apre la classifica?')
-    expect(comandi().slice(0, 4)).toEqual(['Ada Finta', 'Bea Finta', 'Mia Finta', 'Zoe Finta'])
+    expect(comandi().slice(0, 4)).toEqual(['Ada', 'Bea', 'Mia', 'Zoe'])
   })
 
   it('salvataggio con la risposta persa: dice che è fatto', async () => {

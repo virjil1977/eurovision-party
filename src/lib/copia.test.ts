@@ -6,8 +6,8 @@ import { ErroreApi } from './errori'
 import { creaCopia, nomeCopia, spazioInEsaurimento, type Avanzamento } from './copia'
 
 type Persona = CopiaSerata['persone'][number]
-const persona = (id: string, nome: string, cognome: string, altro: Partial<Persona> = {}): Persona => ({
-  persona: id, nome, cognome, nickname: null, presente: true, punti_top5: null, posto_top5: null,
+const persona = (id: string, nome: string, altro: Partial<Persona> = {}): Persona => ({
+  persona: id, nome, presente: true, punti_top5: null, posto_top5: null,
   punti_gioco2: null, nome_gioco2: null, totale: null, posto: null, ...altro,
 })
 const scatto = (autore: string, n: number) => ({
@@ -20,9 +20,9 @@ const dati = (altro: Partial<CopiaSerata> = {}): CopiaSerata => ({
   edizione: { id: 'e', anno: 2027, prova: false, top5_esclusa: false, piatti_esclusa: true },
   risultato: [{ posto: 1, paese: 'Svezia', artista: 'Åse Ünal', titolo: 'Così è' }],
   persone: [
-    persona('ugo', 'Ugo', 'Àncora'),
-    persona('lia', 'Lia', 'D’Època', { punti_top5: 0, posto_top5: 2 }),
-    persona('zoe', 'Zoë', 'Perché', { nickname: 'Zoé 🎤', presente: false, punti_top5: 12, posto_top5: 1 }),
+    persona('ugo', 'Ugo Àncora'),
+    persona('lia', 'Lia D’Època', { punti_top5: 0, posto_top5: 2 }),
+    persona('zoe', 'Zoé 🎤', { presente: false, punti_top5: 12, posto_top5: 1 }),
   ],
   voti_top5: [voto('ugo', 1, 'Svezia', 12), voto('lia', 1, 'Malta', 0), voto('zoe', 1, 'Svezia', 12)],
   voti_piatti: [],
@@ -45,17 +45,17 @@ describe('copia della serata', () => {
     const file = await apri(await creaCopia(dati(), scarica))
     expect(Object.keys(file).sort()).toEqual(['classifica.csv', 'serata.json', 'voti.csv'])
     expect(righe(file['classifica.csv']!)).toEqual([
-      'Posto Eurovision;Nome;Cognome;Nickname;Presenza;Punti top 5',
-      '1;Zoë;Perché;Zoé 🎤;da casa;12',
-      '2;Lia;D’Època;;alla festa;0',
-      ';Ugo;Àncora;;alla festa;',
+      'Posto Eurovision;Nickname;Presenza;Punti top 5',
+      '1;Zoé 🎤;da casa;12',
+      '2;Lia D’Època;alla festa;0',
+      ';Ugo Àncora;alla festa;',
     ])
     // Il voto di Ugo non era completo: i suoi punti non contano, quindi non si scrivono.
     expect(righe(file['voti.csv']!)).toEqual([
-      'Nome;Cognome;Nickname;Gioco;Posto o piatto;Scelta;Artista;Titolo;Giusta;Punti',
-      'Ugo;Àncora;;Top 5;1;Svezia;Åse Ünal;Così è;;',
-      'Lia;D’Època;;Top 5;1;Malta;Åse Ünal;Così è;no;0',
-      'Zoë;Perché;Zoé 🎤;Top 5;1;Svezia;Åse Ünal;Così è;sì;12',
+      'Nickname;Gioco;Posto o piatto;Scelta;Artista;Titolo;Giusta;Punti',
+      'Ugo Àncora;Top 5;1;Svezia;Åse Ünal;Così è;;',
+      'Lia D’Època;Top 5;1;Malta;Åse Ünal;Così è;no;0',
+      'Zoé 🎤;Top 5;1;Svezia;Åse Ünal;Così è;sì;12',
     ])
   })
 
@@ -64,33 +64,33 @@ describe('copia della serata', () => {
     const file = await apri(await creaCopia(dati({
       edizione: { id: 'e', anno: 2028, prova: false, top5_esclusa: false, piatti_esclusa: false },
       persone: [
-        persona('lia', 'Lia', 'Finta', { ...gioco, punti_top5: 0, posto_top5: 2, punti_gioco2: 20, totale: 20, posto: 1 }),
-        persona('zoe', 'Zoë', 'Finta', { ...gioco, presente: false, punti_top5: 12, posto_top5: 1 }),
+        persona('lia', 'Lia', { ...gioco, punti_top5: 0, posto_top5: 2, punti_gioco2: 20, totale: 20, posto: 1 }),
+        persona('zoe', 'Zoë', { ...gioco, presente: false, punti_top5: 12, posto_top5: 1 }),
       ],
       voti_top5: [],
       voti_piatti: [{ persona: 'lia', piatto: 'Tiramisù', risposta: 'Caffè', giusta: true }],
     }), scarica))
     expect(righe(file['classifica.csv']!)).toEqual([
-      'Posto Eurovision;Nome;Cognome;Nickname;Presenza;Punti top 5;Punti Ingrediente misterioso;Totale della serata;Posto della serata',
-      '1;Zoë;Finta;;da casa;12;;;',
-      '2;Lia;Finta;;alla festa;0;20;20;1',
+      'Posto Eurovision;Nickname;Presenza;Punti top 5;Punti Ingrediente misterioso;Totale della serata;Posto della serata',
+      '1;Zoë;da casa;12;;;',
+      '2;Lia;alla festa;0;20;20;1',
     ])
-    expect(righe(file['voti.csv']!)[1]).toBe('Lia;Finta;;Ingrediente misterioso;Tiramisù;Caffè;;;sì;')
+    expect(righe(file['voti.csv']!)[1]).toBe('Lia;Ingrediente misterioso;Tiramisù;Caffè;;;sì;')
   })
 
   it("se la top 5 è esclusa la classifica è quella del gioco dell'anno", async () => {
     const file = await apri(await creaCopia(dati({
       edizione: { id: 'e', anno: 2028, prova: false, top5_esclusa: true, piatti_esclusa: false },
       persone: [
-        persona('a', 'Ada', 'Finta', { nome_gioco2: 'Quiz', punti_gioco2: 4, totale: 4, posto: 2 }),
-        persona('b', 'Bea', 'Finta', { nome_gioco2: 'Quiz', punti_gioco2: 8, totale: 8, posto: 1 }),
+        persona('a', 'Ada', { nome_gioco2: 'Quiz', punti_gioco2: 4, totale: 4, posto: 2 }),
+        persona('b', 'Bea', { nome_gioco2: 'Quiz', punti_gioco2: 8, totale: 8, posto: 1 }),
       ],
       voti_top5: [],
     }), scarica))
     expect(righe(file['classifica.csv']!)).toEqual([
-      'Nome;Cognome;Nickname;Presenza;Punti Quiz;Totale della serata;Posto della serata',
-      'Bea;Finta;;alla festa;8;8;1',
-      'Ada;Finta;;alla festa;4;4;2',
+      'Nickname;Presenza;Punti Quiz;Totale della serata;Posto della serata',
+      'Bea;alla festa;8;8;1',
+      'Ada;alla festa;4;4;2',
     ])
   })
 
@@ -107,20 +107,20 @@ describe('copia della serata', () => {
 
   it('nemmeno il nickname, che è scritto da un ospite', async () => {
     const file = await apri(await creaCopia(dati({
-      persone: [persona('zoe', 'Zoë', 'Finta', { nickname: '=1+1;"x"', punti_top5: 12, posto_top5: 1 })],
+      persone: [persona('zoe', '=1+1;"x"', { punti_top5: 12, posto_top5: 1 })],
       voti_top5: [voto('zoe', 1, 'Svezia', 12)],
     }), scarica))
-    expect(righe(file['classifica.csv']!)[1]).toContain(`Zoë;Finta;"'=1+1;""x""";alla festa;`)
-    expect(righe(file['voti.csv']!)[1]).toContain(`Zoë;Finta;"'=1+1;""x""";Top 5;`)
+    expect(righe(file['classifica.csv']!)[1]).toContain(`"'=1+1;""x""";alla festa;`)
+    expect(righe(file['voti.csv']!)[1]).toContain(`"'=1+1;""x""";Top 5;`)
   })
 
   it('i nomi delle foto vanno bene su Windows e non si confondono', async () => {
-    const autori: [string, string, string][] = [
-      ['a', 'Zoë', 'Perché'], ['b', 'Ugo/Pio', 'Che?'], ['c', 'Ugo:Pio', 'che*'], ['d', 'Con.', 'Punto'], ['e', '..', '?'],
-      ['g', 'Lungo'.repeat(40), 'Nome'], ['h', 'Zoe\u0308', 'Perche\u0301'],
+    const autori: [string, string][] = [
+      ['a', 'Zoë Perché'], ['b', 'Ugo/Pio Che?'], ['c', 'Ugo:Pio che*'], ['d', 'Con. Punto'], ['e', '.. ?'],
+      ['g', 'Lungo'.repeat(40)], ['h', 'Zoe\u0308 Perche\u0301'],
     ]
     const file = await apri(await creaCopia(dati({
-      persone: autori.map(([id, nome, cognome]) => persona(id, nome, cognome, { nickname: 'Non qui' })),
+      persone: autori.map(([id, nome]) => persona(id, nome)),
       voti_top5: [],
       foto: [scatto('a', 1), scatto('b', 2), scatto('a', 3), scatto('c', 4), scatto('d', 5), scatto('e', 6), scatto('g', 7), scatto('h', 8)],
     }), scarica))
@@ -136,7 +136,7 @@ describe('copia della serata', () => {
     expect(file['foto/Zoë Perché_2.jpg']).toEqual(byte('e/a/3.jpg'))
     const json = JSON.parse(strFromU8(file['serata.json']!))
     expect(json.foto[2]).toEqual({ ...scatto('a', 3), file: 'foto/Zoë Perché_2.jpg' })
-    expect(json.persone[0].nome).toBe('Zoë')
+    expect(json.persone[0].nome).toBe('Zoë Perché')
   })
 
   it('una foto che non si scarica finisce in mancanti.txt e la copia prosegue', async () => {
@@ -147,12 +147,12 @@ describe('copia della serata', () => {
       if (percorso.endsWith('/2.jpg')) throw new Error('404')
       return byte(percorso)
     }, { avanza: (passo) => passi.push(passo) }))
-    expect(Object.keys(file).filter((n) => n.startsWith('foto/'))).toEqual(['foto/Zoë Perché_1.jpg', 'foto/Lia D’Època_1.jpg'])
+    expect(Object.keys(file).filter((n) => n.startsWith('foto/'))).toEqual(['foto/Zoé 🎤_1.jpg', 'foto/Lia D’Època_1.jpg'])
     const mancanti = strFromU8(file['mancanti.txt']!)
-    expect(mancanti).toContain('foto/Zoë Perché_2.jpg, caricata il 15/05/2027')
+    expect(mancanti).toContain('foto/Zoé 🎤_2.jpg, caricata il 15/05/2027')
     expect(mancanti).not.toContain('_1.jpg')
     expect(JSON.parse(strFromU8(file['serata.json']!)).foto.map((f: { file: string | null }) => f.file)).toEqual([
-      'foto/Zoë Perché_1.jpg', null, 'foto/Lia D’Època_1.jpg',
+      'foto/Zoé 🎤_1.jpg', null, 'foto/Lia D’Època_1.jpg',
     ])
     expect(passi).toEqual([
       { fatte: 0, totale: 3, mancanti: 0 }, { fatte: 1, totale: 3, mancanti: 0 },

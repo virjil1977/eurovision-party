@@ -1,19 +1,15 @@
 import { useEffect, useReducer, useState } from 'react'
 import type { Api, StatoOspite } from '../api/tipi'
-import { nomeBreve, nomeCorto, nomeMostrato } from '../lib/nomi'
 import { Ritratto } from '../ui/Ritratto'
-import { Accorciato } from './Accorciato'
 import { Anello } from './Anello'
-import { larghezza, larghezzaACapo, sta } from './larghezza'
+import { larghezzaACapo } from './larghezza'
 
 /** Di chi partecipa, solo ciò che si può mostrare a tutti: niente sul voto. */
-export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'cognome' | 'nickname' | 'foto' | 'presente'>
+export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'foto' | 'presente'>
 
 /** Oltre, dal divano i nomi non si leggerebbero più: l'ultimo posto dice quanti altri ci sono. */
 const POSTI = 24
 const SALUTO = 6000
-/** Quanti caratteri ha in TV una riga di un nome, alla misura minima. */
-const PER_RIGA = { enormi: 60, grandi: 30, medie: 18, piccole: 14 }
 
 /** Chi partecipa, in ordine di arrivo su questo schermo. Va tenuto montato anche senza nessuno: così saluta il primo. */
 export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
@@ -28,7 +24,7 @@ export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
       <ul className={`arrivati ${caselle}`} aria-label="Chi partecipa">
         {inScena.map(({ ospite, salutato }) => (
           <li key={ospite.persona} className={salutato ? 'salutato' : undefined}>
-            <div className="scritte"><Nomi ospite={ospite} salutato={salutato} perRiga={PER_RIGA[caselle]} righe={caselle === 'piccole' && !ospite.presente ? 2 : 3} /></div>
+            <div className="scritte"><Nome testo={salutato ? `Ciao, ${ospite.nome}!` : ospite.nome} /></div>
             <Anello presente={ospite.presente} etichetta><Volto api={api} persona={ospite} /></Anello>
           </li>
         ))}
@@ -51,17 +47,8 @@ function Conteggio({ ospiti }: { ospiti: Arrivato[] }) {
   )
 }
 
-/** Il nome e, sotto, il cognome. Se il nickname non si vedrebbe tutto, il cognome si riduce all'iniziale accanto al nome. */
-function Nomi({ ospite, salutato, perRiga, righe }: { ospite: Arrivato; salutato: boolean; perRiga: number; righe: number }) {
-  const { cognome, nickname } = ospite
-  const nome = nomeBreve(ospite)
-  if (salutato) return <Nome corto={`Ciao, ${nome}!`} />
-  if (nickname && !sta(nome, perRiga, righe)) return <Nome intero={nomeMostrato(ospite)} corto={nomeCorto(ospite)} />
-  return <><Nome corto={nome} /><span className="cognome" style={larghezza(cognome)}>{cognome}</span></>
-}
-
-function Nome({ corto, intero = corto }: { corto: string; intero?: string }) {
-  return <span className="nome" style={larghezzaACapo(corto)}><Accorciato intero={intero} corto={corto} /></span>
+function Nome({ testo }: { testo: string }) {
+  return <span className="nome" style={larghezzaACapo(testo)}>{testo}</span>
 }
 
 interface Arrivo {

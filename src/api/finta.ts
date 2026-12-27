@@ -69,12 +69,16 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
   }
 }
 
-export const chiave = (nome: string, cognome: string) => `${nome} ${cognome}`.trim().replace(/\s+/g, ' ').toLowerCase()
+type PersonaFinta = StatoFinto['persone'][number]
 
-/** Ripulito come nel database, o null se è vuoto. */
-export function nicknameFinto(scritto: string): string | null {
+const stesso = (a: string, b: string) => pulisciNickname(a).toLowerCase() === pulisciNickname(b).toLowerCase()
+
+/** Ripulito, se si può dare a `chi`; altrimenti rifiuta come il database. */
+export function nicknameFinto(persone: PersonaFinta[], scritto: string, chi?: PersonaFinta): string {
   if (erroreNickname(scritto)) throw new ErroreApi('dati_non_validi')
-  return pulisciNickname(scritto) || null
+  const nome = pulisciNickname(scritto)
+  if (persone.some((p) => p !== chi && stesso(p.nome, nome))) throw new ErroreApi('nickname_occupato')
+  return nome
 }
 
 export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
@@ -142,7 +146,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
   /** Come si chiama adesso chi compare in una riga, anche se la riga è di prima. */
   const conNomi = <R extends { persona: string }>(righe: R[] = []): R[] => righe.map((riga) => {
     const p = stato.persone.find(({ id }) => id === riga.persona)
-    return p ? { ...riga, nome: p.nome, cognome: p.cognome, nickname: p.nickname } : riga
+    return p ? { ...riga, nome: p.nome } : riga
   })
   const nonSimulato = (nome: string) => async (): Promise<never> => {
     throw new Error(`apiFinta non simula ancora ${nome}`)
@@ -153,7 +157,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     avvisa,
     seguaci: () => seguaci.size,
 
-    async entra(codice, nome, cognome, pin, nickname = '') {
+    async entra(codice, nickname, pin) {
       const no = (esito: Exclude<Awaited<ReturnType<Api['entra']>>['esito'], 'ok'>) =>
         ({ esito, persona: null, edizione: null }) as const
       const scritto = codice.trim().toUpperCase()
@@ -161,18 +165,17 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       if (!invito) return no('codice_errato')
       if (erroreNickname(nickname)) return no('dati_non_validi')
       const { stato: fase } = edizione(invito.edizione)
-      let persona = stato.persone.find((p) => chiave(p.nome, p.cognome) === chiave(nome, cognome))
+      let persona = stato.persone.find((p) => stesso(p.nome, nickname))
       const partecipa = stato.partecipazioni.find((p) => p.edizione === invito.edizione && p.persona === persona?.id)
       if (fase === 'preparazione' || (fase === 'conclusa' && !partecipa)) return no('serata_chiusa')
       if (persona?.bloccata) return no('bloccato')
       if (!pin) return no(persona?.pin ? 'pin_richiesto' : 'pin_da_creare')
       if (persona?.pin && persona.pin !== pin) return no('pin_errato')
       if (!persona) {
-        persona = { id: nuovoId('persona'), nome, cognome, nickname: null, foto: null, pin }
+        persona = { id: nuovoId('persona'), nome: pulisciNickname(nickname), foto: null, pin }
         stato.persone.push(persona)
       }
       persona.pin = pin
-      persona.nickname = nicknameFinto(nickname) ?? persona.nickname
       const presente = invito.codice === scritto
       if (!partecipa) {
         stato.partecipazioni.push({
@@ -189,8 +192,8 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     async mioProfilo() {
       const persona = stato.persone.find((p) => p.id === stato.io)
       if (!persona || !mie().length) return null
-      const { id, nome, cognome, nickname, foto } = persona
-      return { id, nome, cognome, nickname, foto }
+      const { id, nome, foto } = persona
+      return { id, nome, foto }
     },
     mieEdizioni: async () => mie(),
     edizioneInCorso: async () => mie().find((e) => e.stato === 'in_corso') ?? null,
@@ -273,7 +276,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       io().foto = percorso
     },
     async impostaNickname(nickname) {
-      io().nickname = nicknameFinto(nickname)
+      io().nome = nicknameFinto(stato.persone, nickname, io())
     },
     async eliminaFoto(id) {
       for (const ed of Object.keys(stato.foto)) stato.foto[ed] = stato.foto[ed]!.filter((f) => f.id !== id)

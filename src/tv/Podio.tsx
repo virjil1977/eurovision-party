@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { Api, Edizione, InClassifica } from '../api/tipi'
-import { nomeBreve, nomeMostrato } from '../lib/nomi'
 import { conLaSerata, type Cambio } from '../lib/punteggio'
 import { Raggiera } from '../ui/Raggiera'
 import { Ritratto } from '../ui/Ritratto'
@@ -49,9 +48,7 @@ export function Podio({ api, edizione, classifica, dalVivo, suona }: Proprieta) 
               <ul>
                 {persone.map((p) => (
                   <li key={p.id}>
-                    <span className="persona" style={larghezza(nomeMostrato(p))}>
-                      <span className="nome">{nomeBreve(p)}</span> {p.cognome}
-                    </span>
+                    <span className="persona" style={larghezza(p.nome)}><span className="nome">{p.nome}</span></span>
                     <Anello presente={p.presente} etichetta><Ritratto api={api} persona={p} lato={72} /></Anello>
                   </li>
                 ))}
@@ -63,7 +60,7 @@ export function Podio({ api, edizione, classifica, dalVivo, suona }: Proprieta) 
             </div>
           ))}
       </section>
-      {altri.length > 0 && <Classifica api={api} righe={altri} nelPodio />}
+      {altri.length > 0 && <Classifica api={api} righe={altri} />}
       {complessiva && <Complessiva api={api} righe={complessiva} prova={edizione.prova} dalVivo={dalVivo} suona={suona} />}
     </div>
   )
