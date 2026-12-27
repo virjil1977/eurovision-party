@@ -1,6 +1,7 @@
 import folla from './folla.mp3'
 import { preparaBase, type Base } from './musica'
 import type { Evento } from './passi'
+import { caricaVoci, type Voci } from './voce'
 import { creaRiverbero, creaRumore, creaSala } from './strumenti'
 import { CODA_PUBBLICO, creaApplauso, DURATA, SUONI, type Suono } from './suoni'
 
@@ -10,7 +11,10 @@ const SOTTO = 0.3
 const SUBITO = 0.05
 const PIANO = 0.7
 /** Questi non coprono la musica: sotto le nazioni che compaiono la tensione deve restare. */
-const SOPRA_LA_MUSICA: Suono[] = ['nazione']
+const SOPRA_LA_MUSICA: Suono[] = ['nazione', 'annuncio', 'vincitore']
+/** Le frasi del presentatore: la musica fa posto solo mentre parla. */
+const PARLATE: Suono[] = ['annuncio', 'vincitore']
+const SOTTO_LA_VOCE = 0.45
 /** Un attimo di margine, perché la prima nota non cominci nel passato. */
 const PRONTI = 0.03
 
@@ -33,7 +37,7 @@ export function creaUscita(ctx: BaseAudioContext): AudioNode {
 export function creaBancoEffetti(ctx: BaseAudioContext, uscita: AudioNode) {
   const eco = creaSala(ctx, creaRiverbero(ctx))
   eco.connect(uscita)
-  return { ctx, uscita, eco, rumore: creaRumore(ctx), applauso: creaApplauso(ctx) }
+  return { ctx, uscita, eco, rumore: creaRumore(ctx), applauso: creaApplauso(ctx), voci: {} as Voci }
 }
 
 /** Gli altoparlanti della TV. Va creato dentro un clic: prima il browser non lascia suonare. */
@@ -47,6 +51,9 @@ export class Impianto {
   private readonly banco: ReturnType<typeof creaBancoEffetti>
   private readonly inCorso = new Set<() => void>()
   private readonly basi = new Map<Base, Promise<AudioBuffer>>()
+  /** Si abbassa un poco mentre il presentatore parla. */
+  private readonly sottoVoce = this.ctx.createGain()
+  private anno: number | null = null
   private conEffetti = false
   private base: Base | null = null
   private sfuma: ((quanto: number) => void) | null = null
@@ -58,7 +65,7 @@ export class Impianto {
     try {
       const uscita = creaUscita(this.ctx)
       this.effetti.connect(uscita)
-      this.musica.connect(this.conMusica).connect(uscita)
+      this.musica.connect(this.sottoVoce).connect(this.conMusica).connect(uscita)
       this.banco = creaBancoEffetti(this.ctx, this.effetti)
     } catch (errore) {
       // Il browser ne concede pochi: uno riuscito a metà non deve restare aperto.
@@ -88,6 +95,13 @@ export class Impianto {
     this.ctx.close().catch(() => {})
   }
 
+  /** Il presentatore dice l'anno: le sue frasi si scaricano quando si sa di che edizione si tratta. */
+  presenta(anno: number) {
+    if (anno === this.anno) return
+    this.anno = anno
+    void caricaVoci(this.ctx, anno, this.banco.voci)
+  }
+
   regola(effetti: boolean, base: Base | null, musica: boolean) {
     this.conEffetti = effetti
     // Anche il riverbero di ciò che ha appena suonato.
@@ -115,6 +129,11 @@ export class Impianto {
     let bassa = 0
     for (const { suono, tra, posto } of eventi) {
       SUONI[suono]({ ...this.banco, uscita, eco }, inizio + tra, posto)
+      if (PARLATE.includes(suono)) {
+        const { gain } = this.sottoVoce
+        gain.setTargetAtTime(SOTTO_LA_VOCE, inizio + tra, 0.06)
+        gain.setTargetAtTime(1, inizio + tra + DURATA[suono], 0.2)
+      }
       durata = Math.max(durata, tra + DURATA[suono])
       if (!SOPRA_LA_MUSICA.includes(suono)) bassa = durata - (suono === 'podio' ? CODA_PUBBLICO : 0)
     }
@@ -142,6 +161,9 @@ export class Impianto {
   interrompi() {
     if (!this.inCorso.size) return
     this.inCorso.forEach((ferma) => ferma())
+    const { gain } = this.sottoVoce
+    gain.cancelScheduledValues(this.ctx.currentTime)
+    gain.setTargetAtTime(1, this.ctx.currentTime, SUBITO)
     this.bassaFino = 0
     this.abbassa(this.ctx.currentTime, this.ctx.currentTime)
   }

@@ -99,7 +99,7 @@ export function Show(schermata: Schermata) {
         </button>
       )}
       {azioni.includes('mostra') && (
-        <p className="nota">In TV le nazioni compaiono da sole, dalla quinta alla prima, in circa 9 secondi. Se premi prima si vedono subito tutte.</p>
+        <p className="nota">In TV le nazioni compaiono da sole, dalla quinta alla prima, in circa 13 secondi. Se premi prima si vedono subito tutte.</p>
       )}
       {azioni.includes('scegli') && top5 && (
         <Scelta api={api} restanti={top5.restanti} primo={!top5.classifica.length} disabled={occupato} scegli={(chi) => void premi('scegli', chi)} />

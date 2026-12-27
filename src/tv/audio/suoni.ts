@@ -1,9 +1,12 @@
+import type { Voci } from './voce'
 import { accordo, campana, caso, soffio, tamburo, tono, type Banco } from './strumenti'
 
 // Gli effetti, tutti in fa maggiore come la musica della vigilia, così ci stanno sopra. I tempi della scena sono in passi.ts.
 
 /** Quanto dura il rullo: finisce quando compare il podio. */
 export const RULLO = 3.2
+/** Quanto dura la frase più lunga che annuncia il vincitore. */
+export const VINCITORE = 3.6
 /** Quando sale ogni gradino del podio, dal terzo posto al primo; come in tv.css. */
 export const GRADINI = { 3: 0.2, 2: 0.9, 1: 1.7 }
 
@@ -17,12 +20,34 @@ const APPLAUSO = 6.5
 export interface BancoEffetti extends Banco {
   /** Il pubblico vero, folla.mp3; finché non è arrivato, o se non arriva, gli applausi fatti qui. */
   applauso: AudioBuffer
+  /** Le frasi del presentatore già arrivate: vedi voce.ts. */
+  voci: Voci
 }
 
 /** Dal quinto posto al primo si sale. */
 const SCALA = [84, 81, 79, 77, 72]
 
+/** Una frase del presentatore, con la sala attorno; se non è arrivata, silenzio. */
+function parla(b: BancoEffetti, quando: number, frase: AudioBuffer | undefined, sala: number) {
+  if (!frase) return
+  const voce = b.ctx.createBufferSource()
+  voce.buffer = frase
+  const eco = b.ctx.createGain()
+  eco.gain.value = sala
+  voce.connect(b.uscita)
+  voce.connect(eco).connect(b.eco)
+  voce.start(quando)
+}
+
 export const SUONI = {
+  /** Il presentatore annuncia il posto, un attimo prima che compaia la nazione. */
+  annuncio(b: BancoEffetti, quando: number, posto = 1) {
+    parla(b, quando, b.voci[posto as 1 | 2 | 3 | 4 | 5], 0.25)
+  },
+  /** «And the winner of…»: prima del rullo. */
+  vincitore(b: BancoEffetti, quando: number) {
+    parla(b, quando, b.voci.vincitore, 0.4)
+  },
   /** Un concorrente entra in scena. */
   chiamata(b: BancoEffetti, quando: number) {
     tamburo(b, quando, 120, 58, { vol: 0.3, cala: 0.14, eco: 0.3 })
@@ -111,7 +136,7 @@ export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
+  annuncio: 1.6, vincitore: VINCITORE, chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
 /** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */

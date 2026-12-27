@@ -4,7 +4,7 @@ import { ULTIMI_PUNTI } from '../Scena'
 import { Impianto } from './impianto'
 import type { Base } from './musica'
 import { scena, suoniDelPasso } from './passi'
-import { DURATA, RULLO } from './suoni'
+import { DURATA, RULLO, VINCITORE } from './suoni'
 
 /** Ciò che la TV sta mostrando: vedi useSpettacolo. */
 interface InScena {
@@ -12,7 +12,7 @@ interface InScena {
   vista: VistaShow
 }
 
-/** Quando ascoltare che cosa: l'attesa del podio comincia dagli ultimi punti, come in Scena. */
+/** Quando ascoltare che cosa: l'annuncio del vincitore e il rullo contano dagli ultimi punti, come in Scena. */
 type Finale = 'lontano' | 'rullo' | 'podio' | 'festa'
 /** La musica della festa si prepara sotto gli applausi, in millisecondi dal podio: anche a un computer lento basta il tempo che durano. */
 const SOTTO_GLI_APPLAUSI = (DURATA.podio - 9) * 1000
@@ -37,6 +37,10 @@ export function useAudio(inScena: InScena | null) {
     altoparlanti.current = impianto
     impianto?.regola(effetti, base, musica)
   }, [impianto, effetti, base, musica])
+  const anno = edizione?.anno
+  useEffect(() => {
+    if (anno) impianto?.presenta(anno)
+  }, [impianto, anno])
   useEffect(() => () => impianto?.chiudi(), [impianto])
 
   const prima = useRef<InScena | null>(null)
@@ -63,12 +67,12 @@ export function useAudio(inScena: InScena | null) {
       setFinale('festa')
       return
     }
-    const fra = (quando: number, quale: 'rullo' | 'podio') =>
+    const fra = (quando: number, quale: 'vincitore' | 'rullo' | 'podio') =>
       setTimeout(() => {
-        setFinale(quale)
+        if (quale !== 'vincitore') setFinale(quale)
         altoparlanti.current?.suona([{ suono: quale, tra: 0 }])
       }, quando)
-    const orologi = [fra(ULTIMI_PUNTI - RULLO * 1000, 'rullo'), fra(ULTIMI_PUNTI, 'podio')]
+    const orologi = [fra(ULTIMI_PUNTI - (RULLO + VINCITORE) * 1000, 'vincitore'), fra(ULTIMI_PUNTI - RULLO * 1000, 'rullo'), fra(ULTIMI_PUNTI, 'podio')]
     orologi.push(setTimeout(() => setFinale('festa'), ULTIMI_PUNTI + SOTTO_GLI_APPLAUSI))
     return () => orologi.forEach(clearTimeout)
   }, [id, inShow, finito])

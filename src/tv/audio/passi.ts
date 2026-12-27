@@ -11,8 +11,10 @@ export interface Evento {
 /** I tempi delle animazioni in tv.css: se cambiano lì, cambiano qui. */
 export const TEMPI = {
   /** Le nazioni scelte, dal quinto posto al primo: valgono anche con le animazioni ridotte, perché sono l'attesa. */
-  primaNazione: 1.4,
-  fraLeNazioni: 1.8,
+  primaNazione: 2.4,
+  fraLeNazioni: 2.6,
+  /** Quanto prima della nazione il presentatore ne annuncia il posto. */
+  annuncio: 1.6,
   /** I punti dei pronostici, dal quinto posto al primo. */
   primoPunto: 0.3,
   fraIPunti: 0.45,
@@ -42,9 +44,10 @@ export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte 
     if (prima.top5?.corrente?.id === corrente.id) return []
     return [
       { suono: 'chiamata', tra: 0 },
-      ...corrente.pronostici.map(({ posto }): Evento => ({
-        suono: 'nazione', posto, tra: TEMPI.primaNazione + (5 - posto) * TEMPI.fraLeNazioni,
-      })),
+      ...corrente.pronostici.flatMap(({ posto }): Evento[] => {
+        const tra = TEMPI.primaNazione + (5 - posto) * TEMPI.fraLeNazioni
+        return [{ suono: 'annuncio', posto, tra: tra - TEMPI.annuncio }, { suono: 'nazione', posto, tra }]
+      }),
     ]
   }
 

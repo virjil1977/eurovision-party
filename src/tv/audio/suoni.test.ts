@@ -10,7 +10,10 @@ afterEach(() => void vi.unstubAllGlobals())
 it.each(Object.keys(SUONI) as Suono[])('%s: ogni nota si spegne da sé, entro i tre secondi che l’impianto le concede', (suono) => {
   const ctx = new AltoparlantiFinti()
   const vero = ctx as unknown as BaseAudioContext
-  SUONI[suono](creaBancoEffetti(vero, vero.destination), 1, 1)
+  const banco = creaBancoEffetti(vero, vero.destination)
+  // La frase più lunga che può capitare; le registrazioni vere sono misurate sotto.
+  banco.voci = { 1: ctx.createBuffer(2, 160, 100) as unknown as AudioBuffer, vincitore: ctx.createBuffer(2, 360, 100) as unknown as AudioBuffer }
+  SUONI[suono](banco, 1, 1)
   const sorgenti = ctx.nodi.filter((n) => n.inizio !== null)
   expect(sorgenti.length).toBeGreaterThan(0)
   for (const { inizio, fine, loop, buffer } of sorgenti) {

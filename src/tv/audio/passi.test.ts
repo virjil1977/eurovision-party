@@ -20,7 +20,7 @@ function vista(chi: string | null, punti: number[] | null, classifica: Riga[] = 
   }
 }
 const fermo: VistaShow = { versione: 0, fase: 'fermo', azioni: [], top5Finito: false, piattiFinito: false }
-const ENTRA = ['chiamata', ...Array(5).fill('nazione')]
+const ENTRA = ['chiamata', ...Array(5).fill(['annuncio', 'nazione']).flat()]
 const PUNTI = [12, 0, 8, 0, 0]
 const suoni = (prima: VistaShow | null, dopo: VistaShow) => suoniDelPasso(prima, dopo).map((e) => e.suono)
 
@@ -34,7 +34,10 @@ it('le nazioni compaiono dalla quinta alla prima, anche con le animazioni ridott
   for (const ridotte of [false, true]) {
     const nazioni = suoniDelPasso(vista(null, null), vista('ada', null), ridotte).filter((e) => e.suono === 'nazione')
     expect(nazioni.sort((a, b) => a.tra - b.tra).map((e) => e.posto)).toEqual([5, 4, 3, 2, 1])
-    expect(nazioni.map((e) => e.tra)).toEqual([1.4, 3.2, 5, 6.8, 8.6].map((t) => expect.closeTo(t)))
+    expect(nazioni.map((e) => e.tra)).toEqual([2.4, 5, 7.6, 10.2, 12.8].map((t) => expect.closeTo(t)))
+    // Ogni posto è annunciato prima, dopo che la nazione di prima si è vista.
+    const annunci = suoniDelPasso(vista(null, null), vista('ada', null), ridotte).filter((e) => e.suono === 'annuncio')
+    expect(annunci.sort((a, b) => a.tra - b.tra).map((e) => [e.posto, e.tra])).toEqual([[5, 0.8], [4, 3.4], [3, 6], [2, 8.6], [1, 11.2]].map(([p, t]) => [p, expect.closeTo(t!)]))
   }
 })
 
