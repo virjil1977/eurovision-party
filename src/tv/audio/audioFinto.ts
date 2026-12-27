@@ -132,6 +132,9 @@ export class AltoparlantiFinti extends ContestoFinto {
   effetti = () => this.nodi.filter((n) => n.inizio !== null && n.fine >= this.currentTime && this.siSente(n) && !this.musica().includes(n))
 }
 
+/** Quanti campioni ha la musica della festa: basta a riconoscerla. */
+export const FESTA_FINTA = 151
+
 /** Quanti giri sono stati preparati, e con che durata. */
 export const preparati: number[] = []
 
@@ -153,4 +156,7 @@ export function conAudio() {
   vi.stubGlobal('AudioContext', AltoparlantiFinti)
   vi.stubGlobal('OfflineAudioContext', FuoriTempoFinto)
   vi.stubGlobal('AudioBuffer', BufferFinto)
+  // Delle registrazioni arriva solo la musica della festa.
+  Object.assign(AltoparlantiFinti.prototype, { decodeAudioData: async () => new BufferFinto({ length: FESTA_FINTA, sampleRate: 1 }) })
+  vi.stubGlobal('fetch', vi.fn(async (da: string) => ({ ok: String(da).includes('festa'), arrayBuffer: async () => new ArrayBuffer(0) })))
 }

@@ -1,9 +1,24 @@
+import festa from './festa.mp3'
 import { accordo, campana, creaRiverbero, creaRumore, creaSala, filtro, soffio, tamburo, tono, nota, type Banco } from './strumenti'
 
-// Le tre basi, scritte per questo sito; quella della festa riprende un tema del Seicento, libero da diritti. Ognuna è un giro che ricomincia da capo senza stacco; si prepara una volta
-// sola e poi si ripete, così in ore di festa non si accumula nulla.
+// Le tre basi. Due sono scritte per questo sito; quella della festa è un brano registrato. Ognuna è un giro che
+// ricomincia senza stacco; si prepara una volta sola e poi si ripete, così in ore di festa non si accumula nulla.
 
 export type Base = 'vigilia' | 'show' | 'festa'
+
+/**
+ * La festa: le prime 72 battute di «Funky Chunk» di Kevin MacLeod (incompetech.com), licenza CC BY 4.0, che chiede di
+ * citare l'autore: lo fa la TV mentre suona, vedi Tv.tsx.
+ */
+export const AUTORE_DELLA_FESTA = '«Funky Chunk» di Kevin MacLeod (incompetech.com), CC BY 4.0'
+/** Da dove a dove si ripete, in secondi: 64 battute, dopo le prime 8. Oltre la fine il file continua uguale al punto di ripresa. */
+export const GIRO_DELLA_FESTA = { da: 16.6956, a: 150.2609 }
+
+export async function caricaFesta(ctx: BaseAudioContext): Promise<AudioBuffer> {
+  const risposta = await fetch(festa)
+  if (!risposta.ok) throw new Error(`festa.mp3: ${risposta.status}`)
+  return ctx.decodeAudioData(await risposta.arrayBuffer())
+}
 
 interface Brano {
   /** Quanto dura un battito, in secondi. */
@@ -117,101 +132,7 @@ const SHOW: Brano = {
   },
 }
 
-/**
- * Il preludio del «Te Deum» di Charpentier (1690 circa), la sigla dell'Eurovisione: per ogni battuta battito, nota,
- * durata. Qui è in fa; la prima nota sta nella battuta che precede.
- */
-const TEMA: [number, number, number][][] = [
-  [[0, 77, 1], [1, 77, 0.5], [1.5, 79, 0.5], [2, 81, 1], [3, 77, 1]],
-  [[0, 84, 2], [2, 81, 1.5], [3.5, 81, 0.5]],
-  [[0, 82, 1], [1, 84, 0.5], [1.5, 82, 0.5], [2, 81, 0.5], [2.5, 82, 0.5], [3, 84, 1]],
-  [[0, 79, 0.5], [0.5, 77, 0.5], [1, 79, 0.5], [1.5, 81, 0.5], [2, 79, 1], [3, 72, 1]],
-  [[0, 77, 1], [1, 77, 0.5], [1.5, 79, 0.5], [2, 81, 1], [3, 77, 1]],
-  [[0, 84, 2], [2, 81, 1.5], [3.5, 81, 0.5]],
-  [[0, 82, 0.5], [0.5, 84, 0.5], [1, 81, 0.5], [1.5, 82, 0.5], [2, 79, 1.5], [3.5, 77, 0.5]],
-  [[0, 77, 2.5]],
-]
-/** Il ritornello, nostro, che gli risponde. L'ultima battuta è tutta del rullante. */
-const RITORNELLO: [number, number, number][][] = [
-  [[0, 81, 0.5], [0.75, 81, 0.5], [1.5, 79, 0.4], [2, 77, 0.8], [3, 74, 0.8]],
-  [[0, 77, 0.5], [0.75, 77, 0.5], [1.5, 79, 0.8], [2.5, 77, 1]],
-  [[0, 84, 0.5], [0.75, 84, 0.5], [1.5, 81, 0.4], [2, 79, 0.8], [3, 77, 0.8]],
-  [[0, 79, 0.5], [0.75, 79, 0.5], [1.5, 81, 0.8], [2.5, 79, 0.6], [3.25, 76, 0.5]],
-  [[0, 81, 0.5], [0.75, 81, 0.5], [1.5, 79, 0.4], [2, 77, 0.8], [3, 74, 0.8]],
-  [[0, 77, 0.5], [0.75, 77, 0.5], [1.5, 79, 0.4], [2, 81, 0.8], [3, 82, 0.8]],
-  [[0, 84, 0.5], [0.75, 86, 0.5], [1.5, 84, 0.4], [2, 81, 0.8], [3, 79, 0.8]],
-  [],
-]
-const [FA, SIB, DO, RE_MINORE] = [[41, 65, 69, 72], [46, 65, 70, 74], [48, 64, 67, 72], [38, 65, 69, 74]]
-/** Gli accordi, un basso e tre note, uno per battito. */
-const SOTTO_IL_TEMA = [
-  [FA, FA, FA, FA], [DO, DO, FA, FA], [SIB, SIB, FA, FA], [DO, DO, DO, DO],
-  [FA, FA, FA, FA], [DO, DO, FA, FA], [SIB, FA, DO, DO], [FA, FA, FA, FA],
-]
-const SOTTO_IL_RITORNELLO = [RE_MINORE, SIB, FA, DO, RE_MINORE, SIB, FA, DO].map((a) => [a, a, a, a])
-
-/** Tema e ritornello, poi di nuovo un tono sopra: il cambio di tonalità che all'Eurovision non manca mai. */
-const FESTA: Brano = {
-  battito: 60 / 128,
-  battute: 32,
-  volume: 0.6,
-  luce: 9000,
-  scrivi(b, i, da) {
-    const a = (quale: number) => da + quale * FESTA.battito
-    const k = i % 8
-    const ritornello = i % 16 >= 8
-    const lancio = ritornello && k === 7
-    const su = i < 16 ? 0 : 2
-    // Chi lancia sta già nella tonalità che arriva: un tono sopra, o di nuovo quella di prima.
-    const mio = lancio ? 2 - su : su
-    const accordi = (ritornello ? SOTTO_IL_RITORNELLO : SOTTO_IL_TEMA)[k]!
-
-    for (let q = 0; q < 4; q++) {
-      const [basso, ...note] = accordi[q]!.map((n) => n + mio)
-      tamburo(b, a(q), 160, 48, { vol: 0.42, cala: 0.075 })
-      soffio(b, a(q), 'bandpass', 3000, { vol: 0.05, attacco: 0.001, cala: 0.006 })
-      // Il basso salta d'ottava, come nella disco.
-      for (const [quando, n, vol] of [[q, basso!, 0.08], [q + 0.5, basso! + 12, 0.1]] as const) {
-        accordo(b, a(quando), [n], 1100, { vol, attacco: 0.006, tiene: 0.12, cala: 0.035 })
-        tono(b, a(quando), nota(n), { vol: vol * 0.9, attacco: 0.006, tiene: 0.12, cala: 0.035 })
-      }
-      accordo(b, a(q + 0.5), note, 3200, { vol: 0.042, attacco: 0.005, tiene: 0.07, cala: 0.04, eco: 0.3, lato: 0.2 })
-      soffio(b, a(q + 0.5), 'highpass', 6000, { vol: 0.14, attacco: 0.002, cala: 0.035, lato: 0.25 })
-      for (const s of [0.25, 0.75]) soffio(b, a(q + s), 'highpass', 7000, { vol: 0.05, attacco: 0.004, cala: 0.012, lato: -0.35 })
-      // Le mani: tre schiocchi vicinissimi.
-      if (q % 2) [0, 0.011, 0.023].forEach((t) => soffio(b, a(q) + t, 'bandpass', 1500, { vol: 0.2, attacco: 0.001, cala: t > 0.02 ? 0.05 : 0.005, eco: 0.35 }))
-    }
-    if (k === 0) soffio(b, a(0), 'highpass', 4500, { vol: 0.12, attacco: 0.003, cala: 0.4, eco: 0.4 })
-
-    const canto = (ritornello ? RITORNELLO : TEMA)[k]!.map(([q, n, dura]) => [q, n + mio, dura] as const)
-    // La nota che porta al tema.
-    if (lancio) canto.push([3, 72 + mio, 1])
-    for (const [q, n, dura] of canto) {
-      const tiene = dura * FESTA.battito * 0.7
-      if (ritornello && !lancio) {
-        accordo(b, a(q), [n - 12, n], 3600, { vol: 0.06, attacco: 0.008, tiene, cala: 0.05, eco: 0.4, lato: -0.15 })
-        campana(b, a(q), n, { vol: 0.09, cala: 0.16, eco: 0.4 }, 0.9)
-      } else {
-        // Le trombe, e la seconda volta anche le campane sopra.
-        accordo(b, a(q), [n - 12, n], 4200, { vol: 0.08, attacco: 0.014, tiene, cala: 0.05, eco: 0.4 })
-        if (su) campana(b, a(q), n + 12, { vol: 0.05, cala: 0.2, eco: 0.6, lato: 0.3 }, 0.8)
-      }
-    }
-    // Nel ritornello un arpeggio che luccica in fondo.
-    if (ritornello) {
-      for (let s = 0; s < 16; s++) {
-        const n = accordi[0]![1 + (s % 3)]! + mio + 12
-        campana(b, a(s / 4), n, { vol: 0.022, cala: 0.07, eco: 0.5, lato: s % 2 ? 0.5 : -0.5 }, 0.5)
-      }
-    }
-    if (lancio) {
-      for (let s = 0; s < 14; s++) soffio(b, a(s / 4), 'bandpass', 1900, { vol: 0.05 + 0.16 * (s / 14) ** 2, attacco: 0.001, cala: 0.03, eco: 0.25 })
-      soffio(b, a(0), 'bandpass', 500, { vol: 0.12, attacco: 3.6 * FESTA.battito, cala: 0.04, eco: 0.4 }, { a: 6000, durante: 3.6 * FESTA.battito })
-    }
-  },
-}
-
-const BRANI: Record<Base, Brano> = { vigilia: VIGILIA, show: SHOW, festa: FESTA }
+const BRANI: Record<Exclude<Base, 'festa'>, Brano> = { vigilia: VIGILIA, show: SHOW }
 
 /** Quante battute si preparano alla volta: tutte insieme il browser ci metterebbe dieci volte tanto. */
 const INSIEME = 2
@@ -221,7 +142,7 @@ const FREQUENZA = 24_000
 const CODA = 5
 
 /** Suona la base in anticipo, fuori dal tempo vero, e la restituisce pronta da ripetere. */
-export async function preparaBase(base: Base): Promise<AudioBuffer> {
+export async function preparaBase(base: Exclude<Base, 'festa'>): Promise<AudioBuffer> {
   const { battito, battute, volume, luce, scrivi } = BRANI[base]
   const battuta = battito * 4
   const giro = new AudioBuffer({ length: Math.round(battuta * battute * FREQUENZA), numberOfChannels: 2, sampleRate: FREQUENZA })

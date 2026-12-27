@@ -3,6 +3,7 @@ import type { Api } from '../api/tipi'
 import { prossimaFinale } from '../lib/finali'
 import { SoloRegia } from '../regia/SoloRegia'
 import { AttivaAudio } from './AttivaAudio'
+import { AUTORE_DELLA_FESTA } from './audio/musica'
 import { useAudio } from './audio/useAudio'
 import { Cartello } from './Cartello'
 import { ContoAllaRovescia } from './ContoAllaRovescia'
@@ -42,6 +43,7 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
   return (
     <div className={useMouseFermo() ? 'tv ferma' : 'tv'}>
       <main>{scena}</main>
+      {audio.festa && <small className="autore">Musica: {AUTORE_DELLA_FESTA}</small>}
       {errore && <p className="senza-rete" role="status">Collegamento interrotto: riprovo fra poco.</p>}
       <div className="comandi">
         <SchermoIntero />

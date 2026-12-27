@@ -11,9 +11,9 @@ it.each(Object.keys(SUONI) as Suono[])('%s: ogni nota si spegne da sé, entro i 
   const ctx = new AltoparlantiFinti()
   const vero = ctx as unknown as BaseAudioContext
   const banco = creaBancoEffetti(vero, vero.destination)
-  // La frase più lunga che può capitare; le registrazioni vere sono misurate sotto.
-  banco.voci = { 1: ctx.createBuffer(2, 160, 100) as unknown as AudioBuffer, vincitore: ctx.createBuffer(2, 360, 100) as unknown as AudioBuffer }
-  SUONI[suono](banco, 1, 1)
+  // Le frasi più lunghe che possono capitare; quelle vere le misura voce.test.ts.
+  banco.voci = { prova: ctx.createBuffer(2, 145, 100) as unknown as AudioBuffer, 'posto-1': ctx.createBuffer(2, 160, 100) as unknown as AudioBuffer, vincitore: ctx.createBuffer(2, 360, 100) as unknown as AudioBuffer }
+  SUONI[suono](banco, 1, 1, 'prova')
   const sorgenti = ctx.nodi.filter((n) => n.inizio !== null)
   expect(sorgenti.length).toBeGreaterThan(0)
   for (const { inizio, fine, loop, buffer } of sorgenti) {
@@ -24,7 +24,7 @@ it.each(Object.keys(SUONI) as Suono[])('%s: ogni nota si spegne da sé, entro i 
   }
 })
 
-it.each([['vigilia', 24 * 4 * 0.6], ['show', (16 * 4 * 60) / 116], ['festa', 60]] as const)(
+it.each([['vigilia', 24 * 4 * 0.6], ['show', (16 * 4 * 60) / 116]] as const)(
   'la base «%s» ricomincia senza stacchi: ciò che risuona oltre la fine torna all’inizio', async (base, durata) => {
     // Ogni pezzo preparato è fatto di soli 1: nel giro devono esserci tutti, ugualmente ripartiti.
     let campioni = 0

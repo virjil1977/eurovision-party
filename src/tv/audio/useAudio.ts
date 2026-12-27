@@ -14,8 +14,8 @@ interface InScena {
 
 /** Quando ascoltare che cosa: l'annuncio del vincitore e il rullo contano dagli ultimi punti, come in Scena. */
 type Finale = 'lontano' | 'rullo' | 'podio' | 'festa'
-/** La musica della festa si prepara sotto gli applausi, in millisecondi dal podio: anche a un computer lento basta il tempo che durano. */
-const SOTTO_GLI_APPLAUSI = (DURATA.podio - 9) * 1000
+/** La musica della festa entra sotto gli ultimi applausi, in millisecondi dal podio. */
+const SOTTO_GLI_APPLAUSI = (DURATA.podio - 4) * 1000
 
 /**
  * I suoni della TV: seguono la vista, mai il disegno della pagina, e obbediscono ai due interruttori dell'edizione.
@@ -89,7 +89,7 @@ export function useAudio(inScena: InScena | null) {
   }, [])
 
   const serve = !edizione || (edizione.stato !== 'conclusa' && (effetti || musica))
-  return { daAttivare: 'AudioContext' in window && !acceso && serve, attiva }
+  return { daAttivare: 'AudioContext' in window && !acceso && serve, attiva, festa: acceso && musica && base === 'festa' }
 }
 
 const animazioniRidotte = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false

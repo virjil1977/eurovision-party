@@ -70,7 +70,7 @@ const conVista = (vista: VistaShow) => apri({ viste: { [ED]: vista } })
 const classifica = () => screen.getByRole('list', { name: 'Classifica' })
 const righe = () => within(classifica()).getAllByRole('listitem').map((r) => r.textContent)
 const testo = () => document.body.textContent!
-const finisceIlPodio = () => act(() => vi.advanceTimersByTimeAsync(15_000))
+const finisceIlPodio = () => act(() => vi.advanceTimersByTimeAsync(18_000))
 
 describe('accesso', () => {
   it("senza la regia chiede l'accesso, poi apre la TV", async () => {
@@ -170,7 +170,7 @@ describe('prima dello show', () => {
     const { api } = apri({ edizioni: [] })
     await screen.findByRole('heading', { name: 'Eurovision Party' })
     api.stato.edizioni.push(edizioneFinta())
-    await act(() => vi.advanceTimersByTimeAsync(15_000))
+    await act(() => vi.advanceTimersByTimeAsync(18_000))
     await screen.findByText('CASA2345')
   })
 })

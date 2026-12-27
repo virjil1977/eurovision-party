@@ -12,7 +12,7 @@ function vista(chi: string | null, punti: number[] | null, classifica: Riga[] = 
     versione: 1, fase: 'top5', azioni: [], top5Finito: false, piattiFinito: false,
     top5: {
       corrente: chi === null ? null : {
-        id: chi, nome: chi, cognome: 'Finta', nickname: null, foto: null, presente: true, totale: punti && 0,
+        id: chi, nome: chi, cognome: 'Finta', nickname: null, foto: null, presente: true, totale: punti && punti.reduce((a, b) => a + b),
         pronostici: [1, 2, 3, 4, 5].map((posto) => ({ posto, paese: 'Malta', punti: punti?.[posto - 1] ?? null })),
       },
       classifica: classifica.map(riga), restanti: [],
@@ -20,7 +20,7 @@ function vista(chi: string | null, punti: number[] | null, classifica: Riga[] = 
   }
 }
 const fermo: VistaShow = { versione: 0, fase: 'fermo', azioni: [], top5Finito: false, piattiFinito: false }
-const ENTRA = ['chiamata', ...Array(5).fill(['annuncio', 'nazione']).flat()]
+const ENTRA = ['chiamata', ...Array(5).fill(['annuncio', 'nazione', 'legge']).flat()]
 const PUNTI = [12, 0, 8, 0, 0]
 const suoni = (prima: VistaShow | null, dopo: VistaShow) => suoniDelPasso(prima, dopo).map((e) => e.suono)
 
@@ -34,18 +34,29 @@ it('le nazioni compaiono dalla quinta alla prima, anche con le animazioni ridott
   for (const ridotte of [false, true]) {
     const nazioni = suoniDelPasso(vista(null, null), vista('ada', null), ridotte).filter((e) => e.suono === 'nazione')
     expect(nazioni.sort((a, b) => a.tra - b.tra).map((e) => e.posto)).toEqual([5, 4, 3, 2, 1])
-    expect(nazioni.map((e) => e.tra)).toEqual([2.4, 5, 7.6, 10.2, 12.8].map((t) => expect.closeTo(t)))
+    expect(nazioni.map((e) => e.tra)).toEqual([2.4, 5.6, 8.8, 12, 15.2].map((t) => expect.closeTo(t)))
     // Ogni posto è annunciato prima, dopo che la nazione di prima si è vista.
     const annunci = suoniDelPasso(vista(null, null), vista('ada', null), ridotte).filter((e) => e.suono === 'annuncio')
-    expect(annunci.sort((a, b) => a.tra - b.tra).map((e) => [e.posto, e.tra])).toEqual([[5, 0.8], [4, 3.4], [3, 6], [2, 8.6], [1, 11.2]].map(([p, t]) => [p, expect.closeTo(t!)]))
+    expect(annunci.sort((a, b) => a.tra - b.tra).map((e) => [e.posto, e.tra])).toEqual([[5, 0.8], [4, 4], [3, 7.2], [2, 10.4], [1, 13.6]].map(([p, t]) => [p, expect.closeTo(t!)]))
   }
+})
+
+it('di un paese che non è in elenco compare solo il nome', () => {
+  const dopo = vista('ada', null)
+  dopo.top5!.corrente!.pronostici[0]!.paese = 'Atlantide'
+  dopo.top5!.corrente!.pronostici[1]!.paese = ' regno  UNITO'
+  const lette = suoniDelPasso(vista(null, null), dopo).flatMap((e) => e.frase ?? [])
+  expect(lette).toEqual(['paese-united-kingdom', 'paese-malta', 'paese-malta', 'paese-malta'])
 })
 
 it('i punti suonano dal quinto posto al primo, poi il nome arriva in classifica', () => {
   const eventi = suoniDelPasso(vista('ada', null), vista('ada', PUNTI, [['ada', 1]]))
-  expect([...eventi].sort((a, b) => a.tra - b.tra).map((e) => [e.suono, e.posto])).toEqual([
-    ['sbagliato', 5], ['sbagliato', 4], ['giusto', 3], ['sbagliato', 2], ['giusto', 1], ['arrivo', undefined],
+  expect([...eventi].sort((a, b) => a.tra - b.tra).map((e) => [e.suono, e.posto ?? e.frase])).toEqual([
+    ['sbagliato', 5], ['sbagliato', 4], ['giusto', 3], ['legge', 'punti-8'], ['sbagliato', 2], ['giusto', 1], ['legge', 'punti-12'], ['legge', 'punti-20'], ['arrivo', undefined],
   ])
+  // Una frase per volta.
+  const voce = eventi.filter((e) => e.suono === 'legge').map((e) => e.tra).sort((a, b) => a - b)
+  expect(voce).toEqual([2.82, 5.22, 6.3].map((t) => expect.closeTo(t)))
 })
 
 it.each<[string, Riga[], boolean]>([
@@ -73,7 +84,7 @@ it.each<[string, VistaShow | null, VistaShow]>([
 
 it('se una lettura salta la scelta, i punti svelati si sentono lo stesso, e solo i suoi', () => {
   const eventi = suoni(vista('ada', PUNTI, [['ada', 1]]), vista('ugo', PUNTI, [['ada', 1], ['ugo', 1]]))
-  expect(eventi).toHaveLength(6)
+  expect(eventi).toHaveLength(9)
   expect(eventi).not.toContain('chiamata')
 })
 
@@ -82,16 +93,19 @@ it('con le animazioni ridotte tutto sta in un attimo, nello stesso ordine', () =
   const ordine = (ridotte: boolean) => suoniDelPasso(prima, dopo, ridotte).sort((a, b) => a.tra - b.tra)
   const punti = ordine(true).filter((e) => e.posto)
   expect(punti).toEqual(ordine(false).filter((e) => e.posto).map((e) => ({ ...e, tra: expect.any(Number) })))
+  // La voce dice solo il totale.
+  expect(ordine(true).filter((e) => e.suono === 'legge').map((e) => e.frase)).toEqual(['punti-20'])
   expect(Math.max(...punti.map((e) => e.tra))).toBeLessThan(0.3)
   expect(ordine(true).at(-1)).toMatchObject({ suono: 'primo', tra: expect.closeTo(0.6) })
 })
 
 it('i tempi sono quelli delle animazioni in tv.css', () => {
-  const css = readFileSync('src/tv/tv.css', 'utf8')
+  const css = readFileSync('src/tv/tv.css', 'utf8').replaceAll('\r', '')
   expect(css).toContain(`--quando: calc(${TEMPI.primoPunto}s + (5 - var(--n)) * ${TEMPI.fraIPunti}s)`)
   // Una volta con il movimento e una senza.
   expect(css.split(`calc(${TEMPI.primaNazione}s + (5 - var(--n)) * ${TEMPI.fraLeNazioni}s)`)).toHaveLength(3)
   expect(css).toMatch(new RegExp(`\\.svelato ~ \\.classifica \\.evidenza \\{\\s*animation-delay: ${TEMPI.riga}s`))
+  expect(css).toContain(`.svelato .totale strong {\n  animation: scatto 0.5s ${TEMPI.totale}s`)
   for (const [posto, quando] of Object.entries(GRADINI)) {
     expect(css).toMatch(new RegExp(`\\.posto-${posto} \\{\\s*animation-delay: ${quando}s`))
   }

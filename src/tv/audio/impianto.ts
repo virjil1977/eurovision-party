@@ -1,5 +1,5 @@
 import folla from './folla.mp3'
-import { preparaBase, type Base } from './musica'
+import { caricaFesta, GIRO_DELLA_FESTA, preparaBase, type Base } from './musica'
 import type { Evento } from './passi'
 import { caricaVoci, type Voci } from './voce'
 import { creaRiverbero, creaRumore, creaSala } from './strumenti'
@@ -11,9 +11,9 @@ const SOTTO = 0.3
 const SUBITO = 0.05
 const PIANO = 0.7
 /** Questi non coprono la musica: sotto le nazioni che compaiono la tensione deve restare. */
-const SOPRA_LA_MUSICA: Suono[] = ['nazione', 'annuncio', 'vincitore']
+const SOPRA_LA_MUSICA: Suono[] = ['nazione', 'annuncio', 'legge', 'vincitore']
 /** Le frasi del presentatore: la musica fa posto solo mentre parla. */
-const PARLATE: Suono[] = ['annuncio', 'vincitore']
+const PARLATE: Suono[] = ['annuncio', 'legge', 'vincitore']
 const SOTTO_LA_VOCE = 0.45
 /** Un attimo di margine, perché la prima nota non cominci nel passato. */
 const PRONTI = 0.03
@@ -127,8 +127,8 @@ export class Impianto {
     const inizio = ctx.currentTime + PRONTI
     let durata = 0
     let bassa = 0
-    for (const { suono, tra, posto } of eventi) {
-      SUONI[suono]({ ...this.banco, uscita, eco }, inizio + tra, posto)
+    for (const { suono, tra, posto, frase } of eventi) {
+      SUONI[suono]({ ...this.banco, uscita, eco }, inizio + tra, posto, frase)
       if (PARLATE.includes(suono)) {
         const { gain } = this.sottoVoce
         gain.setTargetAtTime(SOTTO_LA_VOCE, inizio + tra, 0.06)
@@ -186,10 +186,21 @@ export class Impianto {
     gain.setTargetAtTime(1, this.bassaFino, PIANO)
   }
 
+  private prepara(base: Base) {
+    let pronta = this.basi.get(base)
+    if (!pronta) {
+      this.basi.set(base, (pronta = base === 'festa' ? caricaFesta(this.ctx) : preparaBase(base)))
+      // Senza rete o senza memoria la serata va avanti senza musica; la prossima volta si riprova.
+      pronta.catch(() => this.basi.delete(base))
+    }
+    return pronta
+  }
+
   private async comincia(base: Base) {
     const { ctx } = this
-    let pronta = this.basi.get(base)
-    if (!pronta) this.basi.set(base, (pronta = preparaBase(base)))
+    const pronta = this.prepara(base)
+    // Durante lo show c'è tutto il tempo di scaricare quella del podio.
+    if (base === 'show') void this.prepara('festa')
     let volume: GainNode | null = ctx.createGain()
     // Finché non è pronta non c'è nulla da sfumare: basta non farla partire.
     this.sfuma = () => (volume = null)
@@ -199,6 +210,10 @@ export class Impianto {
       const giro = ctx.createBufferSource()
       giro.buffer = buffer
       giro.loop = true
+      if (base === 'festa') {
+        giro.loopStart = GIRO_DELLA_FESTA.da
+        giro.loopEnd = GIRO_DELLA_FESTA.a
+      }
       const mio = volume
       giro.connect(mio).connect(this.musica)
       mio.gain.setValueAtTime(0, ctx.currentTime)
@@ -211,8 +226,7 @@ export class Impianto {
         giro.stop(ctx.currentTime + quanto * 8)
       }
     } catch {
-      // Senza memoria per prepararla la festa va avanti senza musica.
-      this.basi.delete(base)
+      // Vedi prepara().
     }
   }
 }

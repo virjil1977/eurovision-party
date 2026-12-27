@@ -7,6 +7,8 @@ import { accordo, campana, caso, soffio, tamburo, tono, type Banco } from './str
 export const RULLO = 3.2
 /** Quanto dura la frase più lunga che annuncia il vincitore. */
 export const VINCITORE = 3.6
+/** Quanto dura la nazione, o il punteggio, più lungo da dire. */
+const LEGGE = 1.45
 /** Quando sale ogni gradino del podio, dal terzo posto al primo; come in tv.css. */
 export const GRADINI = { 3: 0.2, 2: 0.9, 1: 1.7 }
 
@@ -42,7 +44,11 @@ function parla(b: BancoEffetti, quando: number, frase: AudioBuffer | undefined, 
 export const SUONI = {
   /** Il presentatore annuncia il posto, un attimo prima che compaia la nazione. */
   annuncio(b: BancoEffetti, quando: number, posto = 1) {
-    parla(b, quando, b.voci[posto as 1 | 2 | 3 | 4 | 5], 0.25)
+    parla(b, quando, b.voci[`posto-${posto}`], 0.25)
+  },
+  /** La nazione appena comparsa, i punti di un pronostico azzeccato o il totale: «Italy!», «Twelve points!». */
+  legge(b: BancoEffetti, quando: number, _posto?: number, frase = '') {
+    parla(b, quando, b.voci[frase], 0.25)
   },
   /** «And the winner of…»: prima del rullo. */
   vincitore(b: BancoEffetti, quando: number) {
@@ -136,7 +142,7 @@ export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  annuncio: 1.6, vincitore: VINCITORE, chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
+  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, chiamata: 1.6, nazione: 1, giusto: 0.8, sbagliato: 0.3, arrivo: 1, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
 /** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */

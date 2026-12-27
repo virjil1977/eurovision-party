@@ -128,20 +128,20 @@
 
 /* Le nazioni scelte compaiono una alla volta, dal quinto posto al primo: vedi audio/passi.ts. */
 .scopre .pronostici .paese {
-  animation: nazione 0.5s calc(2.4s + (5 - var(--n)) * 2.6s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation: nazione 0.5s calc(2.4s + (5 - var(--n)) * 3.2s) cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
 
 /* Non è un ornamento: senza, chi ha chiesto meno animazioni vedrebbe tutto subito. Compaiono, ma non si muovono. */
 @media (prefers-reduced-motion: reduce) {
   .scopre .pronostici .paese {
-    animation: compare 0.01s calc(2.4s + (5 - var(--n)) * 2.6s) backwards !important;
+    animation: compare 0.01s calc(2.4s + (5 - var(--n)) * 3.2s) backwards !important;
   }
 }
 
 /* I punti arrivano dal quinto posto al primo, poi il totale, poi si muove la classifica. I suoni della TV seguono
    questi tempi e quelli del podio: vedi audio/passi.ts. */
 .svelato .pronostici li {
-  --quando: calc(0.3s + (5 - var(--n)) * 0.45s);
+  --quando: calc(0.3s + (5 - var(--n)) * 1.2s);
   animation: spegni 0.4s var(--quando) backwards;
 }
 
@@ -150,11 +150,11 @@
 }
 
 .svelato .totale strong {
-  animation: scatto 0.5s 2.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  animation: scatto 0.5s 6.3s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
 .svelato .totale > span {
-  animation: compare 0.5s 3.1s ease-out backwards;
+  animation: compare 0.5s 7.4s ease-out backwards;
 }
 
 /* Classifica */
@@ -192,11 +192,11 @@
 }
 
 .svelato ~ .classifica li {
-  transition-delay: 3s;
+  transition-delay: 7.3s;
 }
 
 .svelato ~ .classifica .evidenza {
-  animation-delay: 3.1s;
+  animation-delay: 7.4s;
 }
 
 .classifica .posizione {
@@ -724,6 +724,16 @@
 }
 
 /* Compare solo se dura: un'interruzione di un attimo non deve distrarre nessuno. */
+/* La licenza della musica chiede di citarne l'autore. */
+.autore {
+  position: fixed;
+  left: 16px;
+  bottom: 4px;
+  font-size: 13px;
+  color: var(--chiaro);
+  opacity: 0.65;
+}
+
 .senza-rete {
   position: fixed;
   left: 16px;

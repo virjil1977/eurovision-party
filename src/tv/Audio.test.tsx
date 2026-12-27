@@ -5,8 +5,8 @@ import { regiaFinta } from '../api/fintaRegia'
 import type { AzioneShow, Edizione } from '../api/tipi'
 import { CANZONI, ED, parte, persona } from '../regia/banco'
 import { Sito } from '../Sito'
-import { altoparlanti, AltoparlantiFinti, conAudio, preparati } from './audio/audioFinto'
-import { SUONI, type Suono } from './audio/suoni'
+import { altoparlanti, AltoparlantiFinti, conAudio, FESTA_FINTA, preparati } from './audio/audioFinto'
+import { SUONI, type BancoEffetti, type Suono } from './audio/suoni'
 
 let suonati: [Suono, number][] = []
 beforeEach(() => {
@@ -17,9 +17,9 @@ beforeEach(() => {
   suonati = []
   for (const suono of Object.keys(SUONI) as Suono[]) {
     const vero = SUONI[suono]
-    vi.spyOn(SUONI, suono).mockImplementation((banco, quando, posto) => {
+    vi.spyOn(SUONI, suono).mockImplementation((banco: BancoEffetti, quando: number, posto?: number, frase?: string) => {
       suonati.push([suono, Math.round((quando - banco.ctx.currentTime) * 10) / 10])
-      vero(banco, quando, posto)
+      vero(banco, quando, posto, frase)
     })
   }
 })
@@ -70,7 +70,7 @@ async function accendi() {
 }
 const nomi = () => suonati.map(([suono]) => suono)
 /** Un concorrente in scena, poi le sue cinque nazioni. */
-const ENTRA = ['chiamata', ...Array(5).fill(['annuncio', 'nazione']).flat()]
+const ENTRA = ['chiamata', ...Array(5).fill(['annuncio', 'nazione', 'legge']).flat()]
 const daCapo = () => void (suonati = [])
 
 it('prima del clic non suona nulla e lo show va avanti; quello che è già passato non suona nemmeno dopo', async () => {
@@ -104,17 +104,17 @@ it('ogni passo suona una volta sola, anche se la vista si rilegge, e segue le an
   expect(nomi()).toEqual([])
   await passo('scegli', 'gino')
   await act(async () => api.avvisa())
-  await passano(14)
+  await passano(17)
   expect(suonati).toEqual([
-    ['chiamata', 0], ['annuncio', 11.2], ['nazione', 12.8], ['annuncio', 8.6], ['nazione', 10.2], ['annuncio', 6], ['nazione', 7.6],
-    ['annuncio', 3.4], ['nazione', 5], ['annuncio', 0.8], ['nazione', 2.4],
+    ['chiamata', 0], ['annuncio', 13.6], ['nazione', 15.2], ['legge', 15.4], ['annuncio', 10.4], ['nazione', 12], ['legge', 12.2],
+    ['annuncio', 7.2], ['nazione', 8.8], ['legge', 9], ['annuncio', 4], ['nazione', 5.6], ['legge', 5.8], ['annuncio', 0.8], ['nazione', 2.4], ['legge', 2.6],
   ])
   daCapo()
   await passo('mostra')
   await act(async () => api.avvisa())
   await passano(9)
   expect(suonati).toEqual([
-    ['giusto', 2.1], ['sbagliato', 1.7], ['sbagliato', 1.2], ['sbagliato', 0.8], ['sbagliato', 0.3], ['arrivo', 3.1],
+    ['giusto', 5.1], ['legge', 5.3], ['sbagliato', 3.9], ['sbagliato', 2.7], ['sbagliato', 1.5], ['sbagliato', 0.3], ['legge', 6.3], ['arrivo', 7.4],
   ])
 })
 
@@ -158,7 +158,7 @@ it('dopo gli ultimi punti l’annuncio del vincitore, il rullo, poi il podio qua
   await passo('avvia_top5')
   for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
   daCapo()
-  await passano(7)
+  await passano(10)
   expect(nomi()).toEqual([])
   await passano(0.3)
   expect(nomi()).toEqual(['vincitore'])
@@ -171,15 +171,15 @@ it('dopo gli ultimi punti l’annuncio del vincitore, il rullo, poi il podio qua
   // «Indietro» ferma gli applausi; svelando di nuovo si risente tutto.
   daCapo()
   await passo('indietro')
-  await passano(16)
+  await passano(19)
   expect(altoparlanti[0]!.effetti()).toEqual([])
   expect(nomi()).toEqual([])
   await passo('mostra')
-  await passano(16)
+  await passano(19)
   expect(nomi().slice(-2)).toEqual(['rullo', 'podio'])
 })
 
-it.each([['durante il rullo', 13], ['durante gli applausi', 18]])(
+it.each([['durante il rullo', 16], ['durante gli applausi', 21]])(
   'a serata già salvata gli interruttori valgono ancora subito: %s', async (_caso, secondi) => {
     const { api, passo, svela, audio } = await apri()
     const tv = await accendi()
@@ -188,7 +188,7 @@ it.each([['durante il rullo', 13], ['durante gli applausi', 18]])(
     await passano(5)
     await act(() => api.salvaEdizione(ED))
     await passano(secondi - 5)
-    expect(nomi()).toContain(secondi < 15 ? 'rullo' : 'podio')
+    expect(nomi()).toContain(secondi < 18 ? 'rullo' : 'podio')
     expect(tv.effetti().length).toBeGreaterThan(0)
     await audio(false, true)
     expect(tv.effetti()).toEqual([])
@@ -203,7 +203,7 @@ it('«Indietro» prima del podio annulla anche il rullo', async () => {
   await passano(5)
   await passo('indietro')
   daCapo()
-  await passano(20)
+  await passano(25)
   expect(nomi()).toEqual([])
 })
 
@@ -215,7 +215,7 @@ it('aperta a show finito mostra il podio con la musica della festa, senza rifare
   monta()
   await passano(0)
   const tv = await accendi()
-  await passano(15)
+  await passano(18)
   expect(nomi()).toEqual([])
   expect(tv.musica()).toHaveLength(1)
 })
@@ -240,17 +240,18 @@ it('la musica: leggera a serata aperta, tesa durante lo show, zitta dal rullo, d
   expect(preparati).toHaveLength(quanti)
   await passo('avvia_top5')
   for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
-  await passano(10)
+  await passano(13)
   expect(tv.musica()).toHaveLength(1)
   await passano(1)
   expect(tv.musica()).toEqual([])
-  // Il podio compare 14 secondi dopo gli ultimi punti: per un po' ci sono solo gli applausi.
+  // Il podio compare 17 secondi dopo gli ultimi punti: per un po' ci sono solo gli applausi.
   await passano(5)
   expect(nomi()).toContain('podio')
   expect(tv.musica()).toEqual([])
-  await passano(6)
+  await passano(8)
   const festa = tv.musica()[0]
-  expect(festa?.buffer?.length).toBe(60 * 24_000)
+  expect(festa?.buffer?.length).toBe(FESTA_FINTA)
+  screen.getByText(/Kevin MacLeod/)
   // Salvare la serata non la ferma: il podio è ancora lì.
   await act(() => api.salvaEdizione(ED))
   await passano(120)
@@ -258,6 +259,7 @@ it('la musica: leggera a serata aperta, tesa durante lo show, zitta dal rullo, d
   // «Musica» spenta la ferma.
   await act(() => api.impostaAudio(ED, { effetti: true, musica: false }))
   expect(tv.musica()).toEqual([])
+  expect(screen.queryByText(/Kevin MacLeod/)).toBeNull()
 })
 
 it('senza effetti non ci sono applausi: la musica della festa parte con il podio', async () => {
@@ -266,14 +268,14 @@ it('senza effetti non ci sono applausi: la musica della festa parte con il podio
   await audio(false, true)
   await passo('avvia_top5')
   for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
-  await passano(16)
+  await passano(18)
   expect(document.querySelector('.podio')).not.toBeNull()
-  expect(tv.musica()[0]?.buffer?.length).toBe(60 * 24_000)
+  expect(tv.musica()[0]?.buffer?.length).toBe(FESTA_FINTA)
   // «Indietro» riporta la musica dello show.
   await passo('indietro')
   await passano(1)
   expect(tv.musica()).toHaveLength(1)
-  expect(tv.musica()[0]!.buffer!.length).not.toBe(60 * 24_000)
+  expect(tv.musica()[0]!.buffer!.length).not.toBe(FESTA_FINTA)
 })
 
 it.each<Edizione['stato']>(['preparazione', 'conclusa'])('a edizione %s non c’è musica', async (stato) => {
@@ -346,7 +348,7 @@ it('«Musica» spenta mentre una base sta già sfumando: tace subito anche quell
   for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
   // Al rullo la base dello show comincia a spegnersi piano.
   const base = tv.musica()[0]!
-  await passano(11.9)
+  await passano(14.9)
   expect(nomi()).toContain('rullo')
   const aperti = () => {
     const volumi = [base.uscite[0]!]
@@ -379,8 +381,8 @@ it('con le animazioni ridotte i punti compaiono insieme, e così suonano', async
   await passo('scegli', 'gino')
   daCapo()
   await passo('mostra')
-  expect(suonati).toHaveLength(6)
-  expect(Math.max(...suonati.map(([, tra]) => tra))).toBeLessThan(0.4)
+  expect(suonati).toHaveLength(7)
+  expect(Math.max(...suonati.map(([, tra]) => tra))).toBeLessThanOrEqual(0.4)
 })
 
 it('spenta e riaccesa mentre si prepara, la musica parte una volta sola', async () => {
@@ -490,7 +492,7 @@ describe('il pubblico del podio', () => {
     const tv = await accendi()
     await passo('avvia_top5')
     for (const chi of ['gino', 'lia', 'pina']) await svela(chi)
-    await passano(16)
+    await passano(19)
     expect(nomi()).toContain('podio')
     return tv.nodi.map((n) => n.buffer)
   }
@@ -527,13 +529,17 @@ describe('il presentatore', () => {
     const dette = () => tv.nodi.flatMap((n) => (n.buffer as unknown as { nome?: string })?.nome?.match(/voce\/(.+)\.mp3/)?.[1] ?? [])
     const posti = dette()
     await passo('mostra')
+    const punti = dette().slice(posti.length)
     for (const chi of ['lia', 'pina']) await svela(chi)
-    await passano(8)
-    return { posti, vincitore: dette().at(-1) }
+    await passano(11)
+    return { posti, punti, vincitore: dette().at(-1) }
   }
 
-  it('annuncia i cinque posti e il vincitore dell’anno', async () => {
-    expect(await conAnno(2026)).toEqual({ posti: ['posto-1', 'posto-2', 'posto-3', 'posto-4', 'posto-5'], vincitore: 'vincitore-2026' })
+  it('annuncia i cinque posti con le nazioni, i punti presi, il totale e il vincitore dell’anno', async () => {
+    expect(await conAnno(2026)).toEqual({ 
+      posti: ['posto-1', 'paese-malta', 'posto-2', 'paese-belgium', 'posto-3', 'paese-iceland', 'posto-4', 'paese-albania', 'posto-5', 'paese-cyprus'],
+      punti: ['punti-12', 'punti-12'], vincitore: 'vincitore-2026',
+    })
   })
   it('un anno senza la sua frase usa quella che non lo dice', async () => {
     expect((await conAnno(2050)).vincitore).toBe('vincitore')

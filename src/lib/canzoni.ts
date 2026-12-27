@@ -10,7 +10,8 @@ export interface Lettura {
 
 const CAMPI = ['il paese', "l'artista", 'il titolo']
 const pulisci = (testo: string) => testo.trim().replace(/\s+/g, ' ')
-const chiave = (testo: string) => pulisci(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+/** Un testo come lo si confronta: senza accenti, maiuscole né spazi in più. */
+export const chiave = (testo: string) => pulisci(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Legge righe «Paese; Artista; Titolo; link YouTube», dove il link può mancare, in ordine di esibizione. */
 export function leggiCanzoni(testo: string): Lettura {
