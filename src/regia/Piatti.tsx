@@ -200,7 +200,7 @@ function Conteggi({ ospiti, piatti }: { ospiti: StatoOspite[]; piatti: number })
 
 function Elenco(parte: Parte) {
   const { api, edizione, dati: { piatti, soluzioni, partito }, rileggi } = parte
-  const [persa, setPersa] = useState<FotoPersa | null>(null)
+  const [persa, setPersa] = useBozza<FotoPersa>(`${edizione.id}/foto-persa`)
   const conclusa = edizione.stato === 'conclusa'
   // Uno spostamento alla volta: il secondo partirebbe dall'ordine di prima.
   const { occupato, errore, fai } = useAzione(rileggi)

@@ -21,10 +21,10 @@ export interface BozzaPiatto {
   giusta: number | null
   allergeni: string
   /**
-   * Solo per un piatto nuovo: come si chiamava quando si è provato a salvarlo e quali piatti c'erano prima del primo
-   * tentativo. Se si perde la risposta, così lo si riconosce e non si salva due volte.
+   * Solo per un piatto nuovo: i nomi con cui si è provato a salvarlo e quali piatti c'erano prima del primo
+   * tentativo. Se si perde la risposta, così lo si riconosce, anche cambiandogli nome, e non si salva due volte.
    */
-  inviato?: { nome: string; prima: string[] }
+  inviato?: { nomi: string[]; prima: string[] }
 }
 
 export const bozzaVuota = (): BozzaPiatto =>
@@ -39,7 +39,7 @@ export function bozzaDi({ nome, ingredienti, opzioni, allergeni }: Piatto, giust
 
 /** Il piatto nuovo di questa bozza, se un tentativo di prima era arrivato. */
 export const giaArrivato = ({ inviato }: BozzaPiatto, piatti: Piatto[]) =>
-  inviato && piatti.find((p) => !inviato.prima.includes(p.id) && chiave(p.nome) === chiave(inviato.nome))
+  inviato && piatti.find((p) => !inviato.prima.includes(p.id) && inviato.nomi.some((n) => chiave(n) === chiave(p.nome)))
 
 const righe = (testo: string) => testo.split('\n').filter((r) => chiave(r)).map(pulisci)
 
@@ -119,7 +119,10 @@ export function SchedaPiatto(proprieta: Proprieta) {
     if (!tuttoBene) return setTentativi(tentativi + 1)
     const testi = bozza.possibili.map(pulisci)
     let persa: FotoPersa | undefined
-    if (!piatto) cambia({ inviato: { nome: bozza.nome, prima: bozza.inviato?.prima ?? piatti.map((p) => p.id) } })
+    if (!piatto) {
+      const { nomi, prima } = bozza.inviato ?? { nomi: [], prima: piatti.map((p) => p.id) }
+      cambia({ inviato: { nomi: [...nomi, bozza.nome], prima } })
+    }
     const riuscito = await fai(async () => {
       let id = piatto?.id
       let ordine = piatto?.ordine
