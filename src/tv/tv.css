@@ -68,11 +68,11 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 4px;
 }
 
 .pronostici li {
-  min-height: 40px;
+  min-height: 36px;
   display: grid;
   grid-template-columns: 1.6em minmax(0, 1fr) auto;
   align-items: center;
@@ -968,7 +968,10 @@
 
   /* Concorrente */
 
+  /* Alta quanto ciò che contiene: le voci restano vicine. */
   .tv .concorrente {
+    align-self: start;
+    max-height: 100%;
     padding: calc(2.2 * var(--u)) calc(2.4 * var(--u));
     border-radius: calc(1.6 * var(--u));
     gap: calc(1.4 * var(--u));
@@ -1003,9 +1006,7 @@
   }
 
   .tv .pronostici {
-    flex: 1;
-    justify-content: space-between;
-    gap: 0;
+    gap: calc(0.3 * var(--u));
   }
 
   .tv .pronostici li {
