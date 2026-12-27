@@ -7,6 +7,7 @@ import { creaInvii } from './ospite/invii'
 import { creaNote, dimenticaNote } from './ospite/note'
 import { haPiatti, segueDaCasa, SEZIONI, TUTTE, vociPer } from './ospite/sezioni'
 import { useUscita } from './ospite/Uscita'
+import { creaRisposte } from './ospite/useRisposte'
 import { serataCorrente } from './ospite/useSerata'
 import { creaVoti } from './ospite/voto'
 import { sostituisci, usePercorso } from './percorso'
@@ -58,6 +59,8 @@ export function App({ api }: { api: Api }) {
   const persona = io?.id
   const note = useMemo(() => (persona ? creaNote(api, persona) : null), [api, persona])
   useEffect(() => note?.avvia(), [note])
+  const risposte = useMemo(() => (persona ? creaRisposte(api) : null), [api, persona])
+  useEffect(() => risposte?.avvia(), [risposte])
   const invii = useMemo(() => (persona ? creaInvii(api) : null), [api, persona])
   useEffect(() => invii?.avvia(), [invii])
   const uscita = useUscita(note, invii, () => {
@@ -74,7 +77,7 @@ export function App({ api }: { api: Api }) {
 
   if (!accesso) return <Pagina><Attesa errore={errore} riprova={() => void rileggi()} /></Pagina>
 
-  if (!io || !note || !invii || (codice && !invitoInutile)) {
+  if (!io || !note || !risposte || !invii || (codice && !invitoInutile)) {
     return (
       <Pagina>
         <Ingresso
@@ -101,7 +104,10 @@ export function App({ api }: { api: Api }) {
         esci={() => void uscita.chiedi()} occupato={uscita.occupato} bottone={uscita.bottone}
       />
       {uscita.domanda}
-      <Schermata key={giro} api={api} voti={voti} note={note} invii={invii} fuori={daCapo} letta={letta} chiamato={setNickname} />
+      <Schermata
+        key={giro} api={api} voti={voti} note={note} risposte={risposte} invii={invii}
+        fuori={daCapo} letta={letta} chiamato={setNickname}
+      />
     </Pagina>
   )
 }

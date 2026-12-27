@@ -33,7 +33,7 @@ export function Piatti(schermata: Schermata) {
   const { api } = schermata
   const { serata, voto, errore, rileggi } = useSerata(schermata, leggi)
   const edizione = serata?.edizione
-  const risposte = useRisposte(api, edizione?.id ?? null)
+  const risposte = useRisposte(schermata.risposte, edizione?.id ?? null)
   const { archivio, salvate, rifiuti } = risposte
   const fase = edizione && faseDi(edizione)
   const presente = !!edizione?.partecipazione?.presente

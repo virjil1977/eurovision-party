@@ -19,20 +19,44 @@ interface StatoRisposte {
 const RIFIUTI = new Set(['solo_alla_festa', 'votazione_chiusa', 'non_autorizzato'])
 const IGNOTE: StatoRisposte = { salvate: null, volute: {}, nonSalvate: [], errore: null, rifiuti: 0 }
 
+type ArchivioRisposte = ReturnType<typeof creaArchivio>
+
+/** Le risposte ai piatti di chi è entrato, per edizione. Come i voti vivono fuori dalle schermate. */
+export interface ArchiviRisposte {
+  di(edizione: string): ArchivioRisposte
+  /** Permette di salvare; restituisce la funzione che smette: ciò che era in coda non parte più. */
+  avvia(): () => void
+}
+
+export function creaRisposte(api: Api): ArchiviRisposte {
+  const archivi = new Map<string, ArchivioRisposte>()
+  let attivo = false
+  return {
+    di(edizione) {
+      let archivio = archivi.get(edizione)
+      if (!archivio) archivi.set(edizione, (archivio = creaArchivio(api, edizione, () => attivo)))
+      return archivio
+    },
+    avvia() {
+      attivo = true
+      return () => {
+        attivo = false
+      }
+    },
+  }
+}
+
 /** Le proprie risposte ai piatti di un'edizione. Si leggono solo quando lo chiede rileggi(). */
-export function useRisposte(api: Api, edizione: string | null) {
-  const archivio = useMemo(() => (edizione ? creaArchivio(api, edizione) : null), [api, edizione])
+export function useRisposte(risposte: ArchiviRisposte, edizione: string | null) {
+  const archivio = useMemo(() => (edizione ? risposte.di(edizione) : null), [risposte, edizione])
   const stato = useSyncExternalStore(archivio?.ascolta ?? NIENTE, () => archivio?.stato() ?? IGNOTE)
   return { ...stato, archivio }
 }
 
 const NIENTE = () => () => {}
 
-/**
- * Per piatto si salva una scelta alla volta: se intanto ne arrivano altre, dopo parte solo l'ultima. Una scelta già
- * toccata arriva fino in fondo anche se nel frattempo si cambia sezione.
- */
-function creaArchivio(api: Api, edizione: string) {
+/** Per piatto si salva una scelta alla volta: se intanto ne arrivano altre, dopo parte solo l'ultima. */
+function creaArchivio(api: Api, edizione: string, attivo: () => boolean) {
   const ascoltatori = new Set<() => void>()
   const volute = new Map<string, string | null>()
   const inViaggio = new Set<string>()
@@ -61,7 +85,7 @@ function creaArchivio(api: Api, edizione: string) {
 
   async function salva(piatto: string) {
     inViaggio.add(piatto)
-    while (volute.has(piatto)) {
+    while (attivo() && volute.has(piatto)) {
       const scelta = volute.get(piatto)!
       try {
         await api.votaPiatto(piatto, scelta)

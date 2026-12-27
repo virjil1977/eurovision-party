@@ -10,6 +10,7 @@ import { Piatti } from './Piatti'
 import { Profilo } from './Profilo'
 import { Show } from './Show'
 import { Storico } from './Storico'
+import type { ArchiviRisposte } from './useRisposte'
 import { Vota } from './Vota'
 import type { Voti } from './voto'
 
@@ -17,6 +18,7 @@ export interface Schermata {
   api: Api
   voti: Voti
   note: Note
+  risposte: ArchiviRisposte
   invii: Invii
   /** Da chiamare se si scopre che questo telefono non è più collegato: riporta all'ingresso. */
   fuori: () => void

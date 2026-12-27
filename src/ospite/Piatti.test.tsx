@@ -273,6 +273,85 @@ describe('senza rete', () => {
   })
 })
 
+describe('cambiando sezione o persona', () => {
+  const vaiA = async (sezione: string, titolo: string) => {
+    act(() => {
+      location.hash = `#/${sezione}`
+      window.dispatchEvent(new Event('hashchange'))
+    })
+    await screen.findByRole('heading', { level: 1, name: titolo })
+  }
+  const aProfilo = () => vaiA('profilo', 'Ciao, Pina!')
+  const aPiatti = () => vaiA('piatti', "Indovina l'ingrediente")
+
+  it('una scelta caduta mentre si era altrove si ritrova «Non salvata», e «Riprova» riesce', async () => {
+    const { api, vota } = await apri()
+    const attese = inSospeso(api, vota)
+    tocca('Timballo', 'Menta')
+    await aProfilo()
+    await attese[0]!.cade()
+    await aPiatti()
+    expect([scelta('Timballo'), verde('Timballo'), accanto('Timballo')]).toEqual([['Menta'], [], 'Non salvata'])
+    fireEvent.click(within(riquadro('Timballo')).getByRole('button', { name: 'Riprova' }))
+    await attese[1]!.va()
+    expect(verde('Timballo')).toEqual(['Menta'])
+    expect(mie(api)).toEqual({ p1: 'p1-Menta' })
+  })
+
+  it('tornando con la scelta in viaggio la si vede ancora, e un nuovo tocco aspetta il suo turno', async () => {
+    const { api, vota } = await apri()
+    const attese = inSospeso(api, vota)
+    tocca('Timballo', 'Curry')
+    await aProfilo()
+    await aPiatti()
+    expect([scelta('Timballo'), accanto('Timballo')]).toEqual([['Curry'], 'Salvo…'])
+    tocca('Timballo', 'Menta')
+    expect(attese).toHaveLength(1)
+    await attese[0]!.va()
+    expect(attese).toHaveLength(2)
+    await attese[1]!.va()
+    expect([scelta('Timballo'), verde('Timballo')]).toEqual([['Menta'], ['Menta']])
+    expect(mie(api)).toEqual({ p1: 'p1-Menta' })
+  })
+
+  it('chi entra dopo un altro parte da capo, e le scelte in coda del primo non partono più', async () => {
+    const { api, vota } = await apri(conRisposte({ p2: 'p2-Timo' }))
+    const attese = inSospeso(api, vota)
+    tocca('Timballo', 'Curry')
+    tocca('Timballo', 'Menta')
+    tocca('Torta', 'Anice')
+    await attese[1]!.cade()
+    fireEvent.click(screen.getByRole('button', { name: 'Esci' }))
+    await screen.findByRole('heading', { name: 'Entra alla festa' })
+    const scrivi = (nome: string, value: string) => fireEvent.change(screen.getByLabelText(nome), { target: { value } })
+    const entra = () => fireEvent.click(screen.getByRole('button', { name: 'Entra' }))
+    scrivi('Codice', 'FESTA234')
+    scrivi('Nickname', 'Gino')
+    entra()
+    await screen.findByLabelText('PIN')
+    scrivi('PIN', '1234')
+    entra()
+    await screen.findByRole('heading', { name: 'Ciao, Gino!' })
+    // La risposta alla prima scelta di Pina arriva solo adesso.
+    await attese[0]!.cade()
+    // Le risposte di Gino tardano: intanto non si deve vedere nulla di Pina.
+    let arriva = () => {}
+    vi.spyOn(api, 'mieRisposte').mockImplementationOnce(() => new Promise((si) => (arriva = () => si({}))))
+    act(() => {
+      location.hash = '#/piatti'
+      window.dispatchEvent(new Event('hashchange'))
+    })
+    await waitFor(() => expect(api.mieRisposte).toHaveBeenCalled())
+    expect(possibili()).toBe(0)
+    await act(async () => arriva())
+    await screen.findByText('Hai risposto a 0 piatti su 5.')
+    expect(NOMI.flatMap(scelta)).toEqual([])
+    expect(NOMI.map(accanto).join('')).toBe('')
+    expect(attese).toHaveLength(2)
+    expect(api.stato.risposte[ED]!.gino).toBeUndefined()
+  })
+})
+
 describe('la regia cambia i piatti, e la diretta non lo dice', () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
 
