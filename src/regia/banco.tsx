@@ -33,7 +33,7 @@ export function apri(sezione: string, stato: Partial<StatoFinto> = {}, edizione:
   return { api, ospite, ...pagina }
 }
 type Metodo = 'creaEdizione' | 'impostaStato' | 'impostaVotazione' | 'eliminaProva' | 'rigeneraCodice' | 'impostaCanzoni' | 'impostaRisultato'
-  | 'showAzione' | 'salvaEdizione' | 'impostaAudio'
+  | 'showAzione' | 'salvaEdizione' | 'impostaAudio' | 'chiudiFoto'
 /** La prossima chiamata arriva al database, ma la risposta si perde. */
 export function rispostaPersa(api: ApiFinta, metodo: Metodo) {
   const vero = api[metodo] as (...a: unknown[]) => Promise<unknown>

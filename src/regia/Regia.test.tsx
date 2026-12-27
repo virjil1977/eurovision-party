@@ -21,7 +21,7 @@ const fuori = { regiaDentro: false }
 
 describe('accesso', () => {
   it('senza accesso mostra solo il login, da ogni indirizzo della regia', async () => {
-    for (const sezione of ['', 'prepara', 'serata', 'risultato', 'show']) {
+    for (const sezione of ['', 'prepara', 'serata', 'risultato', 'show', 'dopo']) {
       const { api, unmount } = apri(sezione, fuori)
       const letture = vi.spyOn(api, 'mieEdizioni')
       await accesso()
@@ -39,7 +39,7 @@ describe('accesso', () => {
     const voci = within(screen.getByRole('navigation', { name: 'Sezioni' })).getAllByRole('link')
     expect(voci.map((v) => [v.textContent, v.getAttribute('href')])).toEqual([
       ['Prepara', '#/regia/prepara'], ['Serata', '#/regia/serata'], ['Risultato', '#/regia/risultato'],
-      ['Show', '#/regia/show'],
+      ['Show', '#/regia/show'], ['Dopo', '#/regia/dopo'],
     ])
     expect(document.body.textContent).not.toMatch(/host|piatt|ingrediente|allergen/i)
   })

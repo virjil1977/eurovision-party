@@ -169,6 +169,7 @@ function conAnni(quanti: number): Partial<StatoFinto> {
     canzoni: Object.fromEntries(['ed-2027', ...serate.map((s) => s.id)].map((id) => [id, CANZONI])),
     ufficiali: Object.fromEntries(serate.map(({ id }) => [id, UFFICIALE])),
     voti: Object.fromEntries(serate.map(({ id }, i) => [id, voto(0, i)])),
+    votiAltrui: Object.fromEntries(serate.map(({ id }, giro) => [id, Object.fromEntries(persone.map((p, i) => [p.id, voto(i, giro)]))])),
     risultati,
     foto: Object.fromEntries(serate.map(({ id, scatti }) => [id, scatti])),
     file: Object.assign({}, file, ...serate.map((s) => s.file)),
@@ -230,6 +231,9 @@ const SCENARI: Record<string, Partial<StatoFinto>> = {
     partecipazioni: serata.partecipazioni.map((p) => ({ ...p, edizione: 'prova' })),
     votiAltrui: { prova: serata.votiAltrui['ed-2027'] },
   },
+  // Dopo la serata: si sceglie in alto l'anno; lo spazio è oltre l'avviso con `dopopieno`.
+  dopo: { ...conAnni(18), regiaDentro: true, spazio: 212_400_000 },
+  dopopieno: { ...conAnni(18), regiaDentro: true, spazio: 861_000_000 },
   primavolta: { regiaDentro: true, edizioni: [], codici: [] },
 }
 

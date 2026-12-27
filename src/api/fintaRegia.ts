@@ -2,7 +2,7 @@ import { dallaPiuRecente } from '../lib/edizioni'
 import { ErroreApi } from '../lib/errori'
 import { CODICE_VIDEO } from '../lib/youtube'
 import { chiave, edizioneFinta, type ApiFinta } from './finta'
-import { azioneFinta, salvaFinta, togliPassi, top5Iniziata as avviata, vistaFinta, votoDi } from './fintaShow'
+import { azioneFinta, puntiPosto, salvaFinta, togliPassi, top5Iniziata as avviata, vistaFinta, votoDi } from './fintaShow'
 import type { Gioco } from './tipi'
 
 /** Gli account inventati della modalità finta: solo il primo è quello della regia. */
@@ -187,6 +187,34 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     async impostaAudio(ed, { effetti, musica }) {
       Object.assign(edizione(ed), { audio_effetti: effetti, audio_musica: musica })
       avvisa()
+    },
+    async chiudiFoto(ed, chiuse) {
+      edizione(ed).foto_aperte = !chiuse
+      avvisa()
+    },
+    async spazioUsato() {
+      esigi()
+      return stato.spazio
+    },
+    async copiaSerata(ed) {
+      const { id, anno, prova, stato: fase, top5_esclusa, piatti_esclusa } = edizione(ed)
+      if (fase !== 'conclusa') no('edizione_non_conclusa')
+      const canzone = (id: string) => {
+        const { paese, artista, titolo } = stato.canzoni[ed]!.find((c) => c.id === id)!
+        return { paese, artista, titolo }
+      }
+      const persone = (stato.risultati[ed] ?? [])
+        .map(({ foto: _, ...riga }) => riga)
+        .sort((a, b) => a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome))
+      return {
+        edizione: { id, anno, prova, top5_esclusa, piatti_esclusa },
+        risultato: (stato.ufficiali[ed] ?? []).map((c, i) => ({ posto: i + 1, ...canzone(c) })),
+        persone,
+        voti_top5: persone.flatMap(({ persona }) => voti(ed, persona).flatMap((c, i) =>
+          c ? [{ persona, posto: i + 1, ...canzone(c), punti: puntiPosto(stato, ed, i + 1, c) }] : [])),
+        voti_piatti: [],
+        foto: [...(stato.foto[ed] ?? [])].sort((a, b) => a.creata.localeCompare(b.creata)),
+      }
     },
   }
 }

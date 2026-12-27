@@ -35,6 +35,8 @@ export interface StatoFinto {
   file: Record<string, string>
   /** Vero se la regia è entrata su questo dispositivo. */
   regiaDentro: boolean
+  /** Byte occupati da tutte le foto. */
+  spazio: number
 }
 
 export interface ApiFinta extends Api {
@@ -87,6 +89,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     viste: {},
     file: {},
     regiaDentro: false,
+    spazio: 0,
     ...iniziale,
   }
   const seguaci = new Set<() => void>()

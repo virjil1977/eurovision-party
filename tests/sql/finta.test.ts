@@ -90,8 +90,10 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
     await passo('ricomincia') // a gioco finito non si può
     await passo('indietro')
     await passo('mostra')
+    expect(await esito(regia.copiaSerata(id))).toEqual(await esito(chiama(REGIA, 'copia_serata', id)))
     await chiama(REGIA, 'salva_edizione', id)
     await regia.salvaEdizione(id)
+    expect(await regia.copiaSerata(id)).toEqual(await chiama(REGIA, 'copia_serata', id))
     const colonne = 'persona, presente, punti_top5, posto_top5, punti_gioco2, nome_gioco2, totale, posto'
     const vere = await db.admin<{ persona: string }>(`select ${colonne} from risultati where edizione = $1`, [id])
     expect(vere).toHaveLength(5)

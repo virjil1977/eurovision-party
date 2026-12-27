@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Api, Foto } from '../api/tipi'
 import { codiceDi, messaggio } from '../lib/errori'
-import { useRitorno } from '../ui/useRitorno'
+import { useRitorno } from './useRitorno'
 
 interface Proprieta {
   api: Api
-  /** Chi guarda: elimina solo le proprie. */
-  io: string
+  /** Chi guarda, che elimina solo le proprie; null per la regia, che elimina quelle di tutti. */
+  io: string | null
   foto: Foto[]
   /** Che cosa dire se non ce ne sono. */
   vuota: string
@@ -37,7 +37,8 @@ export function Galleria({ api, io, foto, vuota, rileggi }: Proprieta) {
       ) : <p>{vuota}</p>}
       {grande && (
         <Grande
-          key={grande.id} api={api} foto={grande} mia={grande.autore === io} rileggi={rileggi} chiudi={() => setAperta(null)}
+          key={grande.id} api={api} foto={grande} mia={grande.autore === io} eliminabile={io === null || grande.autore === io}
+          rileggi={rileggi} chiudi={() => setAperta(null)}
           eliminata={() => setEliminate((prima) => [...prima, grande.id])}
         />
       )}
@@ -66,12 +67,13 @@ interface ProprietaGrande {
   api: Api
   foto: Foto
   mia: boolean
+  eliminabile: boolean
   rileggi: () => Promise<unknown>
   chiudi: () => void
   eliminata: () => void
 }
 
-function Grande({ api, foto, mia, rileggi, chiudi, eliminata }: ProprietaGrande) {
+function Grande({ api, foto, mia, eliminabile, rileggi, chiudi, eliminata }: ProprietaGrande) {
   const finestra = useRef<HTMLDialogElement>(null)
   const { indirizzo, fallita, persa, riprova } = useFile(api, foto, 'percorso')
   const [arrivata, setArrivata] = useState(false)
@@ -99,7 +101,7 @@ function Grande({ api, foto, mia, rileggi, chiudi, eliminata }: ProprietaGrande)
       <div className="sotto-foto">
         <p>{maiuscola(testo)}</p>
         <button type="button" className="bottone bianco piccolo" onClick={() => finestra.current?.close()}>Chiudi</button>
-        {mia && <Elimina elimina={() => api.eliminaFoto(foto.id)} rileggi={rileggi} eliminata={eliminata} />}
+        {eliminabile && <Elimina elimina={() => api.eliminaFoto(foto.id)} rileggi={rileggi} eliminata={eliminata} />}
       </div>
     </dialog>
   )

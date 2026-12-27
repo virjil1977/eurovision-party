@@ -23,7 +23,7 @@ const showDi = (stato: StatoFinto, ed: string): ShowFinto => stato.show[ed] ?? {
 export const top5Iniziata = (stato: StatoFinto, ed: string) =>
   showDi(stato, ed).passi.some((p) => p.azione === 'avvia_top5')
 
-const puntiPosto = (stato: StatoFinto, ed: string, posto: number, canzone: string | null) =>
+export const puntiPosto = (stato: StatoFinto, ed: string, posto: number, canzone: string | null) =>
   canzone === stato.ufficiali[ed]?.[posto - 1] ? PUNTI[posto - 1]! : 0
 
 /** Solo voti completi. */

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { Api, MiaEdizione } from '../api/tipi'
 import type { Voce } from '../ui/Testata'
+import { Dopo } from './Dopo'
 import { Prepara } from './Prepara'
 import { Risultato } from './Risultato'
 import { Serata } from './Serata'
@@ -25,4 +26,5 @@ export const SEZIONI: [Sezione, ...Sezione[]] = [
   { id: 'regia/serata', nome: 'Serata', Schermata: Serata },
   { id: 'regia/risultato', nome: 'Risultato', Schermata: Risultato },
   { id: 'regia/show', nome: 'Show', Schermata: Show },
+  { id: 'regia/dopo', nome: 'Dopo', Schermata: Dopo },
 ]
