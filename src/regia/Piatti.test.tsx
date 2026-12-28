@@ -123,6 +123,25 @@ describe('interruttore', () => {
     nonCe('Riapri le risposte')
     expect(screen.queryByText(/può già rispondere/)).toBeNull()
   })
+
+  it('finito in TV si annulla: riparte da capo, le risposte restano e si possono cambiare', async () => {
+    const { api } = await pronti([piatto(1, 'Lasagne')], { risposte: { [ED]: { gigi: { p1: 'p1-2' } } } })
+    for (const azione of ['avvia_piatti', 'piatto', 'svela'] as const) {
+      await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione)))
+    }
+    await premiPronto('Annulla il gioco e riapri le risposte')
+    premi('Sì, annulla e riapri')
+    await screen.findByText('Acceso: chi è alla festa può già rispondere.')
+    expect((await api.showVista(ED)).fase).toBe('fermo')
+    expect(api.stato.risposte[ED]).toEqual({ gigi: { p1: 'p1-2' } })
+    nonCe('Annulla il gioco e riapri le risposte')
+  })
+
+  it('se dopo è venuto lo show Eurovision rimanda a «Votazione»', async () => {
+    await pronti(TRE(), { viste: vista({ fase: 'top5', piattiFinito: true }) }, { piatti_esclusa: false })
+    nonCe('Annulla il gioco e riapri le risposte')
+    screen.getByText(/Per rifarlo da capo premi/)
+  })
 })
 
 describe('punti', () => {

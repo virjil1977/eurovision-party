@@ -300,7 +300,7 @@ describe('votazione', () => {
   describe('con il gioco dei piatti', () => {
     const TOP5: [AzioneShow, string?][] = [['avvia_top5'], ['scegli', 'pina'], ['mostra'], ['scegli', 'gino'], ['mostra']]
     const PIATTI: [AzioneShow][] = [['avvia_piatti'], ['piatto'], ['svela']]
-    const ANCHE = "Anche il gioco dei piatti, che è venuto dopo, torna all'inizio: le risposte restano."
+    const ANCHE = 'Riparte da capo anche il gioco dei piatti: le risposte date restano e si possono cambiare.'
     const ANNULLA = 'Annulla lo show e riapri la votazione'
     const giocati = async (...passi: [AzioneShow, string?][]) => {
       const possibili = ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Menta'].map((testo, i) => ({ id: `o${i}`, testo }))
@@ -318,22 +318,20 @@ describe('votazione', () => {
       await screen.findByRole('button', { name: 'Chiudi la votazione' })
     }
 
-    it('giocato prima: resta com’è, anche a classifiche unite', async () => {
+    it('giocato prima: riparte da capo anche lui, anche a classifiche unite', async () => {
       const api = await giocati(...PIATTI, ...TOP5)
       await premiPronto(ANNULLA)
-      expect(avvisi()[0]).not.toContain('piatti')
+      await waitFor(() => expect(avvisi()[0]).toContain(ANCHE))
       premi('Annulla')
       await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, 'avvia_finale')))
       await premiPronto(ANNULLA)
-      await waitFor(() => expect(avvisi()[0]).toContain(
-        "Si annulla anche l'unione delle classifiche. Se il gioco dei piatti è venuto dopo lo show, torna all'inizio anche lui: le risposte restano.",
-      ))
+      await waitFor(() => expect(avvisi()[0]).toContain(ANCHE))
       await annulla()
-      expect(api.stato.show[ED]!.passi.map((p) => p.azione)).toEqual(['avvia_piatti', 'piatto', 'svela'])
-      expect(await api.showVista(ED)).toMatchObject({ fase: 'piatti', piattiFinito: true, top5Finito: false })
+      expect(api.stato.show[ED]!.passi).toEqual([])
+      expect(api.stato.edizioni[0]).toMatchObject({ top5_aperta: true, piatti_aperta: true })
     })
 
-    it('se a metà si perde una risposta la pagina rilegge, e ritentando si finisce; i piatti giocati prima restano', async () => {
+    it('se a metà si perde una risposta la pagina rilegge, e ritentando si finisce', async () => {
       const api = await giocati(...PIATTI, ...TOP5, ['avvia_finale'], ['prossimo'])
       await premiPronto(ANNULLA)
       const vero = api.showAzione
@@ -344,15 +342,13 @@ describe('votazione', () => {
         return vista
       })
       premi('Sì, annulla e riapri')
-      // Tolta l'unione, la rilettura cambia la domanda.
       await screen.findByText(/Manca il collegamento/)
-      await waitFor(() => expect(avvisi()[0]).not.toContain('piatti'))
       expect(api.stato.edizioni[0]!.top5_aperta).toBe(false)
       expect(api.stato.show[ED]!.passi.map((p) => p.azione)).toEqual(['avvia_piatti', 'piatto', 'svela', 'avvia_top5', 'scegli', 'mostra'])
       await annulla()
-      expect(spia.mock.calls.map((c) => c[2])).toEqual(Array(7).fill('indietro'))
-      expect(api.stato.edizioni[0]!.top5_aperta).toBe(true)
-      expect(await api.showVista(ED)).toMatchObject({ fase: 'piatti', piattiFinito: true, top5Finito: false })
+      expect(spia.mock.calls.map((c) => c[2])).toEqual(Array(10).fill('indietro'))
+      expect(api.stato.edizioni[0]).toMatchObject({ top5_aperta: true, piatti_aperta: true })
+      expect((await api.showVista(ED)).fase).toBe('fermo')
     })
 
     it.each<[string, [AzioneShow][]]>([['finito', PIATTI], ['a metà', PIATTI.slice(0, 2)]])('giocato dopo, %s: torna all’inizio e la domanda lo dice', async (_caso, passi) => {
@@ -362,7 +358,7 @@ describe('votazione', () => {
       await annulla()
       expect(api.stato.show[ED]!.passi).toEqual([])
       expect(api.stato.risposte[ED]).toEqual({ pina: { p1: 'o0' } })
-      expect(api.stato.edizioni[0]!.top5_aperta).toBe(true)
+      expect(api.stato.edizioni[0]).toMatchObject({ top5_aperta: true, piatti_aperta: true })
     })
 
     it('se è solo lui a essere partito, lo show Eurovision non risulta iniziato', async () => {

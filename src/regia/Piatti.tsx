@@ -3,6 +3,7 @@ import type { Api, Piatto, Risposte, StatoOspite } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
 import { Campo } from '../ui/Campo'
 import { FotoPiatto } from '../ui/FotoPiatto'
+import { piattiPartiti, tornaIndietro } from './annulla'
 import { Conferma, Domanda } from './Conferma'
 import { useBozza, useContesto } from './contesto'
 import { bozzaDi, bozzaVuota, giaArrivato, SchedaPiatto, type BozzaPiatto, type FotoPersa } from './SchedaPiatto'
@@ -22,7 +23,9 @@ async function leggi(api: Api, edizione: string) {
   return {
     piatti, soluzioni, ospiti,
     /** Anche a gioco finito, con lo show altrove. */
-    partito: vista.fase === 'piatti' || vista.piattiFinito,
+    partito: piattiPartiti(vista),
+    /** In TV adesso ci sono i piatti: si possono annullare senza toccare lo show Eurovision. */
+    inTv: vista.fase === 'piatti',
     unite: vista.fase === 'finale',
   }
 }
@@ -53,7 +56,7 @@ export function Piatti(schermata: Schermata) {
   )
 }
 
-function Gioco({ api, edizione, dati: { ospiti, partito, unite }, rileggi }: Parte) {
+function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi }: Parte) {
   const { id, stato, piatti_esclusa: spento, piatti_aperta: aperta } = edizione
   const { segna } = useContesto()
   const { occupato, errore, fai } = useAzione(rileggi)
@@ -109,6 +112,23 @@ function Gioco({ api, edizione, dati: { ospiti, partito, unite }, rileggi }: Par
         : partito ? <p>Acceso: è già partito in TV e non si risponde più.</p>
         : stato !== 'in_corso' ? <p>Acceso: si risponde quando la serata è in corso.</p>
         : aperta && <p>Acceso: chi è alla festa può già rispondere.</p>}
+      {!spento && inTv && (
+        <Conferma
+          testo="Annulla il gioco e riapri le risposte" si="Sì, annulla e riapri" aspetto="bottone contorno largo"
+          chiede="Vuoi annullare il gioco dei piatti? Gli ingredienti svelati in TV spariscono e si riparte dal primo piatto. Le risposte date restano e si possono cambiare."
+          azione={async () => {
+            await tornaIndietro(api, id, piattiPartiti)
+            await api.impostaVotazione(id, 'piatti', true)
+          }}
+          inDubbio={() => segna({
+            riuscita: (edizioni) => edizioni.some((e) => e.id === id && e.piatti_aperta), esito: 'Fatto: le risposte sono aperte.',
+          })}
+          rileggi={rileggi}
+        />
+      )}
+      {!spento && partito && !inTv && !unite && (
+        <p className="nota">Per rifarlo da capo premi «Annulla lo show e riapri la votazione», in <a href="#/regia/serata">Votazione</a>.</p>
+      )}
       {unite && <p className="nota">Le classifiche sono già unite: per spegnerlo torna indietro nello show.</p>}
       {chiede && (
         <Domanda
