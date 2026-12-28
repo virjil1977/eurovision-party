@@ -541,6 +541,24 @@ it('se la regia ha fretta, i suoni delle nazioni che mancano si fermano', async 
   expect(inProgramma.filter((n) => tv.siSente(n))).toEqual([])
 })
 
+it('la votazione che si apre e si chiude la annuncia il presentatore, se la voce è accesa', async () => {
+  const { api, audio } = await apri({ top5_aperta: false })
+  await accendi()
+  const vota = async (aperta: boolean) => {
+    await act(() => api.impostaVotazione(ED, 'top5', aperta))
+    await passano(1)
+  }
+  await vota(true)
+  await act(async () => api.avvisa())
+  expect(suonati).toEqual([['proclama', 0.4]])
+  await vota(false)
+  expect(nomi()).toEqual(['proclama', 'proclama'])
+  await audio(true, true, false)
+  daCapo()
+  await vota(true)
+  expect(nomi()).toEqual([])
+})
+
 describe('il pubblico del podio', () => {
   const alPodio = async () => {
     const { passo, svela } = await apri()

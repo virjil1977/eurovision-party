@@ -40,20 +40,25 @@ export function Vigilia({ api, edizione, dati, conto }: {
   api: Api; edizione: MiaEdizione; dati: PrimaDelloShow | null; conto: ReactNode
 }) {
   const riquadro = useRef<HTMLDivElement>(null)
+  // «Chiusa» si dice solo dopo che è stata aperta: prima farebbe credere di essere arrivati tardi.
+  const eraAperta = useRef(false)
+  if (edizione.stato !== 'in_corso') eraAperta.current = false
+  else if (edizione.top5_aperta) eraAperta.current = true
   const grafica = [
     'scena vigilia', !dati?.foto.length && 'senza-foto', dati?.ospiti.length && 'con-ospiti', conto && 'con-conto',
   ].filter(Boolean).join(' ')
-  useScivola(riquadro, grafica, 'h1, .qr, .entra > div, .avviso-voto, .conto')
+  useScivola(riquadro, grafica, 'h1, .qr, .entra > div, .conto')
   if (!dati) {
     return (
       <Cartello titolo="Eurovision Party" conto={edizione.stato === 'preparazione' && conto}>Fra poco si comincia.</Cartello>
     )
   }
   const { codice, codiceCasa, foto, ospiti } = dati
+  const voto = edizione.top5_aperta ? 'aperta' : (eraAperta.current || ospiti.some((o) => o.votato)) && 'chiusa'
   return (
     <div ref={riquadro} className={grafica}>
       <div className="invito-tv">
-        <h1>Eurovision Party</h1>
+        {voto ? <h1 className={`stato-voto ${voto}`}>Votazione {voto}</h1> : <h1>Eurovision Party</h1>}
         <div className="entra">
           <QR indirizzo={indirizzoInvito(codice)} />
           <div>
@@ -61,7 +66,6 @@ export function Vigilia({ api, edizione, dati, conto }: {
             <p className="codice">Da casa: codice <strong>{codiceCasa}</strong></p>
           </div>
         </div>
-        {edizione.top5_aperta && <p className="avviso-voto">La votazione è aperta: indovina i primi 7!</p>}
       </div>
       {conto}
       {foto.length ? <FotoCheScorrono api={api} foto={foto} /> : <Raggiera />}

@@ -938,6 +938,67 @@
   }
 }
 
+/* La votazione si apre o si chiude: vedi Annuncio.tsx */
+
+.annuncio {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(1, 6, 38, 0.55), rgba(1, 6, 38, 0.55)),
+    url('./palco.webp') center / cover no-repeat,
+    var(--notte);
+  animation: compare 0.3s ease-out;
+}
+
+.annuncio .raggiera {
+  inset: 0;
+  opacity: 0.4;
+}
+
+.annuncio p {
+  position: relative;
+  display: grid;
+  gap: 0.08em;
+  margin: 0;
+  font-size: min(7.6vw, 17vh);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+
+.annuncio.chiude p {
+  font-size: min(15vw, 26vh);
+  color: #ff5c92;
+  text-transform: uppercase;
+}
+
+.riga-annuncio {
+  display: flex;
+  justify-content: center;
+  gap: 0.26em;
+}
+
+.parola {
+  white-space: nowrap;
+}
+
+.parola > span {
+  display: inline-block;
+  animation: compone 0.55s calc(0.4s + var(--n) * 0.085s) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+@keyframes compone {
+  from {
+    opacity: 0;
+    transform: translateY(0.9em) rotate(18deg) scale(1.9);
+  }
+}
+
 /* Prima dello show, e quando non c'è altro da mostrare */
 
 .cartello {
@@ -977,8 +1038,25 @@
   letter-spacing: 0.06em;
 }
 
-.avviso-voto {
-  font-weight: 700;
+.vigilia .stato-voto {
+  justify-self: start;
+  margin: 0;
+  padding: 0.35em 1.1em;
+  border-radius: 99px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  animation: compare 0.5s ease-out;
+}
+
+.stato-voto.aperta {
+  background: var(--verde);
+  color: var(--notte);
+}
+
+.stato-voto.chiusa {
+  background: #ff5c92;
+  color: var(--notte);
 }
 
 /* Il conto alla rovescia, sul fondo delle schede così si legge anche sopra la raggiera. */
@@ -2085,6 +2163,16 @@
   .tv .con-ospiti h1 {
     align-self: end;
     font-size: calc(4.4 * var(--u));
+  }
+
+  .tv .vigilia h1.stato-voto {
+    font-size: calc(4.6 * var(--u));
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .tv .con-ospiti h1.stato-voto {
+    font-size: calc(3 * var(--u));
   }
 
   .tv .con-ospiti .entra > div {

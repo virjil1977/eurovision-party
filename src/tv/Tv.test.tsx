@@ -77,6 +77,65 @@ const siMuove = () => act(() => vi.advanceTimersByTimeAsync(10_000))
 const testo = () => document.body.textContent!
 const finisceIlPodio = () => act(() => vi.advanceTimersByTimeAsync(20_000))
 
+describe('la votazione che si apre e si chiude', () => {
+  const APRE = 'Let the Eurovision Song Contest 2027 begin!'
+  const CHIUDE = 'Stop Voting Now'
+  const vota = async (api: Finta, aperta: boolean) => {
+    await act(async () => void (await api.impostaVotazione(ED, 'top5', aperta)))
+    await act(() => vi.advanceTimersByTimeAsync(100))
+  }
+  const scritta = () => document.querySelector('.annuncio p')?.getAttribute('aria-label') ?? null
+
+  it('lo dice a tutto schermo, poi torna la schermata di prima', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = apri({}, { top5_aperta: false })
+    await screen.findByText('CASA2345')
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(scritta()).toBeNull()
+    await vota(api, true)
+    expect(scritta()).toBe(APRE)
+    expect(document.querySelector('.annuncio p')!.textContent).toBe('LettheEurovisionSongContest2027begin!')
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(scritta()).toBeNull()
+    await vota(api, false)
+    expect(scritta()).toBe(CHIUDE)
+    await act(() => vi.advanceTimersByTimeAsync(8000))
+    expect(scritta()).toBeNull()
+    screen.getByText('CASA2345')
+  })
+
+  it('in alto resta scritto se la votazione è aperta o chiusa, ma non prima che sia stata aperta', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { api } = apri({}, { top5_aperta: false })
+    await screen.findByText('CASA2345')
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    screen.getByRole('heading', { name: 'Eurovision Party' })
+    await vota(api, true)
+    screen.getByRole('heading', { name: 'Votazione aperta' })
+    await vota(api, false)
+    screen.getByRole('heading', { name: 'Votazione chiusa' })
+  })
+
+  it('mettendo in corso la serata con la votazione già aperta, la annuncia', async () => {
+    const { api } = apri({}, { top5_aperta: true, stato: 'preparazione' })
+    await screen.findByRole('heading', { name: 'Eurovision Party' })
+    expect(scritta()).toBeNull()
+    await act(async () => void (await api.impostaStato(ED, 'in_corso')))
+    expect(scritta()).toBe(APRE)
+    await act(async () => void (await api.impostaStato(ED, 'preparazione')))
+    expect(scritta()).toBeNull()
+  })
+
+  it('aprendo la TV, o se la chiude l’avvio dello show, non dice nulla', async () => {
+    const { api } = apri({}, { top5_aperta: true })
+    await screen.findByText('CASA2345')
+    expect(scritta()).toBeNull()
+    await passo(api, 'avvia_top5')
+    expect(api.stato.edizioni[0]!.top5_aperta).toBe(false)
+    expect(scritta()).toBeNull()
+  })
+})
+
 describe('accesso', () => {
   it("senza la regia chiede l'accesso, poi apre la TV", async () => {
     apri({ regiaDentro: false })

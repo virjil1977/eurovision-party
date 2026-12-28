@@ -9,6 +9,8 @@ export const RULLO = 3.2
 export const VINCITORE = 3.6
 /** Quanto dura la nazione, o il punteggio, più lungo da dire. */
 const LEGGE = 1.45
+/** Quanto dura la più lunga delle frasi che aprono e chiudono la votazione. */
+const PROCLAMA = 4.4
 /** Quando sale ogni gradino del podio, dal terzo posto al primo; come in tv.css. */
 export const GRADINI = { 3: 0.2, 2: 0.9, 1: 1.7 }
 
@@ -65,6 +67,10 @@ export const SUONI = {
   /** «And the winner of…», «E il vincitore…»: prima del rullo. */
   vincitore(b: BancoEffetti, quando: number) {
     parla(b, quando, b.voci.vincitore, 0.4)
+  },
+  /** La votazione si apre o si chiude: «Let the Eurovision Song Contest…», «Stop voting now!». */
+  proclama(b: BancoEffetti, quando: number, _posto?: number, frase = '') {
+    parla(b, quando, b.voci[frase], 0.4)
   },
   /** Lo show comincia. */
   apertura(b: BancoEffetti, quando: number) {
@@ -176,7 +182,7 @@ export type Suono = keyof typeof SUONI
 
 /** Quanto dura ogni effetto, riverbero escluso: per quel tempo la musica resta bassa. */
 export const DURATA: Record<Suono, number> = {
-  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, apertura: 4.1, chiamata: 5, nazione: 1, giusto: 0.8, sbagliato: 0.5, applausi: PUBBLICO, buu: PUBBLICO, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
+  annuncio: 1.6, legge: LEGGE, vincitore: VINCITORE, proclama: PROCLAMA, apertura: 4.1, chiamata: 5, nazione: 1, giusto: 0.8, sbagliato: 0.5, applausi: PUBBLICO, buu: PUBBLICO, arrivo: 1, sale: 0.6, scende: 0.5, resta: 0.3, primo: 2, rullo: RULLO, podio: GRADINI[1] + 0.1 + FOLLA,
 }
 
 /** Il pubblico si spegne piano: la musica risale già sopra la sua coda, di questi secondi, e non resta un vuoto. */

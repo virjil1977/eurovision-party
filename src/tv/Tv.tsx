@@ -3,6 +3,7 @@ import type { Api } from '../api/tipi'
 import { prossimaFinale } from '../lib/finali'
 import { SoloRegia } from '../regia/SoloRegia'
 import { Accanto } from './Accanto'
+import { Annuncio, useAnnuncio } from './Annuncio'
 import { AttivaAudio } from './AttivaAudio'
 import { AUTORE_DELLA_FESTA } from './audio/musica'
 import { useAudio } from './audio/useAudio'
@@ -29,6 +30,7 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
   const conto = finale && finale.inizio > new Date() && <ContoAllaRovescia finale={finale} alloZero={() => setFinale(null)} />
   const { edizione, vista, altro } = spettacolo ?? {}
   const audio = useAudio(spettacolo)
+  const annuncio = useAnnuncio(spettacolo)
   useSchermoAcceso()
   useEffect(() => {
     if (errore === 'non_autorizzato') void ricontrolla()
@@ -49,6 +51,7 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
   return (
     <div className={useMouseFermo() ? 'tv ferma' : 'tv'}>
       <main>{scena}</main>
+      {annuncio && edizione && <Annuncio key={annuncio} quale={annuncio} anno={edizione.anno} suona={audio.suona} />}
       {audio.festa && <small className="autore">Musica: {AUTORE_DELLA_FESTA}</small>}
       {errore && <p className="senza-rete" role="status">Collegamento interrotto: riprovo fra poco.</p>}
       <div className="comandi">

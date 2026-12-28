@@ -1,7 +1,8 @@
 // Il presentatore: frasi in inglese già registrate con una voce sintetica (Chatterbox, licenza MIT, sul timbro `bm_george` di Kokoro, Apache 2.0), non di una persona vera.
 
 /**
- * Le frasi per nome: `posto-1`…`posto-7`, `paese-<nome>`, `punti-<n>` per ogni punteggio possibile e `vincitore`.
+ * Le frasi per nome: `posto-1`…`posto-7`, `paese-<nome>`, `punti-<n>` per ogni punteggio possibile, `vincitore`,
+ * `apre` e `chiude` per la votazione.
  * Con loro gli stacchi, `apertura` e `ingresso-1`…, scelti dalla regia, e il pubblico, `applausi` e `buu`. Dove manca
  * uno stacco suona quello fatto in suoni.ts; il resto tace.
  */
@@ -17,6 +18,9 @@ const FRASI: Record<string, string> = nella('./voce/en/')
 /** Ciò che non cambia con l'anno: gli stacchi e il pubblico già arrivati. */
 export const senzaFrasi = (voci: Voci): Voci => Object.fromEntries(Object.entries(voci).filter(([nome]) => nome in EFFETTI))
 
+/** Le frasi che dicono l'anno: `<nome>-<anno>`. Un anno senza la sua usa quella che non lo dice. */
+const CON_ANNO = ['vincitore', 'apre']
+
 /** Scarica le frasi una per una; quelle che non arrivano restano mute e lo show va avanti. */
 export async function caricaVoci(ctx: BaseAudioContext, anno: number, voci: Voci) {
   const carica = async (quale: string, da: string | undefined) => {
@@ -28,8 +32,7 @@ export async function caricaVoci(ctx: BaseAudioContext, anno: number, voci: Voci
     }
   }
   await Promise.all([
-    ...Object.entries({ ...EFFETTI, ...FRASI }).filter(([nome]) => !nome.startsWith('vincitore') && !voci[nome]).map(([nome, da]) => carica(nome, da)),
-    // Un anno senza la sua frase usa quella che non lo dice.
-    carica('vincitore', FRASI[`vincitore-${anno}`] ?? FRASI.vincitore),
+    ...Object.entries({ ...EFFETTI, ...FRASI }).filter(([nome]) => !CON_ANNO.includes(nome.split('-')[0]!) && !voci[nome]).map(([nome, da]) => carica(nome, da)),
+    ...CON_ANNO.map((nome) => carica(nome, FRASI[`${nome}-${anno}`] ?? FRASI[nome])),
   ])
 }

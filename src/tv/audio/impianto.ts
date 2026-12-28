@@ -13,7 +13,7 @@ const PIANO = 0.7
 /** Questi non coprono la musica: sotto le nazioni che compaiono la tensione deve restare. Nemmeno la voce: vedi SOTTO_LA_VOCE. */
 const SOPRA_LA_MUSICA: Suono[] = ['nazione']
 /** Le frasi del presentatore: la musica fa posto solo mentre parla. */
-const PARLATE: Suono[] = ['annuncio', 'legge', 'vincitore']
+const PARLATE: Suono[] = ['annuncio', 'legge', 'vincitore', 'proclama']
 const SOTTO_LA_VOCE = 0.45
 /** Un attimo di margine, perché la prima nota non cominci nel passato. */
 const PRONTI = 0.03
