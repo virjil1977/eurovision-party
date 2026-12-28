@@ -35,12 +35,12 @@ const PARTITO = { viste: vista({ fase: 'piatti' }) }
 
 async function pronti(piatti: PiattoFinto[] = TRE(), stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = ACCESO) {
   const tutto = apri('piatti', { ...ospiti, piatti: { [ED]: piatti }, ...stato }, edizione)
-  await titolo('Piatti')
+  await titolo('Gioco della serata')
   return tutto
 }
 
 const riquadro = (nome: string) => within(screen.getByRole('region', { name: nome }))
-const interruttore = () => screen.getByRole('switch', { name: 'Gioco dei piatti' }) as HTMLButtonElement
+const interruttore = () => screen.getByRole('switch', { name: 'Gioco della serata' }) as HTMLButtonElement
 const acceso = () => interruttore().getAttribute('aria-checked') === 'true'
 const nomi = () => riquadro('I piatti').getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
 const del = (nome: string) => within(screen.getByRole('heading', { level: 3, name: nome }).closest('li')!)
@@ -98,14 +98,8 @@ describe('interruttore', () => {
     const { api } = await pronti()
     rispostaPersa(api, 'escludiGioco')
     fireEvent.click(interruttore())
-    await screen.findByText('Fatto: il gioco dei piatti è spento.')
+    await screen.findByText('Fatto: il Gioco della serata è spento.')
     await waitFor(() => expect(screen.queryByText(/Manca il collegamento/)).toBeNull())
-  })
-
-  it('a classifiche unite non si spegne', async () => {
-    await pronti(TRE(), { viste: vista({ fase: 'finale', top5Finito: true, piattiFinito: true }) }, { piatti_esclusa: false })
-    expect(interruttore().disabled).toBe(true)
-    screen.getByText('Le classifiche sono già unite: per spegnerlo torna indietro nello show.')
   })
 
   it('se le risposte sono chiuse e il gioco non è partito si riaprono', async () => {
@@ -125,7 +119,7 @@ describe('interruttore', () => {
   })
 
   it('finito in TV si annulla: riparte da capo, le risposte restano e si possono cambiare', async () => {
-    const { api } = await pronti([piatto(1, 'Lasagne')], { risposte: { [ED]: { gigi: { p1: 'p1-2' } } } })
+    const { api } = await pronti([piatto(1, 'Lasagne')], { risposte: { [ED]: { gigi: { p1: 'p1-2' } } } }, { ...ACCESO, top5_esclusa: true })
     for (const azione of ['avvia_piatti', 'piatto', 'svela'] as const) {
       await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione)))
     }
@@ -137,7 +131,7 @@ describe('interruttore', () => {
     nonCe('Annulla il gioco e riapri le risposte')
   })
 
-  it('se dopo è venuto lo show Eurovision rimanda a «Votazione»', async () => {
+  it('finito ma con altro in TV rimanda a «Votazione»', async () => {
     await pronti(TRE(), { viste: vista({ fase: 'top5', piattiFinito: true }) }, { piatti_esclusa: false })
     nonCe('Annulla il gioco e riapri le risposte')
     screen.getByText(/Per rifarlo da capo premi/)
@@ -313,7 +307,7 @@ describe('modulo', () => {
     vai('serata')
     await titolo('Votazione')
     vai('piatti')
-    await titolo('Piatti')
+    await titolo('Gioco della serata')
     await act(async () => api.avvisa())
     const nuovo = within(screen.getByRole('form', { name: 'Nuovo piatto' }))
     expect((nuovo.getByLabelText('Nome del piatto') as HTMLInputElement).value).toBe('Focaccia')
@@ -391,7 +385,7 @@ describe('foto', () => {
     vai('serata')
     await titolo('Votazione')
     vai('piatti')
-    await titolo('Piatti')
+    await titolo('Gioco della serata')
     screen.getByText(/^Il piatto è salvato, ma la foto non è arrivata\./)
     premiDi('Focaccia', /Modifica/)
     await scegliFoto()

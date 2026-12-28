@@ -112,7 +112,6 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
     },
     async rimuoviPartecipante(ed, chi) {
       daCambiare(ed)
-      if (iniziato(stato, ed, 'avvia_finale')) no('show_iniziato')
       if (!partecipanti(ed).some((p) => p.persona === chi)) no('dati_non_validi')
       stato.partecipazioni = stato.partecipazioni.filter((p) => p.edizione !== ed || p.persona !== chi)
       togliVoti(ed, chi)

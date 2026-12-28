@@ -54,7 +54,7 @@ const comandi = () =>
   within(screen.getByRole('main')).queryAllByRole('button').filter((b) => !b.closest('.suoni')).map((b) => b.textContent)
 const siVede = (...attesi: string[]) => waitFor(() => expect(comandi()).toEqual(attesi))
 const inTv = () => screen.getByRole('region', { name: 'In TV adesso' }).textContent
-const ANNULLA_AVVIO = "Indietro annulla l'avvio del gioco dei piatti. Le risposte restano chiuse: si riaprono in Piatti."
+const ANNULLA_AVVIO = "Indietro annulla l'avvio del Gioco della serata. Le risposte restano chiuse: si riaprono in Gioco."
 
 async function giocaTop5() {
   await tocca('Avvia lo show')
@@ -68,7 +68,7 @@ async function giocaTop5() {
   await screen.findByText(/Dopo gli ultimi punti arriva il podio/)
 }
 async function giocaPiatti() {
-  await tocca('Avvia il gioco dei piatti')
+  await tocca('Avvia il Gioco della serata')
   premi('Sì, avvia')
   await screen.findByRole('button', { name: 'Mostra il primo piatto' })
   await tocca('Mostra il primo piatto')
@@ -78,68 +78,61 @@ async function giocaPiatti() {
   await tocca('Mostra il prossimo piatto')
   await screen.findByRole('button', { name: "Svela l'ingrediente" })
   await tocca("Svela l'ingrediente")
-  await screen.findByText(/Dopo l'ultimo piatto arriva la classifica/)
+  await screen.findByText(/Dopo l'ultimo piatto arriva il podio della serata/)
 }
-async function unisciESalva(api: Finta) {
-  await tocca('Unisci le classifiche')
-  expect(avvisi()).toEqual(['Vuoi unire le classifiche? Da qui il gioco dei piatti non si può più spegnere.'])
-  premi('Sì, unisci')
-  await siVede('Unisci il prossimo', 'Vai in automatico', 'Indietro')
-  screen.getByText('Ne mancano 2.')
-  await tocca('Unisci il prossimo')
-  await screen.findByText('12 + 100 = 112. Sale di 1 posto.')
-  screen.getByText('Ne manca 1.')
-  await siVede('Unisci il prossimo', 'Continua in automatico', 'Indietro', 'Ricomincia')
-  await tocca('Unisci il prossimo')
-  await screen.findByText('52 + 0 = 52. Scende di 1 posto.')
+async function salva(api: Finta) {
   expect(inTv()).toContain('Vince la serata Lia!')
-  await siVede('Salva nello storico', 'Indietro', 'Ricomincia')
+  await siVede('Salva nello storico', 'Indietro')
   await tocca('Salva nello storico')
   premi('Sì, salva')
   await screen.findByText(/La serata è salvata/)
   expect(comandi()).toEqual([])
-  expect(inTv()).toContain('Il podio. Vince la serata Lia!')
+  expect(inTv()).toContain('Il podio della serata. Vince la serata Lia!')
   expect(api.stato.edizioni[0]!.stato).toBe('conclusa')
   expect(api.stato.risultati[ED]!.find((r) => r.persona === 'lia')).toMatchObject({ totale: 112, posto: 1 })
 }
 
 describe('una serata intera', () => {
-  it('prima i piatti, poi lo show Eurovision, l’unione e il salvataggio', async () => {
+  it('prima sempre lo show Eurovision, poi il Gioco della serata, e si salva', async () => {
     const { api } = await apriShow()
-    expect(comandi()).toEqual(['Avvia lo show', 'Avvia il gioco dei piatti'])
-    await giocaPiatti()
-    screen.getByText('Manca lo show Eurovision.')
-    await siVede('Avvia lo show', 'Indietro')
+    expect(comandi()).toEqual(['Avvia lo show'])
+    screen.getByText(/Il Gioco della serata si avvia dopo, da qui\./)
     await giocaTop5()
-    expect(screen.queryByText(/^Manca /)).toBeNull()
-    await siVede('Unisci le classifiche', 'Indietro')
-    await unisciESalva(api)
+    const tocca = screen.getByText(/^Ora tocca al Gioco della serata/)
+    expect(tocca.textContent).toBe('Ora tocca al Gioco della serata. Se non lo fate, spegnilo in Gioco e potrai salvare.')
+    expect(within(tocca).getByRole('link', { name: 'Gioco' }).getAttribute('href')).toBe('#/regia/piatti')
+    await siVede('Avvia il Gioco della serata', 'Indietro')
+    await giocaPiatti()
+    await salva(api)
   }, 20_000)
 
-  it('prima lo show Eurovision, poi i piatti', async () => {
-    const { api } = await apriShow()
-    await giocaTop5()
-    const manca = screen.getByText(/^Manca il gioco dei piatti/)
-    expect(manca.textContent).toBe('Manca il gioco dei piatti. Se non lo fate, spegnilo in Piatti e potrai salvare.')
-    expect(within(manca).getByRole('link', { name: 'Piatti' }).getAttribute('href')).toBe('#/regia/piatti')
-    await siVede('Avvia il gioco dei piatti', 'Indietro')
-    await giocaPiatti()
-    await siVede('Unisci le classifiche', 'Indietro')
-    await unisciESalva(api)
-  }, 20_000)
+  it('senza lo show Eurovision si parte dal gioco', async () => {
+    const { api } = await apriShow({}, { top5_esclusa: true })
+    await siVede('Avvia il Gioco della serata')
+    await fai(api, ...PIATTI)
+    await siVede('Salva nello storico', 'Indietro')
+  })
 })
 
-describe('avviare il gioco dei piatti', () => {
+describe('avviare il Gioco della serata', () => {
+  /** Finito lo show Eurovision. */
+  const dopoTop5 = async (stato: Partial<StatoFinto> = {}) => {
+    const aperta = await apriShow(stato)
+    await fai(aperta.api, ...TOP5)
+    await screen.findByRole('button', { name: 'Avvia il Gioco della serata' })
+    return aperta
+  }
+
   it('chiede conferma, dice chi fra i presenti non ha risposto a nulla e chiude le risposte', async () => {
-    const { api } = await apriShow()
-    premi('Avvia il gioco dei piatti')
+    const { api } = await dopoTop5()
+    premi('Avvia il Gioco della serata')
     expect(avvisi()).toEqual([
-      'Vuoi avviare il gioco dei piatti? Le risposte si chiudono per tutti. Ada non ha risposto a nessun piatto.',
+      'Vuoi avviare il Gioco della serata? Le risposte si chiudono per tutti. Ada non ha risposto a nessun piatto.',
     ])
-    expect((await api.showVista(ED)).fase).toBe('fermo')
+    expect((await api.showVista(ED)).fase).toBe('top5')
     premi('Sì, avvia')
     await siVede('Mostra il primo piatto', 'Vai in automatico', 'Indietro', 'Ricomincia')
-    expect(inTv()).toContain('Arriva il primo piatto.')
+    expect(inTv()).toContain('La classifica Eurovision, con i soli ospiti in gioco.')
     expect(api.stato.edizioni[0]).toMatchObject({ piatti_aperta: false, in_rivelazione: 'piatti' })
   })
 
@@ -147,18 +140,20 @@ describe('avviare il gioco dei piatti', () => {
     ['più d’uno', { lia: { p1: 'p1-0' } }, 'Non hanno risposto a nessun piatto: Ada, Pina.'],
     ['nessuno', { lia: { p1: 'p1-0' }, pina: { p1: 'p1-0' }, ada: { p2: 'p2-0' } }, 'Tutti hanno risposto almeno a un piatto.'],
   ])('senza risposte %s', async (_caso, risposte, frase) => {
-    await apriShow({ risposte: { [ED]: risposte } })
-    premi('Avvia il gioco dei piatti')
+    await dopoTop5({ risposte: { [ED]: risposte } })
+    premi('Avvia il Gioco della serata')
     expect(avvisi()[0]).toMatch(new RegExp(`Le risposte si chiudono per tutti\\. ${frase}$`))
   })
 
-  it.each<[string, Partial<StatoFinto>, Partial<Edizione>, string]>([
-    ['senza risposte', { risposte: {} }, {}, 'Nessuno ha ancora risposto.'],
-    ['in preparazione', {}, { stato: 'preparazione' }, 'Metti la serata in corso, in Prepara.'],
-  ])('%s non parte e dice perché', async (_caso, stato, edizione, testo) => {
-    await apriShow(stato, edizione)
-    expect(bottone('Avvia il gioco dei piatti').disabled).toBe(true)
-    const gioco = within(screen.getByRole('region', { name: 'Gioco dei piatti' }))
+  it.each<[string, Partial<StatoFinto>, boolean, string]>([
+    ['senza risposte', { risposte: {} }, false, 'Nessuno ha ancora risposto.'],
+    ['in preparazione', {}, true, 'Metti la serata in corso, in Prepara.'],
+  ])('%s non parte e dice perché', async (_caso, stato, ferma, testo) => {
+    const { api } = await dopoTop5(stato)
+    if (ferma) await act(async () => api.impostaStato(ED, 'preparazione'))
+    await screen.findByText((_, nodo) => nodo?.tagName === 'LI' && nodo.textContent === testo)
+    expect(bottone('Avvia il Gioco della serata').disabled).toBe(true)
+    const gioco = within(screen.getByRole('region', { name: 'Gioco della serata' }))
     expect(gioco.getAllByRole('listitem').map((r) => r.textContent)).toEqual([testo])
   })
 
@@ -168,26 +163,14 @@ describe('avviare il gioco dei piatti', () => {
     await screen.findByText('Nessuno ha ancora risposto.')
     api.stato.risposte[ED] = { lia: { p1: 'p1-0' } }
     await act(async () => api.avvisa())
-    await waitFor(() => expect(bottone('Avvia il gioco dei piatti').disabled).toBe(false))
-  })
-
-  it('mentre un avvio lavora l’altro resta fermo', async () => {
-    const { api } = await apriShow()
-    let fallisce = () => {}
-    vi.spyOn(api, 'showAzione').mockImplementation(() => new Promise((_, no) => (fallisce = () => no(new ErroreApi('rete')))))
-    premi('Avvia il gioco dei piatti')
-    premi('Sì, avvia')
-    expect(bottone('Avvia lo show').disabled).toBe(true)
-    await act(async () => fallisce())
-    await waitFor(() => expect(bottone('Avvia lo show').disabled).toBe(false))
-    expect(avvisi()).toContain('Manca il collegamento. Controlla la rete e riprova.')
+    await waitFor(() => expect(bottone('Avvia il Gioco della serata').disabled).toBe(false))
   })
 })
 
-describe('durante il gioco e l’unione', () => {
+describe('durante il gioco', () => {
   it('«In TV adesso» dice il piatto e, svelato, qual era e chi l’ha indovinato; mai prima', async () => {
     const { api } = await apriShow()
-    await fai(api, ['avvia_piatti'], ['piatto'])
+    await fai(api, ...TOP5, ['avvia_piatti'], ['piatto'])
     await screen.findByText('Piatto 1 di 2')
     expect(inTv()).toContain('Lasagne')
     expect(inTv()).not.toMatch(/Uvetta|Lia/)
@@ -200,16 +183,14 @@ describe('durante il gioco e l’unione', () => {
     ['più d’uno', { lia: { p1: 'p1-0' }, pina: { p1: 'p1-0' }, ada: { p1: 'p1-0' } }, "Era: Uvetta. L'hanno indovinato Ada, Lia e Pina."],
   ])('l’ha indovinato %s', async (_caso, risposte, frase) => {
     const { api } = await apriShow({ risposte: { [ED]: risposte } })
-    await fai(api, ...PIATTI.slice(0, 3))
+    await fai(api, ...TOP5, ...PIATTI.slice(0, 3))
     await screen.findByText(frase)
   })
 
   it('«Indietro» dice sempre che cosa annulla', async () => {
     const { api } = await apriShow()
-    await fai(api, ...TOP5, ...PIATTI, ['avvia_finale'], ['prossimo'])
+    await fai(api, ...TOP5, ...PIATTI)
     for (const frase of [
-      'Indietro toglie dalla somma i punti dei piatti di Lia.',
-      "Indietro annulla l'unione delle classifiche.",
       "Indietro copre di nuovo l'ingrediente di «Torta».",
       'Indietro toglie dalla TV il piatto «Torta».',
       "Indietro copre di nuovo l'ingrediente di «Lasagne».",
@@ -230,22 +211,15 @@ describe('durante il gioco e l’unione', () => {
     await fai(api, ...TOP5.slice(1), ...PIATTI.slice(0, 2))
     await screen.findByText('Piatto 1 di 2')
     await tocca('Ricomincia')
-    expect(avvisi()).toEqual(["Vuoi ricominciare il gioco dei piatti dall'inizio? Si riparte dal primo piatto. Le risposte restano."])
+    expect(avvisi()).toEqual(["Vuoi ricominciare il Gioco della serata dall'inizio? Si riparte dal primo piatto. Le risposte restano."])
     premi('Sì, ricomincia')
     await screen.findByRole('button', { name: 'Mostra il primo piatto' })
     expect((await api.showVista(ED)).top5Finito).toBe(true)
-    await fai(api, ...PIATTI.slice(1), ['avvia_finale'], ['prossimo'])
-    await screen.findByText('Ne manca 1.')
-    await tocca('Ricomincia')
-    expect(avvisi()).toEqual(["Vuoi ricominciare l'unione delle classifiche? Si riparte dai soli punti Eurovision."])
-    premi('Sì, ricomincia')
-    await screen.findByText('Ne mancano 2.')
   })
 
   it.each<[string, [AzioneShow, string?][], string, string]>([
-    ['svela', PIATTI.slice(0, 2), "Svela l'ingrediente", 'Mostra il prossimo piatto'],
-    ['piatto', PIATTI.slice(0, 3), 'Mostra il prossimo piatto', "Svela l'ingrediente"],
-    ['prossimo', [...TOP5, ...PIATTI, ['avvia_finale']], 'Unisci il prossimo', 'Unisci il prossimo'],
+    ['svela', [...TOP5, ...PIATTI.slice(0, 2)], "Svela l'ingrediente", 'Mostra il prossimo piatto'],
+    ['piatto', [...TOP5, ...PIATTI.slice(0, 3)], 'Mostra il prossimo piatto', "Svela l'ingrediente"],
   ])('due tocchi veloci su «%s» fanno un passo solo, e il comando dopo resta fermo un attimo', async (azione, passi, comando, dopo) => {
     const { api } = await apriShow()
     await fai(api, ...passi)
@@ -263,7 +237,7 @@ describe('durante il gioco e l’unione', () => {
 
   it('risposta persa ma passo fatto: nessun errore', async () => {
     const { api } = await apriShow()
-    await fai(api, ['avvia_piatti'], ['piatto'])
+    await fai(api, ...TOP5, ['avvia_piatti'], ['piatto'])
     await screen.findByRole('button', { name: "Svela l'ingrediente" })
     rispostaPersa(api, 'showAzione')
     premi("Svela l'ingrediente")
@@ -271,14 +245,6 @@ describe('durante il gioco e l’unione', () => {
     expect(avvisi()).toEqual([])
   })
 
-  it('finiti i due giochi, a serata non più in corso dice perché non si unisce', async () => {
-    const { api } = await apriShow()
-    await fai(api, ...TOP5, ...PIATTI)
-    await screen.findByRole('button', { name: 'Unisci le classifiche' })
-    await act(async () => api.impostaStato(ED, 'preparazione'))
-    await screen.findByText(/^Per unire le classifiche metti la serata in corso/)
-    expect(comandi()).toEqual(['Indietro'])
-  })
 })
 
 describe('spegnere il gioco dopo l’inizio', () => {
@@ -288,7 +254,7 @@ describe('spegnere il gioco dopo l’inizio', () => {
     const { api } = await apriShow()
     await fai(api, ...TOP5, ...passi)
     await waitFor(() => expect(inTv()).toMatch(/piatto/i))
-    expect(screen.queryByRole('button', { name: 'Salva nello storico' })).toBeNull()
+    expect(screen.queryAllByRole('button', { name: 'Salva nello storico' })).toHaveLength(_caso === 'finito' ? 1 : 0)
     await spegni(api)
     await siVede('Salva nello storico', 'Indietro')
     expect(inTv()).toContain('Dopo gli ultimi punti arriva il podio. Vincono a pari merito Gino e Pina!')
@@ -299,14 +265,6 @@ describe('spegnere il gioco dopo l’inizio', () => {
     expect(api.stato.risultati[ED]![0]!.punti_gioco2).toBeNull()
   })
 
-  it('prima dello show Eurovision: si torna all’avvio di sempre', async () => {
-    const { api } = await apriShow()
-    await fai(api, ...PIATTI)
-    await screen.findByText('Manca lo show Eurovision.')
-    await spegni(api)
-    await siVede('Avvia lo show')
-    expect(screen.getByRole('main').textContent).not.toMatch(/piatt/i)
-  })
 })
 
 describe('in automatico', () => {
@@ -323,12 +281,12 @@ describe('in automatico', () => {
     return { api, passi: () => spia.mock.calls.map((c) => c[2]) }
   }
 
-  it('i piatti: 5 secondi dall’avvio, 10 per pensare, 7 per il risultato; poi si ferma', async () => {
-    const { passi } = await pronto(['avvia_piatti'])
-    screen.getByText(/^Ogni piatto resta 10 secondi, poi si svela l'ingrediente\. Dopo altri 7 secondi arriva il prossimo\./)
+  it('i piatti: 10 secondi dall’avvio, 10 per pensare, 10 per il risultato; poi si ferma', async () => {
+    const { passi } = await pronto(...TOP5, ['avvia_piatti'])
+    screen.getByText(/^Ogni piatto resta 10 secondi, poi si svela l'ingrediente\. Dopo altri 10 secondi, mentre la classifica si muove, arriva il prossimo\./)
     premi('Vai in automatico')
     screen.getByText(/^Il primo piatto fra/)
-    await passano(3.5)
+    await passano(8.5)
     expect(passi()).toEqual([])
     await passano(2)
     expect(passi()).toEqual(['piatto'])
@@ -338,7 +296,7 @@ describe('in automatico', () => {
     await passano(2.5)
     expect(passi()).toEqual(['piatto', 'svela'])
     screen.getByText(/^Il prossimo piatto fra/)
-    await passano(5)
+    await passano(8)
     expect(passi()).toHaveLength(2)
     await passano(2.5)
     expect(passi()).toEqual(['piatto', 'svela', 'piatto'])
@@ -349,41 +307,14 @@ describe('in automatico', () => {
     expect(comandi()).not.toContain('Metti in pausa')
   })
 
-  it('l’unione: uno ogni 5 secondi', async () => {
-    const { passi } = await pronto(...TOP5, ...PIATTI, ['avvia_finale'])
-    screen.getByText(/^Gli ospiti si uniscono da soli, uno ogni 5 secondi\./)
-    premi('Vai in automatico')
-    await passano(3.5)
-    expect(passi()).toEqual([])
-    await passano(2)
-    expect(passi()).toEqual(['prossimo'])
-    await passano(3)
-    expect(passi()).toHaveLength(1)
-    await passano(2.5)
-    expect(passi()).toEqual(['prossimo', 'prossimo'])
-    await passano(20)
-    expect(passi()).toHaveLength(2)
-  })
-
-  it('ogni avvio riparte con l’automatico spento, anche se avvia un’altra regia', async () => {
-    const { api, passi } = await pronto(...PIATTI, ...TOP5.slice(0, -1))
-    premi('Continua in automatico')
-    await passano(32)
-    expect(passi()).toEqual(['mostra'])
-    await fai(api, ['avvia_finale'])
-    await screen.findByRole('button', { name: 'Vai in automatico' })
-    await passano(20)
-    expect(passi()).toEqual(['mostra', 'avvia_finale'])
-  })
-
   it('un tocco a mano non fa un passo doppio, e l’attesa riparte da lì', async () => {
-    const { passi } = await pronto(['avvia_piatti'], ['piatto'])
+    const { passi } = await pronto(...TOP5, ['avvia_piatti'], ['piatto'])
     premi('Continua in automatico')
     await passano(6)
     await tocca("Svela l'ingrediente")
     await waitFor(() => expect(passi()).toEqual(['svela']))
-    // Lo svelo da solo sarebbe arrivato a 10 secondi dal piatto; il prossimo piatto è a 7 dal tocco.
-    await passano(6)
+    // Lo svelo da solo sarebbe arrivato a 10 secondi dal piatto; il prossimo piatto è a 10 dal tocco.
+    await passano(9)
     expect(passi()).toEqual(['svela'])
     await passano(1.5)
     expect(passi()).toEqual(['svela', 'piatto'])
@@ -391,7 +322,7 @@ describe('in automatico', () => {
   })
 
   it('cambiando sezione si spegne, e al ritorno resta spento', async () => {
-    const { passi } = await pronto(['avvia_piatti'])
+    const { passi } = await pronto(...TOP5, ['avvia_piatti'])
     premi('Vai in automatico')
     await passano(2)
     vai('serata')
@@ -405,7 +336,7 @@ describe('in automatico', () => {
   })
 
   it('«Indietro» lo mette in pausa', async () => {
-    const { passi } = await pronto(['avvia_piatti'], ['piatto'])
+    const { passi } = await pronto(...TOP5, ['avvia_piatti'], ['piatto'])
     premi('Continua in automatico')
     await tocca('Indietro')
     await passano(20)
@@ -426,7 +357,7 @@ it('con il gioco spento, a show finito, non legge altro che la vista; riacceso, 
     lettura.mockRestore()
   }
   await act(async () => api.escludiGioco(ED, 'piatti', false))
-  await siVede('Avvia il gioco dei piatti', 'Indietro')
+  await siVede('Avvia il Gioco della serata', 'Indietro')
 })
 
 it('con il gioco spento non c’è traccia dei piatti, nemmeno se ci sono piatti e risposte', async () => {
@@ -434,5 +365,5 @@ it('con il gioco spento non c’è traccia dei piatti, nemmeno se ci sono piatti
   expect(comandi()).toEqual(['Avvia lo show'])
   await fai(api, ...TOP5)
   await siVede('Salva nello storico', 'Indietro')
-  expect(screen.getByRole('main').textContent).not.toMatch(/piatt|unisci/i)
+  expect(screen.getByRole('main').textContent).not.toMatch(/piatt/i)
 })

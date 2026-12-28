@@ -11,11 +11,11 @@ const riga = (ordine: number, altro: Partial<RigaPiatto> = {}): RigaPiatto => ({
 })
 const rifiuta = (cosa: Promise<unknown>, codice: string) => expect(cosa).rejects.toMatchObject({ codice })
 
-/** Pina è alla festa, Gino segue da casa; il gioco è acceso, con tre piatti. */
+/** Pina è alla festa, Gino segue da casa; c'è solo il gioco, con tre piatti. */
 async function festa(io = 'pina', stato: Partial<StatoFinto> = {}) {
   const ospite = apiFinta({
     io, regiaDentro: true,
-    edizioni: [edizioneFinta({ piatti_esclusa: false, piatti_aperta: true })],
+    edizioni: [edizioneFinta({ top5_esclusa: true, piatti_esclusa: false, piatti_aperta: true })],
     persone: ['pina', 'gino'].map((id) => ({ id, nome: id, foto: null, pin: '1234' })),
     partecipazioni: ['pina', 'gino'].map((persona) =>
       ({ edizione: ED, persona, presente: persona === 'pina', top5_chiuso: false, piatti_chiuso: false })),
@@ -182,7 +182,14 @@ describe('scenari', () => {
       const { regia, ospite } = scenario(nome, true)
       const fai = async (azione: Parameters<Api['showAzione']>[2], chi?: string) =>
         regia.showAzione(ED, (await regia.showVista(ED)).versione, azione, chi)
-      let v = await fai('avvia_piatti')
+      await rifiuta(fai('avvia_piatti'), 'azione_non_permessa')
+      let v = await fai('avvia_top5')
+      while (v.top5!.restanti.length) {
+        await fai('scegli', v.top5!.restanti[0]!.id)
+        v = await fai('mostra')
+      }
+      v = await fai('avvia_piatti')
+      expect(v.piatti!.eurovision.some((r) => !r.presente)).toBe(true)
       expect(v.piatti).toMatchObject({ totale: piatti })
       expect(v.piatti!.classifica).toHaveLength(ospiti)
       while (v.azioni.includes('piatto')) {
@@ -192,15 +199,7 @@ describe('scenari', () => {
       }
       expect(new Set(v.piatti!.classifica.map((r) => r.punti)).size).toBeGreaterThan(2)
       expect(Object.keys(await ospite.soluzioni(ED))).toHaveLength(piatti)
-      v = await fai('avvia_top5')
-      while (v.top5!.restanti.length) {
-        await fai('scegli', v.top5!.restanti[0]!.id)
-        v = await fai('mostra')
-      }
-      v = await fai('avvia_finale')
-      expect(v.finale!.righe).toHaveLength(ospiti)
-      while (v.azioni.includes('prossimo')) v = await fai('prossimo')
-      expect(v.finale!.righe.some((r) => r.posto !== r.partenza)).toBe(true)
+      expect(v.piatti!.classifica.every((r) => r.presente && r.punti >= r.puntiTop5!)).toBe(true)
       await regia.salvaEdizione(ED)
       expect((await regia.risultati(ED)).filter((r) => r.posto !== null)).toHaveLength(ospiti)
     })

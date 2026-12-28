@@ -202,7 +202,7 @@
   gap: 0.6em;
   font-size: 18px;
   transition: 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-  transition-property: top, left, width, height, font-size, background-color, color, box-shadow;
+  transition-property: top, left, width, height, font-size, background-color, color, box-shadow, transform, opacity;
   animation: entra 0.6s ease-out backwards;
 }
 
@@ -437,47 +437,143 @@
   text-align: left;
 }
 
-/* L'unione: vedi Unione.tsx. Il posto della freccia c'è per tutti, così i punti restano in colonna. */
-
-.unito .totale {
-  margin-top: 0;
+/* Chi ha indovinato, quando arrivano i suoi punti. Il posto del premio c'è per tutti, così i punti restano in colonna. */
+.classifica .prende {
+  z-index: 1;
+  background: rgba(79, 227, 154, 0.24);
+  box-shadow: inset 0 0 0 2px var(--verde);
 }
 
-.freccia {
+.premio {
   flex-shrink: 0;
-  min-width: 1.6em;
+  width: 2.6em;
+  text-align: right;
+}
+
+.premio b,
+.delta {
+  padding: 0.12em 0.5em;
+  border-radius: 999px;
   font-weight: 800;
-  color: var(--chiaro);
-  animation: compare 0.6s 0.6s ease-out backwards;
-}
-
-.freccia.su {
-  color: var(--verde);
-}
-
-.freccia.giu {
-  color: var(--magenta-vivo);
-}
-
-/* La freccia toglie spazio ai nomi. */
-.classifica:has(.freccia) .nome {
-  font-size: clamp(0.7em, 14em / var(--lettere), 1em);
-}
-
-/* Sul bianco i colori chiari non si leggerebbero. */
-.evidenza .freccia {
+  white-space: nowrap;
   color: var(--notte);
 }
 
-.evidenza .freccia.su {
-  color: #0a7a48;
+.premio b {
+  display: inline-block;
+  background: var(--verde);
+  animation: scatto 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
-.evidenza .freccia.giu {
-  color: #c4003f;
+/* Chi lascia la classifica: scivola fuori dallo schermo. */
+.classifica .esce {
+  transform: translateX(-120%);
+  opacity: 0;
 }
 
-/* La classifica generale, accanto al podio dopo gli applausi: vedi Complessiva.tsx. */
+.classifica .somma {
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--chiaro);
+}
+
+.somma + strong {
+  min-width: 1.7em;
+  margin-left: 0;
+  text-align: right;
+}
+
+.presenta {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+
+.presenta p {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.presenta > * {
+  animation: compare 0.8s ease-out backwards;
+}
+
+.presenta > :last-child {
+  animation-delay: 5.6s;
+}
+
+/* La fine della serata: vedi Premiazione.tsx. I ritratti volano dalla classifica ai gradini, che crescono sotto di loro. */
+
+.tutta {
+  height: 100%;
+}
+
+.ricomposto .gradino {
+  animation: none;
+}
+
+.ricomposto .anello {
+  z-index: 1;
+}
+
+.ricomposto .base {
+  transform-origin: bottom;
+  animation: cresce 0.9s 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.ricomposto .base > *,
+.ricomposto .persona {
+  animation: compare 0.6s 1.4s ease-out backwards;
+}
+
+.ricomposto > h1 {
+  animation-delay: 1.6s;
+}
+
+@keyframes cresce {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.coriandoli {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.coriandoli i {
+  position: absolute;
+  top: -5vh;
+  left: var(--dove);
+  width: max(8px, 0.8vw);
+  height: max(13px, 1.4vw);
+  border-radius: 2px;
+  background: var(--colore);
+  animation: cade var(--cade) var(--ritardo) linear 6 both;
+}
+
+.coriandoli i:nth-child(3n) {
+  height: max(8px, 0.8vw);
+  border-radius: 50%;
+}
+
+@keyframes cade {
+  to {
+    transform: translate(var(--deriva), 112vh) rotate3d(1, 0.6, 0.3, var(--giri));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coriandoli {
+    display: none;
+  }
+}
+
+/* La classifica generale, dopo il podio: vedi Complessiva.tsx. */
 
 .complessiva {
   display: grid;
@@ -508,6 +604,15 @@
   z-index: 1;
 }
 
+/* Quando si ricompone, a colpo d'occhio chi è salito e chi è sceso. */
+.complessiva .sale.arrivata {
+  box-shadow: inset 0 0 0 2px var(--verde);
+}
+
+.complessiva .scende.arrivata {
+  box-shadow: inset 0 0 0 2px var(--magenta-vivo);
+}
+
 .complessiva .fermo {
   opacity: 0.6;
 }
@@ -516,7 +621,7 @@
   margin-left: auto;
   flex-shrink: 0;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.7em;
   font-variant-numeric: tabular-nums;
 }
@@ -529,13 +634,19 @@
   white-space: nowrap;
 }
 
-/* Largo quanto il più lungo, così i numeri restano in colonna. */
-.con-passato .punteggi strong {
-  min-width: 4.1em;
+/* Il posto c'è per tutti, così i numeri restano in colonna. */
+.delta {
+  min-width: 4.4em;
+  text-align: center;
 }
 
-.punteggi .variazione {
-  font-size: 0.8em;
+.delta.su {
+  background: var(--verde);
+}
+
+.delta.giu {
+  background: #d1003f;
+  color: #ffffff;
 }
 
 .punteggi .nuovo {
@@ -543,29 +654,21 @@
 }
 
 /* Dove c'è poco posto il punteggio nuovo compare al posto di quello di prima. */
-.doppia .punteggi {
-  display: grid;
-}
-
-.doppia .punteggi > * {
-  grid-area: 1 / 1;
-}
-
-.doppia .prima {
-  opacity: 0;
-}
-
-.doppia .viva {
-  animation: svanisce 0.2s var(--quando) backwards;
-}
-
 @media (max-width: 599px) {
   .punteggi {
     display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.5em;
   }
 
-  .punteggi > * {
+  .punteggi > :not(.delta) {
     grid-area: 1 / 1;
+  }
+
+  .punteggi > .delta {
+    grid-area: 1 / 2;
+    min-width: 3.9em;
+    font-size: 0.85em;
   }
 
   .punteggi .prima {
@@ -1102,13 +1205,22 @@
 
 /* Affiancati anche nella pagina, quando c'è posto. */
 @media (min-width: 900px) {
-  .scena:not(.finale, .cartello, .vigilia, .riepilogo) {
+  .scena:not(.finale, .cartello, .vigilia, .riepilogo, .generale) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
   }
 
   .scena:not(.finale) > h1 {
     grid-column: 1 / -1;
+  }
+
+  /* La classifica del Gioco della serata sta a sinistra. */
+  .con-piatto > h1 {
+    order: -2;
+  }
+
+  .con-piatto > .classifica {
+    order: -1;
   }
 
   .colonna .podio {
@@ -1336,11 +1448,36 @@
   /* I piatti: la foto prende l'altezza che resta. Sotto, il posto per chi indovina c'è da subito. */
 
   .tv .con-piatto {
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
   }
 
   .tv .con-piatto.larga {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  }
+
+  .tv .scena.con-piatto > :is(h1, section) {
+    grid-column: 2;
+  }
+
+  .tv .scena.con-piatto > .classifica {
+    grid-column: 1;
+  }
+
+  .tv .scena.con-piatto > .presenta {
+    grid-row: 1 / -1;
+    gap: calc(1.8 * var(--u));
+  }
+
+  .tv .presenta h1 {
+    font-size: calc(6 * var(--u));
+  }
+
+  .tv .presenta p {
+    font-size: calc(2.6 * var(--u));
+  }
+
+  .tv .larga .presenta h1 {
+    font-size: calc(5 * var(--u));
   }
 
   .tv .in-tavola {
@@ -1426,79 +1563,71 @@
   }
 
   .tv .con-piatto .classifica .nome {
-    --una: 29;
-    --due: 42;
-    --largo: 15;
+    --una: 21;
+    --due: 34;
+    --largo: 10.5;
   }
 
   .tv .con-piatto .doppia .nome {
-    --una: 18;
-    --due: 30;
-    --largo: 10;
+    --una: 13;
+    --due: 22;
+    --largo: 6;
   }
+
+  .tv .con-piatto .doppia li {
+    padding-inline: 0.3em 0.5em;
+    gap: 0.35em;
+  }
+
+  .tv .doppia .premio {
+    width: 2.1em;
+  }
+
+  /* A tutto schermo: la classifica della serata prima del podio, e quella generale dopo il podio Eurovision. */
 
   .tv .riepilogo {
-    --alta: calc(40 * var(--u));
-    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
-    gap: calc(1.2 * var(--u));
+    --alta: calc(44.5 * var(--u));
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   }
 
-  .tv .riepilogo > p {
-    font-size: calc(2.8 * var(--u));
-    line-height: 1.1;
-  }
-
-  .tv .riepilogo > .classifica {
+  .tv .scena.riepilogo > .classifica {
     grid-column: 1;
-    grid-row: 3;
-    width: calc(60 * var(--u));
+    grid-row: 2;
+    width: calc(66 * var(--u));
     margin: 0 auto;
   }
 
-  .tv .riepilogo > .doppia {
+  .tv .scena.riepilogo > .doppia {
     width: 100%;
   }
 
-  .tv .riepilogo li {
-    line-height: 1.1;
+  .tv .scena.generale {
+    --alta: calc(42.5 * var(--u));
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
 
-  /* L'unione */
-
-  .tv .unito .totale {
-    min-height: 0;
+  .tv .generale .complessiva {
+    align-content: start;
+    justify-items: center;
+    gap: calc(1.2 * var(--u));
   }
 
-  .tv .unito .totale strong {
-    font-size: min(5.4 * var(--u), 74 * var(--u) / var(--lettere, 1));
+  .tv .complessiva h2 {
+    font-size: calc(4.4 * var(--u));
   }
 
-  .tv .larga .unito .totale strong {
-    font-size: min(4.6 * var(--u), 48 * var(--u) / var(--lettere, 1));
+  .tv .complessiva p {
+    font-size: calc(1.6 * var(--u));
+    line-height: 1;
   }
 
-  .tv .unito .totale > span {
-    font-size: calc(2.4 * var(--u));
+  .tv .complessiva .classifica {
+    width: calc(72 * var(--u));
+    height: calc(min(var(--righe), var(--per-colonna)) * var(--passo));
   }
 
-  .tv .freccia {
-    min-width: 2.1em;
-  }
-
-  .tv .doppia .freccia {
-    min-width: 1.9em;
-  }
-
-  .tv .classifica:has(.freccia) .nome {
-    --una: 32;
-    --due: 52;
-    --largo: 19;
-  }
-
-  .tv .doppia:has(.freccia) .nome {
-    --una: 18;
-    --due: 30;
-    --largo: 10;
+  .tv .complessiva .doppia {
+    width: 100%;
   }
 
   /* Podio */
@@ -1558,52 +1687,6 @@
     --una: 20;
     --due: 26;
     --largo: 10;
-  }
-
-  /* La classifica generale prende il posto di quella degli altri. */
-  .tv .finale:has(> .complessiva) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  }
-
-  .tv .finale:has(> .complessiva) > .classifica {
-    display: none;
-  }
-
-  .tv .finale.scena > .complessiva {
-    --alta: calc(38.5 * var(--u));
-    grid-column: 2;
-    grid-row: 2;
-    align-content: end;
-    gap: calc(0.8 * var(--u));
-  }
-
-  .tv .complessiva h2 {
-    font-size: calc(2.6 * var(--u));
-  }
-
-  .tv .complessiva p {
-    font-size: calc(1.5 * var(--u));
-    line-height: 1;
-  }
-
-  .tv .complessiva .classifica {
-    height: calc(min(var(--righe), var(--per-colonna)) * var(--passo));
-  }
-
-  .tv .finale:has(> .complessiva .doppia) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-  }
-
-  .tv .finale .complessiva .classifica .nome {
-    --una: 34;
-    --due: 50;
-    --largo: 22;
-  }
-
-  .tv .finale .complessiva .doppia .nome {
-    --una: 19;
-    --due: 26;
-    --largo: 9;
   }
 
   .tv .finale .raggiera {

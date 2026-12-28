@@ -26,14 +26,13 @@ async function leggi(api: Api, edizione: string) {
     partito: piattiPartiti(vista),
     /** In TV adesso ci sono i piatti: si possono annullare senza toccare lo show Eurovision. */
     inTv: vista.fase === 'piatti',
-    unite: vista.fase === 'finale',
   }
 }
 
 type Dati = Awaited<ReturnType<typeof leggi>>
 type Parte = Pick<Schermata, 'api' | 'edizione'> & { dati: Dati; rileggi: () => Promise<void> }
 
-/** Il gioco dei piatti: accenderlo, preparare i piatti e vedere quanti hanno risposto, mai che cosa. */
+/** Il Gioco della serata: accenderlo, preparare i piatti e vedere quanti hanno risposto, mai che cosa. */
 export function Piatti(schermata: Schermata) {
   const { api, edizione } = schermata
   const { dati, errore, rileggi } = useDati(schermata, leggi, OGNI)
@@ -41,7 +40,7 @@ export function Piatti(schermata: Schermata) {
   const parte = { api, edizione, dati, rileggi }
   return (
     <main className="colonna">
-      <h1>Piatti</h1>
+      <h1>Gioco della serata</h1>
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <div className="schede">
         <div>
@@ -56,7 +55,7 @@ export function Piatti(schermata: Schermata) {
   )
 }
 
-function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi }: Parte) {
+function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Parte) {
   const { id, stato, piatti_esclusa: spento, piatti_aperta: aperta } = edizione
   const { segna } = useContesto()
   const { occupato, errore, fai } = useAzione(rileggi)
@@ -66,13 +65,13 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi 
   const [chiede, setChiede] = useState(false)
   const interruttore = useRef<HTMLButtonElement>(null)
   // Spento da un'altra pagina: la domanda non vale più.
-  if (chiede && (spento || unite)) setChiede(false)
+  if (chiede && spento) setChiede(false)
 
   const imposta = (spegne: boolean) => ({
     azione: () => api.escludiGioco(id, 'piatti', spegne),
     inDubbio: () => segna({
       riuscita: (edizioni) => edizioni.some((e) => e.id === id && e.piatti_esclusa === spegne),
-      esito: `Fatto: il gioco dei piatti è ${spegne ? 'spento' : 'acceso'}.`,
+      esito: `Fatto: il Gioco della serata è ${spegne ? 'spento' : 'acceso'}.`,
     }),
   })
   const chiudi = () => {
@@ -82,8 +81,8 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi 
 
   if (stato === 'conclusa') {
     return (
-      <section className="scheda" aria-label="Gioco dei piatti">
-        <h2>Gioco dei piatti</h2>
+      <section className="scheda" aria-label="Gioco della serata">
+        <h2>Gioco della serata</h2>
         <p>{spento ? 'In questa serata non c’era.' : 'In questa serata c’era.'}</p>
         <p className="nota">La serata è conclusa: qui si può solo leggere.</p>
       </section>
@@ -91,10 +90,10 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi 
   }
   const chiuse = !spento && !partito && !aperta
   return (
-    <section className="scheda" aria-label="Gioco dei piatti">
+    <section className="scheda" aria-label="Gioco della serata">
       <h2>
         <button
-          ref={interruttore} type="button" role="switch" aria-checked={!spento} className="interruttore" disabled={occupato || unite}
+          ref={interruttore} type="button" role="switch" aria-checked={!spento} className="interruttore" disabled={occupato}
           onClick={() => {
             if (chiede) setChiede(false)
             else if (!spento && ospiti.some((o) => o.piatti_scelti > 0)) setChiede(true)
@@ -105,7 +104,7 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi 
             }
           }}
         >
-          Gioco dei piatti
+          Gioco della serata
         </button>
       </h2>
       {spento ? <p>Spento: gli ospiti non lo vedono e la serata finisce con il podio Eurovision.</p>
@@ -115,7 +114,7 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi 
       {!spento && inTv && (
         <Conferma
           testo="Annulla il gioco e riapri le risposte" si="Sì, annulla e riapri" aspetto="bottone contorno largo"
-          chiede="Vuoi annullare il gioco dei piatti? Gli ingredienti svelati in TV spariscono e si riparte dal primo piatto. Le risposte date restano e si possono cambiare."
+          chiede="Vuoi annullare il Gioco della serata? Gli ingredienti svelati in TV spariscono e si riparte dal primo piatto. Le risposte date restano e si possono cambiare."
           azione={async () => {
             await tornaIndietro(api, id, piattiPartiti)
             await api.impostaVotazione(id, 'piatti', true)
@@ -126,10 +125,9 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv, unite }, rileggi 
           rileggi={rileggi}
         />
       )}
-      {!spento && partito && !inTv && !unite && (
+      {!spento && partito && !inTv && (
         <p className="nota">Per rifarlo da capo premi «Annulla lo show e riapri la votazione», in <a href="#/regia/serata">Votazione</a>.</p>
       )}
-      {unite && <p className="nota">Le classifiche sono già unite: per spegnerlo torna indietro nello show.</p>}
       {chiede && (
         <Domanda
           chiede="Vuoi spegnere il gioco? Piatti e risposte restano: se lo riaccendi li ritrovi." si="Sì, spegni"
@@ -204,23 +202,22 @@ function Punti({ api, edizione: { id, stato, punti_piatto: punti }, dati: { part
 }
 
 /** Chi è alla festa ma non gioca, per esempio perché ha cucinato. */
-function ChiGioca({ api, edizione, dati: { ospiti, partito, unite }, rileggi }: Parte) {
+function ChiGioca({ api, edizione, dati: { ospiti, partito }, rileggi }: Parte) {
   const { occupato, errore, fai } = useAzione(rileggi)
   const presenti = ospiti.filter((o) => o.presente)
   if (!presenti.length) return null
-  const bloccato = partito || unite
   return (
     <section className="scheda" aria-label="Chi gioca">
       <h2>Chi gioca</h2>
       <p>
-        {bloccato ? 'Il gioco è già partito in TV: chi gioca non si cambia più.'
-          : 'Spegni chi non gioca, per esempio chi ha cucinato. Resta nella classifica Eurovision, ma non in quella dei piatti né in quella della serata.'}
+        {partito ? 'Il gioco è già partito in TV: chi gioca non si cambia più.'
+          : 'Spegni chi non gioca, per esempio chi ha cucinato. Resta nella classifica Eurovision, ma non in quella del Gioco della serata.'}
       </p>
       <ul className="ospiti">
         {presenti.map(({ persona, nome, fuori_piatti: fuori }) => (
           <li key={persona}>
             <button
-              type="button" role="switch" aria-checked={!fuori} className="interruttore" disabled={occupato || bloccato}
+              type="button" role="switch" aria-checked={!fuori} className="interruttore" disabled={occupato || partito}
               onClick={() => void fai(() => api.impostaFuoriPiatti(edizione.id, persona, !fuori))}
             >
               {nome}

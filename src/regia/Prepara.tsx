@@ -1,18 +1,19 @@
 import type { Api, MiaEdizione } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
+import { riapriTutto } from './annulla'
 import { Conferma } from './Conferma'
 import { useContesto } from './contesto'
 import { ElencoCanzoni } from './ElencoCanzoni'
 import { Inviti } from './Inviti'
 import { NuovaEdizione } from './NuovaEdizione'
 import type { Schermata } from './sezioni'
-import { nomeEdizione, spiega } from './testi'
+import { CANZONI_MINIME, nomeEdizione, spiega } from './testi'
 import { useAzione } from './useAzione'
 import { useDati } from './useDati'
 
 async function leggi(api: Api, edizione: string) {
-  const [canzoni, segreti] = await Promise.all([api.canzoni(edizione), api.segreti(edizione)])
-  return { canzoni, segreti }
+  const [canzoni, segreti, vista] = await Promise.all([api.canzoni(edizione), api.segreti(edizione), api.showVista(edizione)])
+  return { canzoni, segreti, showPartito: vista.fase !== 'fermo' }
 }
 
 /** Prima della festa: la serata, le canzoni, gli inviti. */
@@ -26,7 +27,7 @@ export function Prepara(schermata: Schermata) {
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <div className="schede">
         <div>
-          <Stato key={edizione.stato} {...schermata} rileggi={rileggi} />
+          <Stato key={edizione.stato} {...schermata} siVota={dati.canzoni.length >= CANZONI_MINIME} showPartito={dati.showPartito} rileggi={rileggi} />
           <Inviti api={api} edizione={edizione} segreti={dati.segreti} rileggi={rileggi} />
         </div>
         <div>
@@ -44,9 +45,18 @@ const DICE = {
   conclusa: 'È conclusa e salvata: con il codice rientra solo chi aveva già partecipato.',
 }
 
-function Stato({ api, edizione, ricarica, rileggi }: Schermata & { rileggi: () => Promise<void> }) {
+type ProprietaStato = Schermata & {
+  /** Le canzoni bastano per votare. */
+  siVota: boolean
+  showPartito: boolean
+  rileggi: () => Promise<void>
+}
+
+function Stato({ api, edizione, siVota, showPartito, ricarica, rileggi }: ProprietaStato) {
   const { occupato, errore, fai } = useAzione(rileggi)
   const { id, stato, prova } = edizione
+  // Rimessa in preparazione si riparte da capo: la votazione chiusa si riapre da sola.
+  const riapre = siVota && !edizione.top5_esclusa && (showPartito || !edizione.top5_aperta || !(edizione.piatti_esclusa || edizione.piatti_aperta))
   const nome = nomeEdizione(edizione)
   const { segna } = useContesto()
   const segnaStato = (nuovo: MiaEdizione['stato'], esito: string) => () =>
@@ -67,8 +77,16 @@ function Stato({ api, edizione, ricarica, rileggi }: Schermata & { rileggi: () =
       {stato === 'in_corso' && (
         <Conferma
           testo="Rimetti in preparazione" si="Sì, rimetti"
-          chiede="Vuoi rimetterla in preparazione? Finché resta così nessuno può entrare né votare. I voti già dati restano."
-          azione={() => api.impostaStato(id, 'preparazione')} rileggi={rileggi}
+          chiede={
+            'Vuoi rimetterla in preparazione? Finché resta così nessuno può entrare né votare. I voti già dati restano.' +
+            (riapre && showPartito ? " Lo show riparte dall'inizio." : '') +
+            (riapre ? ' La votazione si riapre da sola: si potrà votare appena rimetti la serata in corso.' : '')
+          }
+          azione={async () => {
+            if (riapre) await riapriTutto(api, edizione)
+            await api.impostaStato(id, 'preparazione')
+          }}
+          rileggi={rileggi}
           inDubbio={segnaStato('preparazione', 'Fatto: la serata è in preparazione.')}
         />
       )}

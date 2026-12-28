@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { edizioneFinta } from '../api/finta'
 import { ErroreApi } from '../lib/errori'
-import { apri, avvisi, bottone, campo, ED, parte, persona, premi, premiPronto, PROVA, rispostaPersa, scrivi, senzaEdizioni, titolo, vai } from './banco'
+import { apri, avvisi, bottone, campo, CANZONI, ED, parte, persona, premi, premiPronto, PROVA, rispostaPersa, scrivi, senzaEdizioni, titolo, vai } from './banco'
 
 afterEach(() => {
   cleanup()
@@ -239,6 +239,49 @@ describe('edizioni', () => {
     premi('Sì, rimetti')
     await screen.findByRole('button', { name: 'Metti in corso' })
     expect(stato()).toBe('preparazione')
+  })
+
+  describe('rimettere in preparazione riapre la votazione', () => {
+    const TUTTI = CANZONI.slice(0, 7).map((c) => c.id)
+    const conVoti = { canzoni: { [ED]: CANZONI.slice(0, 7) }, votiAltrui: { [ED]: { pina: TUTTI } }, ufficiali: { [ED]: TUTTI }, persone: [persona('pina', 'Pina')], partecipazioni: [parte('pina')] }
+    const rimetti = async () => {
+      await premiPronto('Rimetti in preparazione')
+      const domanda = avvisi()[0]
+      premi('Sì, rimetti')
+      await screen.findByRole('button', { name: 'Metti in corso' })
+      return domanda
+    }
+
+    it('se è chiusa, senza doverlo chiedere', async () => {
+      const { api } = apri('prepara', conVoti, { top5_aperta: false })
+      await pronta()
+      expect(await rimetti()).toContain('La votazione si riapre da sola')
+      expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: true, piatti_aperta: false })
+      expect(api.stato.votiAltrui[ED]!.pina).toEqual(TUTTI)
+    })
+
+    it('anche a show partito, che riparte da capo, con le risposte del Gioco della serata', async () => {
+      const { api } = apri('prepara', conVoti, { piatti_esclusa: false })
+      for (const [azione, chi] of [['avvia_top5'], ['scegli', 'pina'], ['mostra']] as const) {
+        await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)
+      }
+      await pronta()
+      expect(await rimetti()).toContain("Lo show riparte dall'inizio.")
+      expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: true, piatti_aperta: true })
+      expect((await api.showVista(ED)).fase).toBe('fermo')
+    })
+
+    it('se era già aperta, o non ci sono abbastanza canzoni, non cambia nulla', async () => {
+      const aperta = apri('prepara', conVoti, { top5_aperta: true })
+      await pronta()
+      expect(await rimetti()).not.toContain('si riapre')
+      expect(aperta.api.stato.edizioni[0]!.top5_aperta).toBe(true)
+      cleanup()
+      const vuota = apri('prepara', { canzoni: { [ED]: CANZONI.slice(0, 3) } }, { top5_aperta: false })
+      await pronta()
+      expect(await rimetti()).not.toContain('si riapre')
+      expect(vuota.api.stato.edizioni[0]!.top5_aperta).toBe(false)
+    })
   })
 
   it("se un'altra serata è in corso lo spiega", async () => {

@@ -16,9 +16,9 @@ export const ESEMPI = [
 export interface Cambio extends Persona {
   /** Come partecipa stasera; null chi stavolta non è in gara, e resta fermo. */
   presente: boolean | null
-  /** null alla prima volta. */
-  prima: number | null
-  postoPrima: number | null
+  /** Alla prima volta è PARTENZA. */
+  prima: number
+  postoPrima: number
   dopo: number
   posto: number
 }
@@ -57,26 +57,26 @@ export function conLaSerata(generale: RigaGenerale[], serata: InClassifica[], an
 
   const posti = serata.map((r) => r.posto)
   const inGara = serata.map(({ id, nome, foto, presente, posto }) => {
-    const prima = primaDi(generale.find((g) => g.persona === id))
-    return { id, nome, foto, presente, prima, dopo: sposta(prima ?? PARTENZA, posto, posti) }
+    const prima = primaDi(generale.find((g) => g.persona === id)) ?? PARTENZA
+    return { id, nome, foto, presente, prima, dopo: sposta(prima, posto, posti) }
   })
   const fermi = generale.filter((g) => !serata.some((r) => r.id === g.persona)).flatMap((g) => {
     const prima = primaDi(g)
     const { persona: id, nome } = g
     return prima === null ? [] : [{ id, nome, foto: null, presente: null, prima, dopo: prima }]
   })
-  const righe = [...inGara, ...fermi].map((r) => ({ ...r, prima: r.prima === null ? null : intero(r.prima), dopo: intero(r.dopo) }))
+  const righe = [...inGara, ...fermi].map((r) => ({ ...r, prima: intero(r.prima), dopo: intero(r.dopo) }))
   return righe
     .map((r) => ({
       ...r,
-      postoPrima: r.prima === null ? null : 1 + righe.filter((x) => x.prima !== null && x.prima > r.prima!).length,
+      postoPrima: 1 + righe.filter((x) => x.prima > r.prima).length,
       posto: 1 + righe.filter((x) => x.dopo > r.dopo).length,
     }))
     .sort((a, b) => a.posto - b.posto || perNome(a, b))
 }
 
-/** L'ordine di prima: chi è alla prima volta aspetta in fondo. */
+/** L'ordine di prima. */
 export const comEra = (righe: Cambio[]) =>
-  [...righe].sort((a, b) => (a.postoPrima ?? Infinity) - (b.postoPrima ?? Infinity) || perNome(a, b))
+  [...righe].sort((a, b) => a.postoPrima - b.postoPrima || perNome(a, b))
 
 const perNome = (a: Persona, b: Persona) => a.nome.localeCompare(b.nome)

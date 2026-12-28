@@ -117,7 +117,7 @@ const inClassifica = (risultati: Risultato[]) =>
     (a, b) => a.posto_top5 - b.posto_top5 || a.nome.localeCompare(b.nome, 'it'),
   )
 
-/** Vuota negli anni senza il gioco dei piatti; chi era da casa non ha un posto. */
+/** Vuota negli anni senza il Gioco della serata; chi era da casa non ha un posto. */
 const dellaSerata = (risultati: Risultato[]) =>
   risultati.filter((r): r is Risultato & { posto: number } => r.posto !== null).sort(
     (a, b) => a.posto - b.posto || a.nome.localeCompare(b.nome, 'it'),

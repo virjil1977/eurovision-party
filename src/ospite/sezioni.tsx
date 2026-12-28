@@ -48,8 +48,8 @@ export const ALTRE: Sezione[] = [
  */
 export const SHOW: Sezione = { id: 'show', nome: 'Show', Schermata: Show }
 
-/** Nella testata, dopo «Vota», solo se nella serata c'è il gioco dei piatti. Anche questa si apre comunque. */
-export const PIATTI: Sezione = { id: 'piatti', nome: 'Piatti', Schermata: Piatti }
+/** Nella testata, dopo «Vota», solo se nella serata c'è il Gioco della serata. Anche questa si apre comunque. */
+export const PIATTI: Sezione = { id: 'piatti', nome: 'Gioco', Schermata: Piatti }
 
 /** Tutte, comprese quelle che nella testata non ci sono sempre. */
 export const TUTTE = [...SEZIONI, PIATTI, SHOW, ...ALTRE]

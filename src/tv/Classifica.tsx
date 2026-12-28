@@ -10,8 +10,8 @@ export const IN_COLONNA = 16
 /** Con meno righe non si allargano oltre questa misura. */
 const RIGHE_MINIME = 8
 
-/** Senza `punti` il numero non si vede. */
-type Riga = Mini & { posto: number; punti?: number | null; freccia?: ReactNode }
+/** Senza `punti` il numero non si vede. `somma` dice da dove vengono, `freccia` va dopo. */
+type Riga = Mini & { posto: number; punti?: number | null; freccia?: ReactNode; classe?: string; somma?: string }
 
 interface Proprieta {
   api: Api
@@ -48,13 +48,15 @@ export function Classifica({ api, righe, attesa = [], evidenza, inScena, ferma: 
     >
       {nellaPagina.map(({ r, i }) => (
         <li
-          key={r.id} className={r.id === evidenza ? 'evidenza' : r.posto !== undefined ? undefined : r.id === inScena ? 'aspetta in-scena' : 'aspetta'}
+          key={r.id} data-persona={r.id}
+          className={r.id === evidenza ? 'evidenza' : r.posto !== undefined ? r.classe : r.id === inScena ? 'aspetta in-scena' : 'aspetta'}
           style={{ '--n': i, '--riga': i % perColonna, '--colonna': Math.floor(i / perColonna) } as CSSProperties}
         >
           <span className="posizione">{r.posto}</span>
           <Anello presente={r.presente}><Ritratto api={api} persona={r} lato={36} /></Anello>
           <span className="nome" style={larghezzaACapo(r.nome, linee)}>{r.nome}</span>
           {!r.presente && <DaCasa />}
+          {r.somma && <span className="somma">{r.somma}</span>}
           {r.punti != null && <strong>{r.punti}<span className="solo-voce"> {r.punti === 1 ? 'punto' : 'punti'}</span></strong>}
           {r.freccia}
         </li>

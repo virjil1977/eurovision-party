@@ -203,7 +203,7 @@ function pronostico(i: number): string[] {
   return UFFICIALE.map((canzone, posto) => (giusti >> posto) & 1 ? canzone : sbagliate[(posto + i) % sbagliate.length]!)
 }
 
-/** Tre serate concluse, con classifica, foto e punteggi, l'ultima anche con il gioco dei piatti; la quarta è in corso, seguita da casa. */
+/** Tre serate concluse, con classifica, foto e punteggi, l'ultima anche con il Gioco della serata; la quarta è in corso, seguita da casa. */
 function conAnni(quanti: number): Partial<StatoFinto> {
   const { persone, file } = conRitratti([PINA, ...INVITATI.slice(0, quanti - 1)], 3)
   const riga = (p: (typeof persone)[number], i: number, punti: number | null, posto: number | null): Risultato => ({
@@ -257,7 +257,7 @@ function conAnni(quanti: number): Partial<StatoFinto> {
 /** I risultati di un anno con in più i punti dei piatti; come nel database, il posto della serata è dei soli presenti. */
 function coiPiatti(risultati: Risultato[], piatti: PiattoFinto[], risposte: Record<string, Risposte>): Risultato[] {
   const righe = risultati.map((r): Risultato => {
-    const nome_gioco2 = 'Ingrediente misterioso'
+    const nome_gioco2 = 'Gioco della serata'
     if (!r.presente) return { ...r, nome_gioco2 }
     const punti_gioco2 = piatti.filter((p) => risposte[r.persona]?.[p.id] === p.giusta).length
     const punti_top5 = r.punti_top5 ?? 0
@@ -276,7 +276,7 @@ function conPassato(quanti: number): Partial<StatoFinto> {
     const posti = veterani.map((_, i) => ((i * 5 + giro * 3) % veterani.length) + 1)
     const serata = veterani.map((p, i) => ({ ...p, presente: true, punti: 0, posto: posti[i]! }))
     generale = conLaSerata(generale, serata, anno).map((r) => ({
-      persona: r.id, nome: r.nome, punteggio: r.dopo, variazione: r.dopo - (r.prima ?? 50), posto: r.posto,
+      persona: r.id, nome: r.nome, punteggio: r.dopo, variazione: r.dopo - r.prima, posto: r.posto,
       anni: [
         ...(generale.find((g) => g.persona === r.id)?.anni ?? []),
         { anno, posto_top5: serata.find((s) => s.id === r.id)!.posto, punteggio: r.dopo },
@@ -332,7 +332,7 @@ const SCENARI: Record<string, Partial<StatoFinto>> = {
   vuota: { ...dentro, canzoni: {} },
   senzarete: { ...dentro, voti: { 'ed-2027': PIENO } },
   lunga: { ...dentro, io: 'lunga', partecipazioni: [{ ...mia, persona: 'lunga' }] },
-  // Il gioco dei piatti sul telefono: alla festa, da casa, dopo l'ultimo svelato.
+  // Il Gioco della serata sul telefono: alla festa, da casa, dopo l'ultimo svelato.
   piatti: ospitePiatti,
   piatticasa: { ...ospitePiatti, partecipazioni: [{ ...mia, presente: false }], risposte: {} },
   piattisvelati: {

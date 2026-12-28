@@ -526,6 +526,12 @@ describe('top 7', () => {
 
 describe('podio', () => {
   const finita = (...r: InClassifica[]) => vistaTop5(r, { top5Finito: true })
+  // Senza la classifica generale, che a gioco finito ne prende subito il posto.
+  const conPodio = (vista: VistaShow) => {
+    const aperta = conVista(vista)
+    aperta.api.classificaGenerale = () => new Promise(() => {})
+    return aperta
+  }
   const gradini = () => [...document.querySelectorAll('.gradino')].map((g) => [
     g.querySelector('.numero')!.textContent, [...g.querySelectorAll('.nome')].map((n) => n.textContent),
   ])
@@ -550,7 +556,7 @@ describe('podio', () => {
   })
 
   it('aperta a gioco finito lo mostra subito, e resta anche a serata salvata', async () => {
-    const { api } = conVista(finita(riga('Ada', 1, 52), riga('Gino', 2, 30), riga('Lia', 3, 12), riga('Ugo', 4, 0)))
+    const { api } = conPodio(finita(riga('Ada', 1, 52), riga('Gino', 2, 30), riga('Lia', 3, 12), riga('Ugo', 4, 0)))
     await screen.findByRole('heading', { name: 'Vince Ada!' })
     expect(gradini()).toEqual([['2', ['Gino']], ['1', ['Ada']], ['3', ['Lia']]])
     expect(righe()).toEqual(['4Ugo0 punti'])
@@ -565,7 +571,7 @@ describe('podio', () => {
     ['tutti pari', [riga('Ada', 1, 0), riga('Gino', 1, 0), riga('Lia', 1, 0), riga('Ugo', 1, 0)], 'Vincono in 4 a pari merito!', [['1', ['Ada', 'Gino', 'Lia', 'Ugo']]]],
     ['terzi a pari', [riga('Ada', 1, 9), riga('Gino', 2, 8), riga('Lia', 3, 0), riga('Ugo', 3, 0)], 'Vince Ada!', [['2', ['Gino']], ['1', ['Ada']], ['3', ['Lia', 'Ugo']]]],
   ])('%s', async (_caso, classifica, titolo, attesi) => {
-    conVista(finita(...classifica))
+    conPodio(finita(...classifica))
     await screen.findByRole('heading', { name: titolo })
     expect(gradini()).toEqual(attesi)
     // Chi è sul podio non si ripete in classifica.
@@ -575,7 +581,6 @@ describe('podio', () => {
 
 it.each<[string, VistaShow]>([
   ['piatti', { versione: 1, fase: 'piatti', azioni: [], top5Finito: true, piattiFinito: false }],
-  ['finale', { versione: 1, fase: 'finale', azioni: [], top5Finito: true, piattiFinito: true }],
   ['top 7 senza nessuno', vistaTop5([], { top5Finito: true })],
 ])('in una fase che non sa disegnare (%s) mostra comunque qualcosa', async (_caso, vista) => {
   conVista(vista)
@@ -655,7 +660,7 @@ describe('rete', () => {
   })
 })
 
-describe('la classifica generale accanto al podio', () => {
+describe('la classifica generale dopo il podio', () => {
   const generale = (persona: string, punteggio: number, posto: number): RigaGenerale =>
     ({ persona, nome: persona, punteggio, variazione: 0, posto, anni: [] })
   const passati = [generale('gino', 80, 1), generale('zoe', 60, 2), generale('pina', 40, 3)]
@@ -680,25 +685,29 @@ describe('la classifica generale accanto al podio', () => {
     await allaFine({ generale: passati })
     expect(elenco()).toBeNull()
     await passano(14)
-    expect(inOrdine()).toEqual(['1 Gino', '2 zoe', '3 Pina', '– Lia'])
+    expect(inOrdine()).toEqual(['1 Gino', '2 zoe', '3 Lia', '4 Pina'])
     await passano(8)
     // Pina vince: 40 → 64. Gino e Lia ultimi a pari merito, voto 25: 80 → 58, 50 → 40.
     expect(inOrdine()).toEqual(['1 Pina', '2 zoe', '3 Gino', '4 Lia'])
-    expect(punti('Pina')).toContain('64, in crescita di 24')
-    expect(punti('Pina')).toContain('prima 40')
-    expect(punti('Gino')).toContain('58, in calo di 22')
-    expect(punti('Lia')).toBe('4040')
-    expect(punti('zoe')).toBe('6060')
+    expect(punti('Pina')).toBe('prima 4064▲ +24, in crescita di 24')
+    expect(punti('Gino')).toBe('prima 8058▼ −22, in calo di 22')
+    // Alla prima volta si parte da 50.
+    expect(punti('Lia')).toBe('prima 5040▼ −10, in calo di 10')
+    expect(punti('zoe')).toBe('60')
+    expect([...elenco()!.querySelectorAll('.delta.su')]).toHaveLength(1)
+    expect([...elenco()!.querySelectorAll('.delta.giu')]).toHaveLength(2)
+    // In TV resta da sola: il podio non c'è più.
+    expect(document.querySelector('.podio')).toBeNull()
     expect(testo()).not.toContain('questi punteggi non si salvano')
   })
 
-  it('il primo anno ci sono solo i punteggi nuovi, e in una prova si dice che non restano', async () => {
+  it('il primo anno tutti partono da 50, e in una prova si dice che non restano', async () => {
     await allaFine({ generale: [] }, { prova: true })
     await passano(14)
+    expect(inOrdine()).toEqual(['– Gino', '– Lia', '– Pina'])
     await passano(8)
     expect(inOrdine()).toEqual(['1 Pina', '2 Gino', '2 Lia'])
-    expect(document.querySelector('.punteggi .prima')).toBeNull()
-    expect(punti('Pina')).toBe('7070')
+    expect(punti('Pina')).toBe('prima 5070▲ +20, in crescita di 20')
     screen.getByText('È una prova: questi punteggi non si salvano.')
   })
 

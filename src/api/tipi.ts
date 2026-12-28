@@ -23,7 +23,7 @@ export interface Edizione {
   piatti_esclusa: boolean
   foto_aperte: boolean
   punti_piatto: number
-  in_rivelazione: Gioco | 'finale' | null
+  in_rivelazione: Gioco | null
   piatti_svelati: boolean
   nome_gioco2: string
   /** I suoni dello schermo TV. */
@@ -37,7 +37,7 @@ export interface Partecipazione {
   presente: boolean
   top5_chiuso: boolean
   piatti_chiuso: boolean
-  /** È alla festa ma non fa il gioco dei piatti: lo segna la regia. */
+  /** È alla festa ma non fa il Gioco della serata: lo segna la regia. */
   fuori_piatti?: boolean
 }
 
@@ -161,14 +161,8 @@ export interface Mini extends Persona {
 }
 export type InClassifica = Mini & { posto: number; punti: number }
 
-export type RigaUnione = InClassifica & {
-  /** Il posto da cui è partito, con i soli punti Eurovision. */
-  partenza: number
-  puntiTop5: number | null
-  /** null finché non è unito. */
-  puntiGioco2: number | null
-  unito: boolean
-}
+/** `puntiTop5` è null se la top 7 non si gioca. */
+export type RigaSerata = InClassifica & { puntiTop5: number | null }
 
 export type AzioneShow =
   | 'avvia_top5'
@@ -177,14 +171,12 @@ export type AzioneShow =
   | 'avvia_piatti'
   | 'piatto'
   | 'svela'
-  | 'avvia_finale'
-  | 'prossimo'
   | 'indietro'
   | 'ricomincia'
 
 export interface VistaShow {
   versione: number
-  fase: 'fermo' | Gioco | 'finale'
+  fase: 'fermo' | Gioco
   /** Vuoto per chi partecipa. */
   azioni: AzioneShow[]
   top5Finito: boolean
@@ -205,14 +197,12 @@ export interface VistaShow {
     opzioni: string[]
     misterioso: string | null
     indovinato: Mini[]
-    classifica: InClassifica[]
-  }
-  finale?: {
-    /** Tutti i presenti in gara, con i punti e il posto di adesso. */
-    righe: RigaUnione[]
-    /** L'ultimo unito. */
-    corrente: string | null
-    mancanti: number
+    /** Quanti punti vale ogni ingrediente. */
+    vale: number
+    /** Solo prima del primo piatto: tutta la classifica Eurovision, anche con chi segue da casa o non gioca. */
+    eurovision: InClassifica[]
+    /** La serata: solo chi gioca, con i punti Eurovision più quelli dei piatti già svelati. */
+    classifica: RigaSerata[]
   }
 }
 
@@ -303,7 +293,7 @@ export interface Api {
   /** Le scelte restano. Se il voto è già aperto non cambia nulla. */
   riapriVoto(edizione: string, persona: string, gioco: Gioco): Promise<void>
   escludiGioco(edizione: string, gioco: Gioco, escluso: boolean): Promise<void>
-  /** Chi è alla festa ma non fa il gioco dei piatti. Finché il gioco non parte; le risposte restano, ma non contano. */
+  /** Chi è alla festa ma non fa il Gioco della serata. Finché il gioco non parte; le risposte restano, ma non contano. */
   impostaFuoriPiatti(edizione: string, persona: string, fuori: boolean): Promise<void>
   impostaCanzoni(edizione: string, righe: RigaCanzone[]): Promise<void>
   impostaRisultato(edizione: string, canzoni: string[]): Promise<void>

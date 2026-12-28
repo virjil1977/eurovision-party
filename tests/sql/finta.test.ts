@@ -221,25 +221,33 @@ describe('con il gioco dei piatti', () => {
         await fianco.passo('svela')
       }
     }
-    const righeFinali = async () => (await fianco.uguali()).finale!.righe.map((r) => [r.nome, r.puntiTop5, r.puntiGioco2])
-    return { id, ospite, regia, persone, piatti, vota, letture, escludi, rimuovi, tuttaTop5, servi, righeFinali, ...fianco }
+    const classifica = async () =>
+      (await fianco.uguali()).piatti!.classifica.map((r) => [r.posto, r.nome, r.puntiTop5, r.punti])
+    return { id, ospite, regia, persone, piatti, vota, letture, escludi, rimuovi, tuttaTop5, servi, classifica, ...fianco }
   }
 
-  it('prima dello show Eurovision, poi l’unione fino al salvataggio', async () => {
+  it('prima l’Eurovision, poi il gioco della serata, fino al salvataggio', async () => {
     await db.prova(async () => {
       const s = await serata()
       const { passo } = s
-      expect((await s.uguali()).azioni).toEqual(['avvia_top5', 'avvia_piatti'])
-      expect(await passo('avvia_finale')).toEqual({ rifiuto: 'azione_non_permessa' })
+      expect((await s.uguali()).azioni).toEqual(['avvia_top5'])
+      expect(await passo('avvia_piatti')).toEqual({ rifiuto: 'azione_non_permessa' })
       await s.mossa(chiama(REGIA, 'imposta_punti_piatto', s.id, 15), s.regia.impostaPuntiPiatto(s.id, 15))
+      await s.tuttaTop5(1, 4, 2, 0)
+      expect((await s.uguali()).azioni).toEqual(['avvia_piatti', 'indietro'])
+      expect(await s.salva()).toBe('show_non_finito')
 
+      const versione = 10
       await passo('avvia_piatti')
+      expect((await s.uguali()).piatti!.eurovision.map((r) => r.nome)).toEqual(['Anna', 'Bruno', 'Carla', 'Elsa'])
+      expect(await s.classifica()).toEqual([[1, 'Anna', 52, 52], [2, 'Carla', 12, 12], [3, 'Dario', 0, 0], [3, 'Elsa', 0, 0]])
       expect(await s.vota(0, 0, 'Menta')).toBe('votazione_chiusa')
       expect(await passo('svela')).toEqual({ rifiuto: 'azione_non_permessa' })
-      expect(await passo('avvia_top5')).toEqual({ rifiuto: 'azione_non_permessa' })
+      expect(await s.escludi('top5', true)).toBe('show_iniziato')
       await passo('piatto')
       expect(await passo('piatto')).toEqual({ rifiuto: 'azione_non_permessa' })
-      await passo('svela', undefined, 1) // versione vecchia: non cambia nulla
+      expect((await s.uguali()).versione).toBeGreaterThan(versione)
+      await passo('svela', undefined, versione) // versione vecchia: non cambia nulla
       await passo('svela')
       await passo('indietro')
       await passo('indietro')
@@ -252,33 +260,15 @@ describe('con il gioco dei piatti', () => {
       await passo('ricomincia')
       await s.servi(2)
       expect(await s.letture()).toBe(0)
+      expect(await s.salva()).toBe('show_non_finito')
       await s.servi(1)
       expect(await s.letture()).toBe(3)
-      const finiti = await s.uguali()
-      expect(finiti).toMatchObject({ fase: 'piatti', piattiFinito: true, azioni: ['avvia_top5', 'indietro'] })
-      expect(finiti.piatti!.classifica.map((r) => [r.posto, r.nome, r.punti])).toEqual([[1, 'Dario', 45], [2, 'Carla', 30], [3, 'Anna', 15]])
+      expect(await s.uguali()).toMatchObject({ fase: 'piatti', piattiFinito: true, azioni: ['indietro'] })
+      expect(await s.classifica()).toEqual([[1, 'Anna', 52, 67], [2, 'Dario', 0, 45], [3, 'Carla', 12, 42], [4, 'Elsa', 0, 0]])
+      expect(await passo('ricomincia')).toEqual({ rifiuto: 'azione_non_permessa' })
       await passo('indietro')
       expect(await s.letture()).toBe(0)
       await passo('svela')
-
-      await s.tuttaTop5(1, 4, 2, 0)
-      expect(await s.salva()).toBe('show_non_finito')
-      await passo('avvia_finale')
-      expect(await passo('ricomincia')).toEqual({ rifiuto: 'azione_non_permessa' })
-      await passo('prossimo')
-      await passo('prossimo')
-      await passo('indietro')
-      await passo('prossimo')
-      await passo('ricomincia')
-      await passo('prossimo')
-      expect(await s.escludi('piatti', true)).toBe('show_iniziato')
-      expect(await s.rimuovi(2)).toBe('show_iniziato')
-      expect(await s.salva()).toBe('show_non_finito')
-      // Rinominata a metà, chi è già unito resta quello.
-      await s.mossa(chiama(REGIA, 'rinomina_persona', s.persone[3], 'Abele'), s.regia.rinominaPersona(s.persone[3]!, 'Abele'))
-      for (let n = 0; n < 3; n++) await passo('prossimo')
-      expect(await passo('prossimo')).toEqual({ rifiuto: 'azione_non_permessa' })
-      expect(await s.righeFinali()).toEqual([['Anna', 52, 15], ['Abele', 0, 45], ['Carla', 12, 30], ['Elsa', 0, 0]])
 
       expect(await s.salva()).toBeNull()
       const righe = await s.risultatiUguali(5)
@@ -299,14 +289,12 @@ describe('con il gioco dei piatti', () => {
       expect(await fuori(0, false)).toBeNull()
       expect(await s.regia.statoSerata(s.id)).toEqual(await chiama(REGIA, 'stato_serata', s.id))
 
+      await s.tuttaTop5(1, 4, 2, 0)
       await s.passo('avvia_piatti')
+      expect((await s.uguali()).piatti!.eurovision.map((r) => r.nome)).toContain('Carla')
       expect(await fuori(2, false)).toBe('show_iniziato')
       await s.servi(3)
-      expect((await s.uguali()).piatti!.classifica.map((r) => r.nome)).toEqual(['Dario', 'Anna'])
-      await s.tuttaTop5(1, 4, 2, 0)
-      await s.passo('avvia_finale')
-      for (let n = 0; n < 3; n++) await s.passo('prossimo')
-      expect((await s.righeFinali()).map((r) => r[0])).not.toContain('Carla')
+      expect((await s.classifica()).map((r) => r[1])).toEqual(['Anna', 'Dario', 'Elsa'])
       expect(await s.salva()).toBeNull()
       const righe = await s.risultatiUguali(5)
       expect(righe.find((r) => r.persona === s.persone[2]))
@@ -314,7 +302,7 @@ describe('con il gioco dei piatti', () => {
     })
   })
 
-  it('dopo lo show Eurovision, poi spenti: si torna alla top 7 e si salva', async () => {
+  it('spenti a metà: si torna alla top 7 e si salva; riaccesi riprendono, o ripartono se quella è tornata indietro', async () => {
     await db.prova(async () => {
       const s = await serata()
       const { passo } = s
@@ -331,23 +319,21 @@ describe('con il gioco dei piatti', () => {
       expect(await s.escludi('piatti', true)).toBeNull()
       expect(await s.uguali()).toMatchObject({ fase: 'top5', azioni: ['indietro'] })
       await passo('indietro')
-      // Due giochi a metà insieme non possono stare.
-      expect(await s.escludi('piatti', false)).toBe('show_iniziato')
       await passo('mostra')
       expect(await s.escludi('piatti', false)).toBeNull()
       expect((await s.uguali()).azioni).toEqual(['svela', 'indietro', 'ricomincia'])
-      expect(await s.rimuovi(2)).toBeNull()
-      await passo('svela')
-      await s.servi(2)
-      expect((await s.uguali()).azioni).toEqual(['avvia_finale', 'indietro'])
 
-      // Senza l'Eurovision contano i soli piatti.
-      await s.escludi('top5', true)
-      await passo('avvia_finale')
-      await passo('prossimo')
+      await s.escludi('piatti', true)
       await passo('indietro')
-      await passo('indietro')
-      await s.escludi('top5', false)
+      expect(await s.escludi('piatti', false)).toBeNull()
+      expect(await s.uguali()).toMatchObject({ fase: 'top5', azioni: ['mostra', 'indietro', 'ricomincia'] })
+      await passo('mostra')
+      expect(await s.vota(0, 0, 'Cannella')).toBeUndefined()
+      await passo('avvia_piatti')
+      expect((await s.uguali()).piatti!.numero).toBe(0)
+      await s.servi(1)
+      expect(await s.rimuovi(2)).toBeNull()
+      await s.servi(2)
 
       await s.escludi('piatti', true)
       expect(await s.uguali()).toMatchObject({ fase: 'top5', top5Finito: true, piattiFinito: true })
@@ -359,15 +345,13 @@ describe('con il gioco dei piatti', () => {
     })
   })
 
-  it('con la top 7 esclusa la serata finisce con l’unione dei soli piatti', async () => {
+  it('con la top 7 esclusa la serata è fatta dei soli piatti', async () => {
     await db.prova(async () => {
       const s = await serata()
       await s.escludi('top5', true)
       await s.passo('avvia_piatti')
       await s.servi(3)
-      await s.passo('avvia_finale')
-      for (let n = 0; n < 3; n++) await s.passo('prossimo')
-      expect(await s.righeFinali()).toEqual([['Dario', null, 3], ['Carla', null, 2], ['Anna', null, 1]])
+      expect(await s.classifica()).toEqual([[1, 'Dario', null, 3], [2, 'Carla', null, 2], [3, 'Anna', null, 1]])
       expect(await s.salva()).toBeNull()
       await s.risultatiUguali(5)
       await s.uguali()

@@ -16,20 +16,13 @@ export function commento(classifica: InClassifica[], id: string): string {
   return `Supera ${elenco(superati)} ed è ${alPosto(lui.posto)}.`
 }
 
-/** Chi ha vinto un gioco o, con `serata`, l'unione dei due. */
+/** Chi ha vinto l'Eurovision o, con `serata`, la somma dei due giochi. */
 export function vittoria(classifica: InClassifica[], serata = false): string {
   const primi = classifica.filter((r) => r.posto === 1)
   const cosa = serata ? ' la serata' : ''
   if (primi.length === 1) return `Vince${cosa} ${primi[0]!.nome}!`
   if (primi.length > 3) return `Vincono${cosa} in ${primi.length} a pari merito!`
   return `Vincono${cosa} a pari merito ${elenco(primi)}!`
-}
-
-/** Dal posto di partenza a quello di adesso. */
-export function spostamento({ partenza, posto }: { partenza: number; posto: number }): string {
-  const di = Math.abs(partenza - posto)
-  if (!di) return `Resta ${alPosto(posto)}`
-  return `${posto < partenza ? 'Sale' : 'Scende'} di ${di} ${di === 1 ? 'posto' : 'posti'}`
 }
 
 /** «al 3° posto», ma «all'8°» e «all'11°». */

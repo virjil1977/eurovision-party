@@ -38,7 +38,7 @@ describe('ospiti', () => {
     expect(document.body.textContent).not.toMatch(/Malta|Islanda|Artista|Titolo \d/)
   })
 
-  it('se c’è il gioco dei piatti dice a quanti ha risposto chi lo fa', async () => {
+  it('se c’è il Gioco della serata dice a quanti ha risposto chi lo fa', async () => {
     const piatti = [1, 2].map((n) => ({
       id: `p${n}`, ordine: n, nome: `Piatto ${n}`, ingredienti: ['Sale'], allergeni: 'nessuno', immagine: null,
       opzioni: ['A', 'B', 'C', 'D', 'E'].map((testo) => ({ id: `p${n}-${testo}`, testo })), giusta: `p${n}-A`,
@@ -48,9 +48,9 @@ describe('ospiti', () => {
       piatti: { [ED]: piatti }, risposte: { [ED]: { pina: { p1: 'p1-A', p2: 'p2-B' }, lia: { p1: 'p1-C' } } },
     }
     await apriSerata({ top5_aperta: true, piatti_esclusa: false }, stato)
-    expect(riga('Pina').textContent).toContain('Piatti completati')
-    expect(riga('Lia').textContent).toContain('Piatti: 1 su 2')
-    expect(riga('Ada').textContent).toContain('Non gioca ai piatti')
+    expect(riga('Pina').textContent).toContain('Gioco completato')
+    expect(riga('Lia').textContent).toContain('Gioco: 1 piatto su 2')
+    expect(riga('Ada').textContent).toContain('Non fa il Gioco della serata')
     expect(riga('Gino').textContent).not.toContain('iatti')
     cleanup()
     await apriSerata({ top5_aperta: true, piatti_esclusa: true }, stato)
@@ -297,10 +297,10 @@ describe('votazione', () => {
     screen.getByRole('button', { name: 'Riapri il voto' })
   })
 
-  describe('con il gioco dei piatti', () => {
+  describe('con il Gioco della serata', () => {
     const TOP5: [AzioneShow, string?][] = [['avvia_top5'], ['scegli', 'pina'], ['mostra'], ['scegli', 'gino'], ['mostra']]
     const PIATTI: [AzioneShow][] = [['avvia_piatti'], ['piatto'], ['svela']]
-    const ANCHE = 'Riparte da capo anche il gioco dei piatti: le risposte date restano e si possono cambiare.'
+    const ANCHE = 'Riparte da capo anche il Gioco della serata: le risposte date restano e si possono cambiare.'
     const ANNULLA = 'Annulla lo show e riapri la votazione'
     const giocati = async (...passi: [AzioneShow, string?][]) => {
       const possibili = ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Menta'].map((testo, i) => ({ id: `o${i}`, testo }))
@@ -318,21 +318,8 @@ describe('votazione', () => {
       await screen.findByRole('button', { name: 'Chiudi la votazione' })
     }
 
-    it('giocato prima: riparte da capo anche lui, anche a classifiche unite', async () => {
-      const api = await giocati(...PIATTI, ...TOP5)
-      await premiPronto(ANNULLA)
-      await waitFor(() => expect(avvisi()[0]).toContain(ANCHE))
-      premi('Annulla')
-      await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, 'avvia_finale')))
-      await premiPronto(ANNULLA)
-      await waitFor(() => expect(avvisi()[0]).toContain(ANCHE))
-      await annulla()
-      expect(api.stato.show[ED]!.passi).toEqual([])
-      expect(api.stato.edizioni[0]).toMatchObject({ top5_aperta: true, piatti_aperta: true })
-    })
-
     it('se a metà si perde una risposta la pagina rilegge, e ritentando si finisce', async () => {
-      const api = await giocati(...PIATTI, ...TOP5, ['avvia_finale'], ['prossimo'])
+      const api = await giocati(...TOP5, ...PIATTI)
       await premiPronto(ANNULLA)
       const vero = api.showAzione
       let passi = 0
@@ -344,14 +331,14 @@ describe('votazione', () => {
       premi('Sì, annulla e riapri')
       await screen.findByText(/Manca il collegamento/)
       expect(api.stato.edizioni[0]!.top5_aperta).toBe(false)
-      expect(api.stato.show[ED]!.passi.map((p) => p.azione)).toEqual(['avvia_piatti', 'piatto', 'svela', 'avvia_top5', 'scegli', 'mostra'])
+      expect(api.stato.show[ED]!.passi.map((p) => p.azione)).toEqual(['avvia_top5', 'scegli', 'mostra', 'scegli'])
       await annulla()
-      expect(spia.mock.calls.map((c) => c[2])).toEqual(Array(10).fill('indietro'))
+      expect(spia.mock.calls.map((c) => c[2])).toEqual(Array(8).fill('indietro'))
       expect(api.stato.edizioni[0]).toMatchObject({ top5_aperta: true, piatti_aperta: true })
       expect((await api.showVista(ED)).fase).toBe('fermo')
     })
 
-    it.each<[string, [AzioneShow][]]>([['finito', PIATTI], ['a metà', PIATTI.slice(0, 2)]])('giocato dopo, %s: torna all’inizio e la domanda lo dice', async (_caso, passi) => {
+    it.each<[string, [AzioneShow][]]>([['finito', PIATTI], ['a metà', PIATTI.slice(0, 2)]])('%s: torna all’inizio e la domanda lo dice', async (_caso, passi) => {
       const api = await giocati(...TOP5, ...passi)
       await premiPronto(ANNULLA)
       await waitFor(() => expect(avvisi()[0]).toContain(ANCHE))
@@ -359,12 +346,6 @@ describe('votazione', () => {
       expect(api.stato.show[ED]!.passi).toEqual([])
       expect(api.stato.risposte[ED]).toEqual({ pina: { p1: 'o0' } })
       expect(api.stato.edizioni[0]).toMatchObject({ top5_aperta: true, piatti_aperta: true })
-    })
-
-    it('se è solo lui a essere partito, lo show Eurovision non risulta iniziato', async () => {
-      await giocati(...PIATTI)
-      await screen.findByRole('button', { name: 'Apri la votazione' })
-      expect(screen.queryByRole('button', { name: ANNULLA })).toBeNull()
     })
   })
 })

@@ -66,20 +66,20 @@ export function Piatti(schermata: Schermata) {
 
   return (
     <main className="colonna stretta">
-      <h1>Indovina l'ingrediente</h1>
+      <h1>Gioco della serata</h1>
       {nonLetto && <p className="errore" role="alert">{messaggio(nonLetto)}</p>}
       <AvvisoVoto voto={voto} archivio={serata.archivio} />
-      {fase === 'spento' && <p>Questa volta il gioco dei piatti non c'è.</p>}
+      {fase === 'spento' && <p>Questa volta il Gioco della serata non c'è.</p>}
       {fase === 'da_casa' && (
         <section className="scheda">
           <h2>Solo per chi è alla festa</h2>
-          <p>Il gioco dei piatti si fa assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.</p>
+          <p>Il Gioco della serata si fa assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.</p>
         </section>
       )}
       {fase === 'fuori' && (
         <section className="scheda" role={avvisa}>
           <h2>Questa volta non giochi</h2>
-          <p>La regia ti ha segnato fuori dal gioco dei piatti. I tuoi primi 7 della finale valgono lo stesso.</p>
+          <p>La regia ti ha segnato fuori dal Gioco della serata. I tuoi primi 7 della finale valgono lo stesso.</p>
         </section>
       )}
       {fase === 'rivelazione' && (
@@ -94,7 +94,7 @@ export function Piatti(schermata: Schermata) {
       {fase === 'aperta' && piatti.length > 0 && (
         <>
           <p>
-            In ogni piatto c'è un ingrediente che non è scritto. Quale? Tocca la tua risposta: puoi cambiarla finché il
+            Indovina l'ingrediente misterioso: in ogni piatto ce n'è uno che non è scritto. Quale? Tocca la tua risposta: puoi cambiarla finché il
             gioco non parte in TV.
           </p>
           <p><strong>{conta('Hai risposto a', piatti.filter((p) => mie[p.id]).length, 'piatto', 'piatti', piatti.length)}</strong></p>

@@ -19,10 +19,10 @@ function statoDelVoto(ospite: StatoOspite): string {
 }
 
 function statoDeiPiatti(ospite: StatoOspite, quanti: number): string {
-  if (quanti && ospite.presente && ospite.fuori_piatti) return 'Non gioca ai piatti'
+  if (quanti && ospite.presente && ospite.fuori_piatti) return 'Non fa il Gioco della serata'
   const piatti = piattiDi(ospite, quanti)
   if (!piatti) return ''
-  return piatti.scelti >= quanti ? 'Piatti completati' : `Piatti: ${piatti.scelti} su ${quanti}`
+  return piatti.scelti >= quanti ? 'Gioco completato' : `Gioco: ${piatti.scelti} ${piatti.scelti === 1 ? 'piatto' : 'piatti'} su ${quanti}`
 }
 
 interface Proprieta {

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Api, MiaEdizione, VistaShow } from '../api/tipi'
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Api } from '../api/tipi'
 import { prossimaFinale } from '../lib/finali'
 import { SoloRegia } from '../regia/SoloRegia'
 import { Accanto } from './Accanto'
@@ -8,11 +8,10 @@ import { AUTORE_DELLA_FESTA } from './audio/musica'
 import { useAudio } from './audio/useAudio'
 import { Cartello } from './Cartello'
 import { ContoAllaRovescia } from './ContoAllaRovescia'
-import { CLASSIFICA_PIATTI, Scena, ULTIMO_PIATTO } from './Scena'
-import { useDopo } from './useDopo'
+import { Scena } from './Scena'
 import { useSchermoAcceso } from './useSchermoAcceso'
 import { useSpettacolo } from './useSpettacolo'
-import { fraIGiochi, leggiVigilia, Vigilia } from './Vigilia'
+import { leggiVigilia, Vigilia } from './Vigilia'
 
 const MOUSE_FERMO = 5000
 /** Le foto profilo e i nickname cambiati non passano dalla diretta. */
@@ -24,15 +23,12 @@ export function Tv({ api }: { api: Api }) {
 }
 
 function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<void> }) {
-  const { pronto, spettacolo, errore } = useSpettacolo(api, useLeggiVigilia(), PRIMA_DELLO_SHOW, true)
+  const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia, PRIMA_DELLO_SHOW, true)
   // Scelta una volta sola: allo zero non si riparte subito verso quella dell'anno dopo.
   const [finale, setFinale] = useState(() => prossimaFinale(new Date()))
   const conto = finale && finale.inizio > new Date() && <ContoAllaRovescia finale={finale} alloZero={() => setFinale(null)} />
   const { edizione, vista, altro } = spettacolo ?? {}
-  const siAspetta = useDopo(!!edizione && !!vista && fraIGiochi(edizione, vista), ULTIMO_PIATTO + CLASSIFICA_PIATTI, `${edizione?.id}|${vista?.fase}`)
-  // Senza i suoi dati la schermata d'attesa sarebbe vuota: resta la classifica dei piatti.
-  const inAttesa = !!siAspetta && !!altro
-  const audio = useAudio(spettacolo, inAttesa)
+  const audio = useAudio(spettacolo)
   useSchermoAcceso()
   useEffect(() => {
     if (errore === 'non_autorizzato') void ricontrolla()
@@ -41,7 +37,7 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
   let scena: ReactNode = null
   if (pronto && !spettacolo) scena = <Cartello titolo="Eurovision Party" conto={conto}>Fra poco si comincia.</Cartello>
   if (edizione && vista) {
-    scena = vista.fase === 'fermo' || inAttesa
+    scena = vista.fase === 'fermo'
       ? <Vigilia key={edizione.id} api={api} edizione={edizione} dati={altro ?? null} conto={conto} />
       : (
         <Scena
@@ -61,16 +57,6 @@ function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<vo
       </div>
     </div>
   )
-}
-
-/** L'ultimo ingrediente svelato non aspetta anche queste letture: arrivano con quella dopo, molto prima che servano. */
-function useLeggiVigilia() {
-  const giocando = useRef(false)
-  return useCallback(async (api: Api, edizione: MiaEdizione, vista: VistaShow) => {
-    const appenaFiniti = giocando.current && vista.piattiFinito
-    giocando.current = vista.fase === 'piatti' && !vista.piattiFinito
-    return appenaFiniti ? null : leggiVigilia(api, edizione, vista)
-  }, [])
 }
 
 /** Serve solo se la finestra non riempie già lo schermo: usato una volta sparisce, e a mouse fermo non si vede. */

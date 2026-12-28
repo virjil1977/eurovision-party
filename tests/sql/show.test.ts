@@ -9,7 +9,7 @@ const [A, B, C, D, E] = TELEFONI
 const aperta = await apriFesta(TELEFONI)
 const { db, chiama, leggi, concludi, codici, entra } = aperta
 const {
-  vista, fai, edizione, rispondi, preparaTop5, festa, festaPiena, tuttaTop5, tuttiPiatti,
+  vista, fai, edizione, rispondi, preparaTop5, festa, festaPiena, soloPiatti, tuttaTop5, tuttiPiatti,
 } = conShow(aperta, TELEFONI)
 
 /** Quello che deve vedere chi partecipa: la vista della regia senza ciò che serve solo al telecomando. */
@@ -131,7 +131,7 @@ describe('gioco 1', () => {
       expect(await vista(f.id)).toEqual({
         versione: 0,
         fase: 'fermo',
-        azioni: ['avvia_top5', 'avvia_piatti'],
+        azioni: ['avvia_top5'],
         top5Finito: false,
         piattiFinito: false,
       })
@@ -227,9 +227,8 @@ describe('indietro, ricomincia e versione', () => {
       const f = await festaPiena()
       const viste = [senzaVersione(await vista(f.id))]
       const passi: [string, string?][] = [
-        ['avvia_piatti'], ['piatto'], ['svela'], ['piatto'], ['svela'],
         ['avvia_top5'], ['scegli', f.a], ['mostra'], ['scegli', f.b], ['mostra'],
-        ['avvia_finale'], ['prossimo'], ['prossimo'], ['prossimo'],
+        ['avvia_piatti'], ['piatto'], ['svela'], ['piatto'], ['svela'],
       ]
       for (const [azione, persona] of passi) viste.push(senzaVersione(await fai(f.id, azione, persona)))
       viste.pop()
@@ -240,7 +239,7 @@ describe('indietro, ricomincia e versione', () => {
         top5_aperta: false,
         piatti_aperta: false,
       })
-      await expect(chiama(REGIA, 'show_azione', f.id, 28, 'indietro')).rejects.toThrow('azione_non_permessa')
+      await expect(chiama(REGIA, 'show_azione', f.id, 20, 'indietro')).rejects.toThrow('azione_non_permessa')
       // Annullati gli avvii, la regia può riaprire a mano.
       await chiama(REGIA, 'imposta_votazione', f.id, 'top5', true)
       await chiama(REGIA, 'imposta_votazione', f.id, 'piatti', true)
@@ -251,29 +250,34 @@ describe('indietro, ricomincia e versione', () => {
   it('ricomincia torna all’avvio di quel gioco, con i voti intatti e l’altro gioco com’era', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
-      await tuttiPiatti(f.id)
-      const avviata = senzaVersione(await fai(f.id, 'avvia_top5'))
+      const top5 = senzaVersione(await fai(f.id, 'avvia_top5'))
       await fai(f.id, 'scegli', f.a)
       await fai(f.id, 'mostra')
-      expect(senzaVersione(await fai(f.id, 'ricomincia'))).toEqual(avviata)
+      expect(senzaVersione(await fai(f.id, 'ricomincia'))).toEqual(top5)
       expect((await edizione(f.id)).top5_aperta).toBe(false)
-      expect((await vista(f.id)).piattiFinito).toBe(true)
-      await fai(f.id, 'scegli', f.a)
-      expect(punteggi((await fai(f.id, 'mostra')).top5!.classifica)).toEqual([[1, 'Anna', 52]])
+      for (const chi of [f.a, f.b]) {
+        await fai(f.id, 'scegli', chi)
+        await fai(f.id, 'mostra')
+      }
+      const piatti = senzaVersione(await fai(f.id, 'avvia_piatti'))
+      expect(piatti.top5Finito).toBe(true)
+      await fai(f.id, 'piatto')
+      await fai(f.id, 'svela')
+      expect(senzaVersione(await fai(f.id, 'ricomincia'))).toEqual(piatti)
     })
   })
 
   it('azioni sconosciute: dati_non_validi; fuori posto: azione_non_permessa', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
-      for (const a of ['balla', '', null]) {
+      for (const a of ['balla', 'avvia_finale', 'prossimo', '', null]) {
         await expect(chiama(REGIA, 'show_azione', f.id, 0, a)).rejects.toThrow('dati_non_validi')
       }
-      for (const a of ['mostra', 'scegli', 'piatto', 'svela', 'avvia_finale', 'prossimo', 'indietro', 'ricomincia']) {
+      for (const a of ['mostra', 'scegli', 'avvia_piatti', 'piatto', 'svela', 'indietro', 'ricomincia']) {
         await expect(chiama(REGIA, 'show_azione', f.id, 0, a), a).rejects.toThrow('azione_non_permessa')
       }
       await fai(f.id, 'avvia_top5')
-      // Un gioco non parte con l'altro a metà.
+      // Il gioco della serata non parte con la top 5 a metà.
       await expect(chiama(REGIA, 'show_azione', f.id, 1, 'avvia_piatti')).rejects.toThrow('azione_non_permessa')
       await expect(chiama(REGIA, 'show_azione', f.id, 1, 'avvia_top5')).rejects.toThrow('azione_non_permessa')
     })
@@ -302,14 +306,14 @@ describe('che cosa si può cambiare durante lo show', () => {
         await fai(f.id, 'mostra')
       }
       await voti()
-      await fai(f.id, 'avvia_piatti')
-      await expect(riapri('piatti')).rejects.toThrow('show_iniziato')
-      await expect(chiama(REGIA, 'imposta_punti_piatto', f.id, 9)).rejects.toThrow('show_iniziato')
       // Escludere e riammettere non è una scorciatoia.
       await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
       await expect(chiama(REGIA, 'imposta_risultato', f.id, f.c.slice(1, 8))).rejects.toThrow('show_iniziato')
       await chiama(REGIA, 'escludi_gioco', f.id, 'top5', false)
       await expect(riapri('top5')).rejects.toThrow('show_iniziato')
+      await fai(f.id, 'avvia_piatti')
+      for (const gioco of ['top5', 'piatti']) await expect(riapri(gioco)).rejects.toThrow('show_iniziato')
+      await expect(chiama(REGIA, 'imposta_punti_piatto', f.id, 9)).rejects.toThrow('show_iniziato')
     })
   })
 
@@ -318,55 +322,44 @@ describe('che cosa si può cambiare durante lo show', () => {
       const f = await festaPiena()
       await tuttaTop5(f.id)
       await tuttiPiatti(f.id)
-      for (const a of ['avvia_finale', 'prossimo', 'prossimo']) await fai(f.id, a)
       await concludi(f.id)
       const { versione, azioni } = await vista(f.id)
       expect(azioni).toEqual([])
       await expect(chiama(REGIA, 'show_azione', f.id, versione, 'indietro')).rejects.toThrow('edizione_conclusa')
-      // La correzione può creare posti nuovi: la vista è comunque tutta svelata.
       await chiama(REGIA, 'imposta_risultato', f.id, [f.c[5], f.c[0], f.c[6], f.c[7], f.c[1], f.c[2], f.c[3]])
       const v = await vista(f.id)
-      expect(v.finale!.mancanti).toBe(0)
-      expect(v.finale!.righe.map((x) => [x.posto, x.nome, x.punti, x.unito])).toEqual([
-        [1, 'Bruno', 32, true],
-        [2, 'Anna', 1, true],
-        [3, 'Carla', 0, true],
-      ])
+      expect(punteggi(v.piatti!.classifica)).toEqual([[1, 'Bruno', 32], [2, 'Anna', 1], [3, 'Carla', 0]])
     })
   })
 
-  it('escluso il gioco a metà si rivede l’altro, già finito; riammesso, riprende da lì', async () => {
+  it('esclusi i piatti a metà si rivede la top 5; riammessi, riprendono da lì, o da capo se intanto quella è tornata indietro', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
-      const finiti = await tuttiPiatti(f.id)
-      await fai(f.id, 'avvia_top5')
-      const aMeta = await fai(f.id, 'scegli', f.a)
-      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
-      let v = await vista(f.id)
-      expect(v).toEqual({
-        ...finiti,
-        versione: aMeta.versione + 1,
-        azioni: ['avvia_finale', 'indietro'],
-      })
-      expect(await edizione(f.id)).toMatchObject({ in_rivelazione: null, piatti_svelati: true })
+      const finita = await tuttaTop5(f.id)
+      await fai(f.id, 'avvia_piatti')
+      const aMeta = await fai(f.id, 'piatto')
+      const escludi = (escluso: boolean) => chiama(REGIA, 'escludi_gioco', f.id, 'piatti', escluso)
+      await escludi(true)
+      const v = await vista(f.id)
+      expect(v).toEqual({ ...finita, versione: aMeta.versione + 1, azioni: ['indietro'] })
+      expect((await edizione(f.id)).in_rivelazione).toBeNull()
 
       // Un tocco arrivato con la vista di prima non fa nulla.
       expect(await chiama(REGIA, 'show_azione', f.id, aMeta.versione, 'indietro')).toEqual(v)
 
-      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', false)
+      await escludi(false)
       expect(senzaVersione(await vista(f.id))).toEqual(senzaVersione(aMeta))
-      expect((await edizione(f.id)).in_rivelazione).toBe('top5')
+      expect(await edizione(f.id)).toMatchObject({ in_rivelazione: 'piatti', piatti_aperta: false })
 
-      // Da escluso, «indietro» salta i suoi passi: due giochi non sono mai a metà insieme.
-      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
-      v = await fai(f.id, 'indietro')
-      expect(v).toMatchObject({ fase: 'piatti', piattiFinito: false, azioni: ['svela', 'indietro', 'ricomincia'] })
-      await expect(chiama(REGIA, 'escludi_gioco', f.id, 'top5', false)).rejects.toThrow('show_iniziato')
-      await fai(f.id, 'svela')
-      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', false)
-      v = await vista(f.id)
-      expect(senzaVersione(v)).toEqual(senzaVersione(aMeta))
-      expect(senzaVersione(await fai(f.id, 'indietro')).top5!.corrente).toBeNull()
+      // Da esclusi, «indietro» lavora sulla top 5: due giochi non sono mai a metà insieme.
+      await escludi(true)
+      const indietro = await fai(f.id, 'indietro')
+      expect(indietro).toMatchObject({ fase: 'top5', top5Finito: false, azioni: ['mostra', 'indietro', 'ricomincia'] })
+      await escludi(false)
+      expect(senzaVersione(await vista(f.id))).toEqual(senzaVersione(indietro))
+      expect(await edizione(f.id)).toMatchObject({ in_rivelazione: 'top5', piatti_aperta: true })
+      expect((await fai(f.id, 'mostra')).azioni).toEqual(['avvia_piatti', 'indietro'])
+      expect((await fai(f.id, 'avvia_piatti')).piatti!.numero).toBe(0)
     })
   })
 
@@ -393,31 +386,21 @@ describe('che cosa si può cambiare durante lo show', () => {
   it('i piatti finiti e poi esclusi restano svelati; riammessi, si rivede la stessa vista', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
+      const top5 = await tuttaTop5(f.id)
       const finiti = await tuttiPiatti(f.id)
       const escludi = (escluso: boolean) => chiama(REGIA, 'escludi_gioco', f.id, 'piatti', escluso)
       await escludi(true)
       expect(await vista(f.id)).toEqual({
-        versione: finiti.versione + 1,
-        fase: 'fermo',
-        azioni: ['avvia_top5'],
-        top5Finito: false,
-        piattiFinito: true,
+        ...top5, versione: finiti.versione + 1, azioni: ['indietro'], piattiFinito: true,
       })
       expect(await edizione(f.id)).toMatchObject({ in_rivelazione: null, piatti_svelati: true })
       expect(await leggi(A, 'select * from piatti_segreti')).toHaveLength(2)
       await escludi(false)
       expect(senzaVersione(await vista(f.id))).toEqual(senzaVersione(finiti))
-
-      // Riammesso con l'altro gioco a metà: è già finito, quindi la scena non cambia.
-      await escludi(true)
-      const aMeta = await fai(f.id, 'avvia_top5')
-      await escludi(false)
-      expect(senzaVersione(await vista(f.id))).toEqual(senzaVersione(aMeta))
-      expect(await edizione(f.id)).toMatchObject({ in_rivelazione: 'top5', piatti_svelati: true })
     })
   })
 
-  it('i giochi e il finale si avviano solo a serata in corso; ciò che è avviato prosegue', async () => {
+  it('i giochi si avviano solo a serata in corso; ciò che è avviato prosegue', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
       const stato = (s: string) => chiama(REGIA, 'imposta_stato', f.id, s)
@@ -439,11 +422,9 @@ describe('che cosa si può cambiare durante lo show', () => {
       }
       await negata('avvia_piatti')
       await stato('in_corso')
-      await tuttiPiatti(f.id)
+      await fai(f.id, 'avvia_piatti')
       await stato('preparazione')
-      await negata('avvia_finale')
-      await stato('in_corso')
-      await fai(f.id, 'avvia_finale')
+      expect((await fai(f.id, 'piatto')).azioni).toContain('svela')
     })
   })
 
@@ -455,8 +436,7 @@ describe('che cosa si può cambiare durante lo show', () => {
       await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
       expect(await vista(f.id)).toMatchObject({ fase: 'fermo', azioni: ['avvia_piatti'] })
       const v = await tuttiPiatti(f.id)
-      expect(v.azioni).toEqual(['avvia_finale', 'indietro'])
-      await fai(f.id, 'avvia_finale')
+      expect(v.azioni).toEqual(['indietro'])
     })
   })
 
@@ -516,13 +496,13 @@ describe('presenti e da casa', () => {
         { id: f.a, nome: 'Anna', foto: null, presente: true, posto: 2, punti: 12 },
       ])
       expect((await edizione(f.id)).in_rivelazione).toBeNull()
-      await expect(chiama(REGIA, 'show_azione', f.id, v.versione, 'avvia_finale')).rejects.toThrow(
+      await expect(chiama(REGIA, 'show_azione', f.id, v.versione, 'avvia_piatti')).rejects.toThrow(
         'azione_non_permessa',
       )
     })
   })
 
-  it('il QR della festa rende presente chi era da casa, con i voti intatti, fino all’avvio del finale', async () => {
+  it('il QR della festa rende presente chi era da casa, con i voti intatti, fino all’avvio del gioco della serata', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
       const presente = async (tel: string) => (await leggi(tel, 'select presente from partecipazioni'))[0].presente
@@ -532,15 +512,14 @@ describe('presenti e da casa', () => {
       await f.top5(D, 1, 2, 3, 4, 5, 6, 7)
       const prima = await voti()
 
-      // Anche a giochi avviati e finiti: conta solo il finale.
+      // Anche a top 5 finita.
       await tuttaTop5(f.id)
-      await tuttiPiatti(f.id)
       await entra(D, f.id, 'Dario')
       expect(await presente(D)).toBe(true)
       expect(await voti()).toEqual(prima)
       expect(prima).toHaveLength(7)
 
-      await fai(f.id, 'avvia_finale')
+      await fai(f.id, 'avvia_piatti')
       await entra(E, f.id, 'Elena')
       expect(await presente(E)).toBe(false)
       await fai(f.id, 'indietro')
@@ -557,10 +536,10 @@ describe('salvataggio con il gioco dell’anno', () => {
          from risultati r join persone p on p.id = r.persona where r.edizione = $1 order by p.nome`,
       [id],
     )
-  const gioco2 = { nome_gioco2: 'Ingrediente misterioso' }
+  const gioco2 = { nome_gioco2: 'Gioco della serata' }
   const salva = (id: string) => chiama(REGIA, 'salva_edizione', id)
 
-  it('solo a finale terminato; podio della serata fra i soli presenti, podio Eurovision fra tutti', async () => {
+  it('solo a show finito; podio della serata fra i soli presenti, podio Eurovision fra tutti', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
       await entra(D, f.id, 'Dario', 'casa')
@@ -568,12 +547,10 @@ describe('salvataggio con il gioco dell’anno', () => {
       await entra(E, f.id, 'Elena') // non gioca
       await tuttaTop5(f.id)
       await expect(salva(f.id)).rejects.toThrow('show_non_finito')
-      await tuttiPiatti(f.id)
-      await expect(salva(f.id)).rejects.toThrow('show_non_finito')
-      let v = await fai(f.id, 'avvia_finale')
-      while (v.azioni.includes('prossimo')) {
+      await fai(f.id, 'avvia_piatti')
+      for (const a of ['piatto', 'svela', 'piatto', 'svela']) {
         await expect(salva(f.id)).rejects.toThrow('show_non_finito')
-        v = await fai(f.id, 'prossimo')
+        await fai(f.id, a)
       }
       await salva(f.id)
       expect(await edizione(f.id)).toMatchObject({ in_rivelazione: null, piatti_svelati: true })
@@ -601,10 +578,10 @@ describe('salvataggio con il gioco dell’anno', () => {
   it('il gioco dell’anno escluso dopo averlo svelato: basta la top 5 e non se ne salva nulla', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
-      await tuttiPiatti(f.id)
-      await chiama(REGIA, 'escludi_gioco', f.id, 'piatti', true)
       await expect(salva(f.id)).rejects.toThrow('show_non_finito')
       await tuttaTop5(f.id)
+      await tuttiPiatti(f.id)
+      await chiama(REGIA, 'escludi_gioco', f.id, 'piatti', true)
       await salva(f.id)
       const vuoti = { punti_gioco2: null, nome_gioco2: null, totale: null, posto: null }
       expect(await risultati(f.id)).toMatchObject([
@@ -618,10 +595,8 @@ describe('salvataggio con il gioco dell’anno', () => {
   it('con la top 5 esclusa si salva il podio della serata, senza punteggio personale', async () => {
     await db.prova(async () => {
       const f = await festaPiena()
-      await chiama(REGIA, 'escludi_gioco', f.id, 'top5', true)
+      await soloPiatti(f.id)
       await tuttiPiatti(f.id)
-      let v = await fai(f.id, 'avvia_finale')
-      while (v.azioni.includes('prossimo')) v = await fai(f.id, 'prossimo')
       await salva(f.id)
       const attesi = [
         { nome: 'Anna', punti_top5: null, posto_top5: null, punti_gioco2: 1, totale: 1, posto: 2 },
@@ -692,8 +667,8 @@ describe('accessi', () => {
       await passo('scegli', f.a, /Carla/)
       await passo('mostra', undefined, /Carla/)
 
-      // Chi ha risposto è in classifica da subito, a zero.
-      const aZero = [[1, 'Anna', 0], [1, 'Bruno', 0], [1, 'Carla', 0]]
+      // Si parte dai punti Eurovision; chi ha solo risposto ai piatti è in classifica da subito, a zero.
+      const aZero = [[1, 'Anna', 52], [2, 'Bruno', 12], [3, 'Carla', 0]]
       v = await passo('avvia_piatti', undefined, /Piatto|Cannella/)
       expect(punteggi(v.piatti!.classifica)).toEqual(aZero)
       v = await passo('piatto', undefined, /Piatto 2/)
@@ -705,22 +680,10 @@ describe('accessi', () => {
       expect(v.piatti).toMatchObject({ misterioso: null, indovinato: [], classifica: dopoUno })
       await passo('svela', undefined, null)
 
-      // Nell'unione ci sono tutti, ma i punti del gioco si leggono solo per chi è già unito.
-      const gioco2 = () => Object.fromEntries(v.finale!.righe.map((x) => [x.nome, x.puntiGioco2]))
-      v = await passo('avvia_finale', undefined, null)
-      expect(v.finale).toMatchObject({ corrente: null, mancanti: 3 })
-      expect(gioco2()).toEqual({ Anna: null, Bruno: null, Carla: null })
-      v = await passo('prossimo', undefined, null)
-      expect(gioco2()).toEqual({ Anna: null, Bruno: null, Carla: 0 })
-      v = await passo('prossimo', undefined, null)
-      expect(gioco2()).toEqual({ Anna: null, Bruno: 2, Carla: 0 })
-      v = await passo('prossimo', undefined, null)
-      expect(gioco2()).toEqual({ Anna: 1, Bruno: 2, Carla: 0 })
-
       // «Indietro» nasconde di nuovo, anche a chi segue da casa.
       v = await passo('indietro', undefined, null)
-      expect(gioco2()).toEqual({ Anna: null, Bruno: 2, Carla: 0 })
-      await fai(f.id, 'prossimo')
+      expect(v.piatti).toMatchObject({ misterioso: null, indovinato: [], classifica: dopoUno })
+      await fai(f.id, 'svela')
       await concludi(f.id)
       await segui(null)
     })

@@ -172,11 +172,11 @@ describe('telecomando', () => {
 
   it('un comando che non conosce non compare', async () => {
     const vista: VistaShow = {
-      versione: 4, fase: 'fermo', azioni: ['avvia_piatti', 'piatto', 'svela', 'avvia_finale', 'prossimo'], top5Finito: false, piattiFinito: false,
+      versione: 4, fase: 'fermo', azioni: ['avvia_piatti', 'piatto', 'svela'], top5Finito: false, piattiFinito: false,
     }
     await apriShow({ viste: { [ED]: vista } })
     expect(comandi()).toEqual(['Avvia lo show'])
-    expect(screen.getByRole('main').textContent).not.toMatch(/piatt|finale della serata/i)
+    expect(screen.getByRole('main').textContent).not.toMatch(/piatt/i)
   })
 
   it('dopo il tocco tutto si disattiva fino alla risposta', async () => {

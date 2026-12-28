@@ -10,7 +10,7 @@ import { Conferma } from './Conferma'
 import { useContesto } from './contesto'
 import { chiRestaFuori, votoCompleto } from './Ospite'
 import type { Schermata } from './sezioni'
-import { annullaPiatti, AvvioPiatti, ComandiPiatti, PiattiInTv, UnioneInTv } from './ShowPiatti'
+import { annullaPiatti, AvvioPiatti, ComandiPiatti, PiattiInTv } from './ShowPiatti'
 import { spiega } from './testi'
 import { useAzione } from './useAzione'
 import { useDati } from './useDati'
@@ -23,9 +23,9 @@ interface Dati {
 
 const leggi = (conPiatti: boolean) => async (api: Api, edizione: string): Promise<Dati> => {
   const vista = await api.showVista(edizione)
-  const { fase, azioni, top5Finito, piattiFinito } = vista
-  // Fra un gioco e l'altro; a serata conclusa non si torna nemmeno indietro. Con un gioco solo non c'è altro da avviare.
-  const fraIDue = conPiatti && fase !== 'finale' && !inCorso(vista) && azioni.includes('indietro') && !(top5Finito && piattiFinito)
+  const { fase, azioni, piattiFinito } = vista
+  // Finito lo show Eurovision, resta il Gioco della serata; a serata conclusa non si torna nemmeno indietro.
+  const fraIDue = conPiatti && !inCorso(vista) && azioni.includes('indietro') && !piattiFinito
   if (fase !== 'fermo' && !fraIDue) return { vista, prima: null }
   const [ospiti, { risultato }] = await Promise.all([api.statoSerata(edizione), api.segreti(edizione)])
   return { vista, prima: { ospiti, conRisultato: risultato !== null } }
@@ -90,8 +90,10 @@ export function Show(schermata: Schermata) {
   }
   const conclusa = edizione.stato === 'conclusa'
   const conPiatti = !edizione.piatti_esclusa
-  const fraIDue = conPiatti && !conclusa && !gioco && vista.fase !== 'finale'
-  const salvabile = conPiatti ? vista.fase === 'finale' && !gioco : top5Finito && vista.fase === 'top5'
+  /** Prima viene sempre lo show Eurovision. */
+  const eurovisionFatto = top5Finito || edizione.top5_esclusa
+  const toccaAiPiatti = conPiatti && eurovisionFatto && !conclusa && !gioco && !piattiFinito
+  const salvabile = !gioco && eurovisionFatto && (conPiatti ? piattiFinito : vista.fase === 'top5')
 
   return (
     <main className="colonna stretta telecomando">
@@ -100,31 +102,20 @@ export function Show(schermata: Schermata) {
       <InTv api={api} vista={vista} conclusa={conclusa} />
       {azione.errore && partenza === versione && <p className="errore" role="alert">{spiega(azione.errore)}.</p>}
 
-      {fraIDue && top5Finito && !piattiFinito && (
-        <p>Manca il gioco dei piatti. Se non lo fate, spegnilo in <a href="#/regia/piatti">Piatti</a> e potrai salvare.</p>
+      {toccaAiPiatti && (
+        <p>Ora tocca al Gioco della serata. Se non lo fate, spegnilo in <a href="#/regia/piatti">Gioco</a> e potrai salvare.</p>
       )}
-      {fraIDue && !top5Finito && piattiFinito && <p>Manca lo show Eurovision.</p>}
-      {prima && !conclusa && !top5Finito && (
+      {prima && !conclusa && !eurovisionFatto && (
         <Avvio
           key={`${versione}|${edizione.top5_aperta}`} {...schermata} {...prima} pronto={azioni.includes('avvia_top5')}
           occupato={occupato} avvia={bloccando(() => passo('avvia_top5'))}
         />
       )}
-      {prima && fraIDue && !piattiFinito && (
+      {prima && toccaAiPiatti && (
         <AvvioPiatti
           key={`piatti|${versione}`} edizione={edizione} ospiti={prima.ospiti} pronto={azioni.includes('avvia_piatti')}
           occupato={occupato} avvia={bloccando(() => passo('avvia_piatti'))}
         />
-      )}
-      {conPiatti && azioni.includes('avvia_finale') && (
-        <Conferma
-          key={`unione|${versione}`} testo="Unisci le classifiche" si="Sì, unisci" aspetto="bottone largo" disabled={occupato}
-          chiede="Vuoi unire le classifiche? Da qui il gioco dei piatti non si può più spegnere."
-          {...bloccando(() => passo('avvia_finale'))}
-        />
-      )}
-      {fraIDue && top5Finito && piattiFinito && edizione.stato !== 'in_corso' && (
-        <p>Per unire le classifiche metti la serata in corso, in <a href="#/regia/prepara">Prepara</a>.</p>
       )}
       {azioni.includes('mostra') && (
         <button type="button" className="bottone largo principale" disabled={occupato} onClick={() => void premi('mostra')}>
@@ -149,7 +140,7 @@ export function Show(schermata: Schermata) {
           testo="Salva nello storico" si="Sì, salva" aspetto="bottone largo" disabled={occupato}
           chiede={
             'Vuoi chiudere la serata? Dopo non si può più tornare indietro nello show, e nessun nuovo ospite può entrare. ' +
-            (edizione.prova ? 'È una prova: non entra nello storico.' : 'Il podio resta in TV.')
+            (edizione.prova ? 'È una prova: non entra nello storico.' : "In TV resta tutto com'è.")
           }
           {...salva}
         />
@@ -234,13 +225,12 @@ function SuoniTv({ api, edizione, rileggi }: Pick<Schermata, 'api' | 'edizione'>
 
 /** Che cosa stanno guardando tutti: chi conduce può dare le spalle allo schermo. */
 function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: boolean }) {
-  const { top5, piatti, finale, top5Finito } = vista
+  const { top5, piatti, top5Finito } = vista
   const corrente = top5?.corrente
   return (
     <section className="scheda in-tv" aria-label="In TV adesso">
       <h2>In TV adesso</h2>
-      {piatti ? <PiattiInTv piatti={piatti} finito={vista.piattiFinito} />
-        : finale ? <UnioneInTv api={api} finale={finale} conclusa={conclusa} />
+      {piatti ? <PiattiInTv piatti={piatti} finito={vista.piattiFinito} conclusa={conclusa} />
         : corrente && !conclusa ? (
         <>
           <div className="chi">
@@ -312,7 +302,7 @@ function Avvio({ edizione, ospiti, conRisultato, pronto, occupato, avvia }: Prop
         />
         <p id={`${id}-avvia`} className="nota">
           Premilo a fine serata, quando l'Eurovision è finito, hai salvato i primi 7 ufficiali in Risultato e tutti sono
-          davanti alla TV.
+          davanti alla TV.{!edizione.piatti_esclusa && ' Il Gioco della serata si avvia dopo, da qui.'}
         </p>
       </div>
     </section>
@@ -355,7 +345,6 @@ function cheCosaAnnulla(vista: VistaShow): string {
 }
 
 function cheCosaRicomincia(gioco: VistaShow['fase'], conPiatti: boolean): string {
-  if (gioco === 'piatti') return "Vuoi ricominciare il gioco dei piatti dall'inizio? Si riparte dal primo piatto. Le risposte restano."
-  if (gioco === 'finale') return "Vuoi ricominciare l'unione delle classifiche? Si riparte dai soli punti Eurovision."
+  if (gioco === 'piatti') return "Vuoi ricominciare il Gioco della serata dall'inizio? Si riparte dal primo piatto. Le risposte restano."
   return `Vuoi ricominciare lo show ${conPiatti ? 'Eurovision ' : ''}dall'inizio? La classifica in TV si svuota. I voti restano.`
 }

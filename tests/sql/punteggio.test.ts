@@ -84,7 +84,9 @@ it('la classifica mostrata sul podio è quella che il database darà dopo il sal
       expect(prevista.map(breve)).toEqual(vera.map((r) => [r.persona, r.posto, r.punteggio]))
       for (const r of prevista) {
         const era = prima.find((x) => x.persona === r.id)
-        expect([r.prima, r.postoPrima]).toEqual(era ? [era.punteggio, era.posto] : [null, null])
+        // Chi è alla prima volta parte da 50, e i posti di prima si contano anche con lui.
+        expect(r.prima).toBe(era ? era.punteggio : PARTENZA)
+        expect(r.postoPrima).toBe(1 + prevista.filter((x) => x.prima! > r.prima!).length)
         if (!era) esordi++
         else if (r.presente) expect(r.dopo - era.punteggio).toBe(vera.find((x) => x.persona === r.id)!.variazione)
       }

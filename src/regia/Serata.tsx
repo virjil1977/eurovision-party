@@ -1,6 +1,6 @@
 import type { Api, StatoOspite, VistaShow } from '../api/tipi'
 import { Attesa } from '../ui/Attesa'
-import { piattiPartiti, tornaIndietro } from './annulla'
+import { piattiPartiti, riapriTutto } from './annulla'
 import { Conferma } from './Conferma'
 import { useContesto } from './contesto'
 import { chiRestaFuori, Ospite, votoCompleto } from './Ospite'
@@ -66,7 +66,7 @@ type ProprietaVotazione = Schermata & {
   ospiti: StatoOspite[]
   canzoni: number
   showIniziato: boolean
-  /** Anche il gioco dei piatti è partito, prima o dopo: annullando lo show riparte da capo pure lui. */
+  /** Anche il Gioco della serata è partito: annullando lo show riparte da capo pure lui. */
   anchePiatti: boolean
   rileggi: () => Promise<void>
 }
@@ -104,13 +104,9 @@ function Votazione({ api, edizione, ospiti, canzoni, showIniziato, anchePiatti, 
           <p>È chiusa, perché lo show è iniziato.</p>
           <Conferma
             key="show" testo="Annulla lo show e riapri la votazione" si="Sì, annulla e riapri" aspetto="bottone contorno largo"
-            chiede={`Vuoi annullare lo show e riaprire la votazione? I punti mostrati in TV spariscono e lo show riparte dall'inizio. I voti restano: per farne cambiare uno già chiuso, premi poi «Gestisci» accanto all'ospite.${anchePiatti ? ' Riparte da capo anche il gioco dei piatti: le risposte date restano e si possono cambiare.' : ''}`}
+            chiede={`Vuoi annullare lo show e riaprire la votazione? I punti mostrati in TV spariscono e lo show riparte dall'inizio. I voti restano: per farne cambiare uno già chiuso, premi poi «Gestisci» accanto all'ospite.${anchePiatti ? ' Riparte da capo anche il Gioco della serata: le risposte date restano e si possono cambiare.' : ''}`}
             {...imposta(true)}
-            azione={async () => {
-              await tornaIndietro(api, id, (vista) => vista.fase !== 'fermo')
-              if (anchePiatti) await api.impostaVotazione(id, 'piatti', true)
-              await api.impostaVotazione(id, 'top5', true)
-            }}
+            azione={() => riapriTutto(api, edizione)}
           />
         </>
       ) : (

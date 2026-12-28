@@ -70,7 +70,7 @@ export function edizioneFinta(campi: Partial<Edizione> = {}): Edizione {
     punti_piatto: 1,
     in_rivelazione: null,
     piatti_svelati: false,
-    nome_gioco2: 'Ingrediente misterioso',
+    nome_gioco2: 'Gioco della serata',
     audio_effetti: true,
     audio_musica: true,
     audio_voce: true,
@@ -187,7 +187,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
         stato.partecipazioni.push({
           edizione: invito.edizione, persona: persona.id, presente, top5_chiuso: false, piatti_chiuso: false,
         })
-      } else if (presente && fase === 'in_corso' && !iniziato(stato, invito.edizione, 'avvia_finale')) partecipa.presente = true
+      } else if (presente && fase === 'in_corso' && !iniziato(stato, invito.edizione, 'avvia_piatti')) partecipa.presente = true
       stato.io = persona.id
       return { esito: 'ok', persona: persona.id, edizione: invito.edizione }
     },

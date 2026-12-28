@@ -38,7 +38,7 @@ describe('accesso', () => {
     await titolo('Prepara')
     const voci = within(screen.getByRole('navigation', { name: 'Sezioni' })).getAllByRole('link')
     expect(voci.map((v) => [v.textContent, v.getAttribute('href')])).toEqual([
-      ['Prepara', '#/regia/prepara'], ['Piatti', '#/regia/piatti'], ['Votazione', '#/regia/serata'],
+      ['Prepara', '#/regia/prepara'], ['Gioco', '#/regia/piatti'], ['Votazione', '#/regia/serata'],
       ['Risultato', '#/regia/risultato'], ['Show', '#/regia/show'], ['Dopo', '#/regia/dopo'],
     ])
     expect(document.body.textContent).not.toMatch(/host/i)

@@ -411,13 +411,13 @@ describe('voce «Show» per chi segue da casa', () => {
   })
 })
 
-describe('voce «Piatti»', () => {
+describe('voce «Gioco»', () => {
   const stato = (edizione: Parameters<typeof edizioneFinta>[0], partecipazione = presente) => ({
     io: 'pina', persone: [{ ...PINA }], partecipazioni: [{ ...partecipazione }], edizioni: [edizioneFinta(edizione)],
   })
   const voci = () => within(screen.getByRole('navigation', { name: 'Sezioni' })).getAllByRole('link').map((v) => v.textContent)
   const SENZA = ['Profilo', 'Canzoni', 'Vota', 'Foto']
-  const CON = ['Profilo', 'Canzoni', 'Vota', 'Piatti', 'Foto']
+  const CON = ['Profilo', 'Canzoni', 'Vota', 'Gioco', 'Foto']
 
   it('compare dopo «Vota» quando la regia accende il gioco, e sparisce se lo spegne', async () => {
     const { api } = apri(stato({}))
@@ -438,7 +438,7 @@ describe('voce «Piatti»', () => {
     vi.spyOn(api, 'mieEdizioni').mockImplementationOnce(mieEdizioni).mockImplementation(() => new Promise(() => {}))
     location.hash = '#/piatti'
     render(<App api={api} />)
-    expect((await screen.findByRole('link', { name: 'Piatti' })).getAttribute('aria-current')).toBe('page')
+    expect((await screen.findByRole('link', { name: 'Gioco' })).getAttribute('aria-current')).toBe('page')
     expect(voci()).toEqual(CON)
   })
 
@@ -459,7 +459,7 @@ describe('voce «Piatti»', () => {
 
   it('spento, la pagina si apre comunque dall’indirizzo', async () => {
     apri(stato({}), '#/piatti')
-    await screen.findByText("Questa volta il gioco dei piatti non c'è.")
+    await screen.findByText("Questa volta il Gioco della serata non c'è.")
     expect(voci()).toEqual(SENZA)
   })
 })

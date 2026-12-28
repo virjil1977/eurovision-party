@@ -100,15 +100,9 @@ export const piatto = (ordine: number, altro: object = {}) => ({
 
 export type Mini = { id: string; nome: string; foto: string | null; presente: boolean }
 export type Riga = Mini & { posto: number; punti: number }
-export type RigaFinale = Riga & {
-  partenza: number
-  puntiTop5: number | null
-  puntiGioco2: number | null
-  unito: boolean
-}
 export type VistaShow = {
   versione: number
-  fase: 'fermo' | 'top5' | 'piatti' | 'finale'
+  fase: 'fermo' | 'top5' | 'piatti'
   azioni: string[]
   top5Finito: boolean
   piattiFinito: boolean
@@ -127,12 +121,9 @@ export type VistaShow = {
     opzioni: string[]
     misterioso: string | null
     indovinato: Mini[]
-    classifica: Riga[]
-  }
-  finale?: {
-    righe: RigaFinale[]
-    corrente: string | null
-    mancanti: number
+    eurovision: Riga[]
+    vale: number
+    classifica: (Riga & { puntiTop5: number | null })[]
   }
 }
 
@@ -209,6 +200,9 @@ export function conShow(aperta: Awaited<ReturnType<typeof apriFesta>>, [A, B, C]
     return { ...f, a, b, carla: c }
   }
 
+  /** Senza l'Eurovision il gioco della serata si avvia subito, e la sua classifica parte da zero. */
+  const soloPiatti = (id: string) => chiama(REGIA, 'escludi_gioco', id, 'top5', true)
+
   async function tuttaTop5(id: string) {
     let v = await fai(id, 'avvia_top5')
     while (v.top5?.restanti.length) {
@@ -227,5 +221,5 @@ export function conShow(aperta: Awaited<ReturnType<typeof apriFesta>>, [A, B, C]
     return v
   }
 
-  return { vista, fai, edizione, rispondi, preparaTop5, festa, festaPiena, tuttaTop5, tuttiPiatti }
+  return { vista, fai, edizione, rispondi, preparaTop5, festa, festaPiena, soloPiatti, tuttaTop5, tuttiPiatti }
 }

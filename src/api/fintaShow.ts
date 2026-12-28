@@ -1,9 +1,9 @@
 import { ErroreApi } from '../lib/errori'
 import { POSTI, PUNTI } from '../lib/punti'
 import type { StatoFinto } from './finta'
-import type { AzioneShow, Edizione, Gioco, InClassifica, Mini, RigaUnione, VistaShow, Voto } from './tipi'
+import type { AzioneShow, Edizione, Gioco, InClassifica, Mini, VistaShow, Voto } from './tipi'
 
-// Lo show in memoria, come in 003_show.sql e 012_piatti.sql: stesse azioni permesse, versioni, punti e parità.
+// Lo show in memoria, come in 003_show.sql e 014_gioco_della_serata.sql: stesse azioni permesse, versioni, punti e parità.
 // tests/sql/finta.test.ts lo confronta con il database.
 
 type Passo = { azione: AzioneShow; persona?: string; piatto?: string }
@@ -17,8 +17,8 @@ const no = (codice: string): never => {
 }
 
 /** Il gioco a cui appartiene un passo; «indietro» e «ricomincia» non ne lasciano. */
-const giocoDi = ({ azione }: Passo): Gioco | 'finale' =>
-  ['avvia_top5', 'scegli', 'mostra'].includes(azione) ? 'top5' : ['avvia_piatti', 'piatto', 'svela'].includes(azione) ? 'piatti' : 'finale'
+const giocoDi = ({ azione }: Passo): Gioco =>
+  ['avvia_top5', 'scegli', 'mostra'].includes(azione) ? 'top5' : 'piatti'
 
 export const votoDi = (stato: StatoFinto, ed: string, chi: string): Voto =>
   (chi === stato.io ? stato.voti[ed] : stato.votiAltrui[ed]?.[chi]) ?? []
@@ -26,7 +26,7 @@ export const votoDi = (stato: StatoFinto, ed: string, chi: string): Voto =>
 const showDi = (stato: StatoFinto, ed: string): ShowFinto => stato.show[ed] ?? { versione: 0, passi: [] }
 
 /** Conta che il passo ci sia, non a che punto è lo show: vale anche a gioco finito o escluso. */
-export const iniziato = (stato: StatoFinto, ed: string, azione: `avvia_${Gioco | 'finale'}`) =>
+export const iniziato = (stato: StatoFinto, ed: string, azione: `avvia_${Gioco}`) =>
   showDi(stato, ed).passi.some((p) => p.azione === azione)
 
 // Punteggi --------------------------------------------------------------
@@ -73,16 +73,6 @@ function classifica(stato: StatoFinto, edizione: Edizione) {
     }))
 }
 
-/** L'unione dei due giochi: ogni «prossimo» unisce una persona, scritta nel passo. */
-function unione(stato: StatoFinto, edizione: Edizione, passi: Passo[]) {
-  const righe = classifica(stato, edizione)
-  const partenze = righe.map((r) => r.puntiTop5 ?? 0)
-  return righe.map((r, i) => ({
-    ...r, partenza: postoFra(partenze[i]!, partenze),
-    unito: edizione.stato === 'conclusa' || passi.some((p) => p.azione === 'prossimo' && p.persona === r.persona),
-  }))
-}
-
 // Stato -----------------------------------------------------------------
 
 function statoShow(stato: StatoFinto, ed: string) {
@@ -104,18 +94,16 @@ function statoShow(stato: StatoFinto, ed: string) {
   const aMeta: Gioco | null =
     conTop5 && !top5Finito && !top5_esclusa ? 'top5' : conPiatti && !piattiFinito && !piatti_esclusa ? 'piatti' : null
   const fase: VistaShow['fase'] = ultimo ? giocoDi(ultimo) : 'fermo'
-  const libero = edizione.stato === 'in_corso' && !aMeta && fase !== 'finale'
+  const libero = edizione.stato === 'in_corso' && !aMeta
   const permesse: [AzioneShow, boolean][] = [
     ['avvia_top5', libero && !conTop5 && !top5_esclusa && votanti.length > 0 && !!stato.ufficiali[ed]],
     ['scegli', aMeta === 'top5' && ultimo?.azione !== 'scegli'],
     ['mostra', aMeta === 'top5' && ultimo?.azione === 'scegli'],
-    ['avvia_piatti', libero && !conPiatti && !piatti_esclusa && puntiPiatti(stato, edizione).size > 0],
+    ['avvia_piatti', libero && !conPiatti && !piatti_esclusa && (top5_esclusa || top5Finito) && puntiPiatti(stato, edizione).size > 0],
     ['piatto', aMeta === 'piatti' && ultimo?.azione !== 'piatto'],
     ['svela', aMeta === 'piatti' && ultimo?.azione === 'piatto'],
-    ['avvia_finale', libero && !piatti_esclusa && piattiFinito && (top5_esclusa || top5Finito)],
-    ['prossimo', fase === 'finale' && unione(stato, edizione, passi).some((r) => !r.unito)],
     ['indietro', fase !== 'fermo'],
-    ['ricomincia', !!aMeta || (fase === 'finale' && ultimo?.azione === 'prossimo')],
+    ['ricomincia', !!aMeta],
   ]
   return {
     edizione, versione, passi, escluso, contano, ultimo, votanti, svelati, piatti, piattiSvelati, top5Finito, piattiFinito, aMeta, fase,
@@ -163,6 +151,8 @@ function vistaPiatti(stato: StatoFinto, ed: string, s: StatoShow): VistaShow['pi
   const mostrati = s.passi.filter((p) => p.azione === 'piatto')
   const piatto = s.piatti.find((p) => p.id === mostrati.at(-1)?.piatto)
   const svelato = !!piatto && s.piattiSvelati.includes(piatto.id)
+  const righe = classifica(stato, s.edizione)
+  const finora = puntiPiatti(stato, s.edizione, s.piattiSvelati)
   return {
     numero: mostrati.length,
     totale: s.piatti.length,
@@ -173,19 +163,10 @@ function vistaPiatti(stato: StatoFinto, ed: string, s: StatoShow): VistaShow['pi
     indovinato: !svelato ? [] : partecipanti(stato, ed)
       .filter((p) => p.presente && !p.fuori_piatti && stato.risposte[ed]?.[p.persona]?.[piatto.id] === piatto.giusta)
       .map((p) => mini(stato, ed, p.persona)).sort(perNome),
-    classifica: inClassifica(stato, ed, puntiPiatti(stato, s.edizione, s.piattiSvelati)),
-  }
-}
-
-function vistaFinale(stato: StatoFinto, ed: string, s: StatoShow): VistaShow['finale'] {
-  const righe = unione(stato, s.edizione, s.passi)
-  const punti = righe.map((r) => (r.puntiTop5 ?? 0) + (r.unito ? r.puntiGioco2 ?? 0 : 0))
-  return {
-    righe: righe.map(({ persona, puntiGioco2, ...r }, i): RigaUnione => ({
-      ...mini(stato, ed, persona), ...r, puntiGioco2: r.unito ? puntiGioco2 : null, punti: punti[i]!, posto: postoFra(punti[i]!, punti),
-    })).sort(perPosto),
-    corrente: s.contano.at(-1)?.persona ?? null,
-    mancanti: righe.filter((r) => !r.unito).length,
+    vale: s.edizione.punti_piatto,
+    eurovision: mostrati.length || s.edizione.top5_esclusa ? [] : inClassifica(stato, ed, puntiTop5(stato, ed)),
+    classifica: inClassifica(stato, ed, new Map(righe.map((r) => [r.persona, (r.puntiTop5 ?? 0) + (finora.get(r.persona) ?? 0)])))
+      .map((r) => ({ ...r, puntiTop5: righe.find((x) => x.persona === r.id)!.puntiTop5 })),
   }
 }
 
@@ -197,7 +178,6 @@ export function vistaFinta(stato: StatoFinto, ed: string): VistaShow {
     versione, fase, azioni, top5Finito, piattiFinito,
     ...(fase === 'top5' && { top5: vistaTop5(stato, ed, s) }),
     ...(fase === 'piatti' && { piatti: vistaPiatti(stato, ed, s) }),
-    ...(fase === 'finale' && { finale: vistaFinale(stato, ed, s) }),
   }
 }
 
@@ -212,13 +192,13 @@ export function vistaOspiteFinta(stato: StatoFinto, ed: string): VistaShow {
 /** Salva i passi e aggiorna ciò che vedono i telefoni. */
 function scrivi(stato: StatoFinto, ed: string, passi: Passo[]) {
   stato.show[ed] = { versione: showDi(stato, ed).versione + 1, passi }
-  const { edizione, fase, aMeta, piattiFinito } = statoShow(stato, ed)
-  edizione.in_rivelazione = fase === 'finale' ? 'finale' : aMeta
+  const { edizione, aMeta, piattiFinito } = statoShow(stato, ed)
+  edizione.in_rivelazione = aMeta
   edizione.piatti_svelati = piattiFinito
 }
 
 /** Il passo nuovo, con la persona o il piatto a cui tocca. */
-function passoNuovo(stato: StatoFinto, s: StatoShow, azione: AzioneShow, persona?: string): Passo {
+function passoNuovo(s: StatoShow, azione: AzioneShow, persona?: string): Passo {
   if (azione === 'scegli') {
     if (!persona || !s.votanti.includes(persona) || s.svelati.includes(persona)) no('dati_non_validi')
     return { azione, persona }
@@ -226,13 +206,6 @@ function passoNuovo(stato: StatoFinto, s: StatoShow, azione: AzioneShow, persona
   if (azione === 'mostra') return { azione, persona: s.ultimo!.persona }
   if (azione === 'piatto') return { azione, piatto: s.piatti.find((p) => !s.piattiSvelati.includes(p.id))!.id }
   if (azione === 'svela') return { azione, piatto: s.ultimo!.piatto }
-  if (azione === 'prossimo') {
-    // Dall'ultimo al primo della partenza.
-    const nome = (chi: string) => stato.persone.find((p) => p.id === chi)!.nome
-    const [tocca] = unione(stato, s.edizione, s.passi).filter((r) => !r.unito)
-      .sort((a, b) => b.partenza - a.partenza || nome(b.persona).localeCompare(nome(a.persona)))
-    return { azione, persona: tocca!.persona }
-  }
   if (azione === 'avvia_top5') s.edizione.top5_aperta = false
   if (azione === 'avvia_piatti') s.edizione.piatti_aperta = false
   return { azione }
@@ -247,7 +220,7 @@ export function azioneFinta(stato: StatoFinto, ed: string, versione: number, azi
   const gioco = s.aMeta ?? s.fase
   const contano = azione === 'indietro' ? s.contano.slice(0, -1)
     : azione === 'ricomincia' ? s.contano.filter((p) => giocoDi(p) !== gioco || p.azione === `avvia_${gioco}`)
-    : [...s.contano, passoNuovo(stato, s, azione, persona)]
+    : [...s.contano, passoNuovo(s, azione, persona)]
   scrivi(stato, ed, [...s.passi.filter(s.escluso), ...contano])
   return vistaFinta(stato, ed)
 }
@@ -255,18 +228,16 @@ export function azioneFinta(stato: StatoFinto, ed: string, versione: number, azi
 /** Come escludi_gioco(): riammessi, i piatti si riaprono da soli; la top 7 si riapre a mano. */
 export function escludiFinta(stato: StatoFinto, edizione: Edizione, gioco: Gioco, escluso: boolean) {
   const ed = edizione.id
-  if (iniziato(stato, ed, 'avvia_finale')) no('show_iniziato')
   if (escluso === (gioco === 'top5' ? edizione.top5_esclusa : edizione.piatti_esclusa)) return
-  const { passi, aMeta, top5Finito, piattiFinito } = statoShow(stato, ed)
-  // Un gioco escluso a metà riprende da dov'era: i suoi passi tornano in fondo.
-  const riprende = !escluso && iniziato(stato, ed, `avvia_${gioco}`) && !(gioco === 'top5' ? top5Finito : piattiFinito)
-  if (riprende && aMeta) no('show_iniziato')
+  if (gioco === 'top5' && !edizione.piatti_esclusa && iniziato(stato, ed, 'avvia_piatti')) no('show_iniziato')
+  const { passi, top5Finito } = statoShow(stato, ed)
+  // I piatti vengono sempre dopo la top 7: se intanto quella è ricominciata, ripartono da capo.
+  const restano = gioco === 'top5' || escluso || edizione.top5_esclusa || top5Finito
+  const suoi = restano ? passi.filter((p) => giocoDi(p) === 'piatti') : []
 
   if (gioco === 'top5') Object.assign(edizione, { top5_esclusa: escluso, top5_aperta: false })
-  else Object.assign(edizione, { piatti_esclusa: escluso, piatti_aperta: !escluso && !iniziato(stato, ed, 'avvia_piatti') })
-  if (!passi.length) return
-  const suoi = (p: Passo) => giocoDi(p) === gioco
-  scrivi(stato, ed, riprende ? [...passi.filter((p) => !suoi(p)), ...passi.filter(suoi)] : passi)
+  else Object.assign(edizione, { piatti_esclusa: escluso, piatti_aperta: !escluso && !suoi.length })
+  if (passi.length) scrivi(stato, ed, [...passi.filter((p) => giocoDi(p) === 'top5'), ...suoi])
 }
 
 /** I passi di chi viene tolto dalla serata se ne vanno con i suoi voti. */
@@ -276,10 +247,10 @@ export function togliPassi(stato: StatoFinto, ed: string, chi: string) {
 
 /** Come salva_edizione(): con i piatti il totale e il posto sono dei soli presenti, il podio Eurovision è di tutti. */
 export function salvaFinta(stato: StatoFinto, ed: string) {
-  const { edizione, top5Finito, fase, azioni } = statoShow(stato, ed)
+  const { edizione, top5Finito, piattiFinito } = statoShow(stato, ed)
   if (edizione.stato === 'conclusa') no('edizione_conclusa')
   const { top5_esclusa, piatti_esclusa } = edizione
-  if (!(piatti_esclusa ? top5Finito && !top5_esclusa : fase === 'finale' && !azioni.includes('prossimo'))) no('show_non_finito')
+  if (!(piatti_esclusa ? top5Finito && !top5_esclusa : piattiFinito && (top5Finito || top5_esclusa))) no('show_non_finito')
   const top5 = top5_esclusa ? new Map<string, number>() : puntiTop5(stato, ed)
   const serata = new Map(piatti_esclusa ? [] : classifica(stato, edizione).map((r) =>
     [r.persona, { gioco2: r.puntiGioco2!, totale: r.puntiGioco2! + (r.puntiTop5 ?? 0) }]))

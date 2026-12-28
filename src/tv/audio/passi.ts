@@ -1,4 +1,4 @@
-import type { RigaUnione, VistaShow } from '../../api/tipi'
+import type { InClassifica, RigaSerata, VistaShow } from '../../api/tipi'
 import { comEra, type Cambio } from '../../lib/punteggio'
 import { POSTI } from '../../lib/punti'
 import { fraseDelPaese } from './paesi'
@@ -34,15 +34,38 @@ export const TEMPI = {
   /** La riga entra in classifica. */
   riga: 9.8,
 }
-/** Nell'unione, per quanti millisecondi si legge la somma prima che la riga si muova. */
-export const SPOSTA = 2_000
+/** I tempi del Gioco della serata: li usano anche le scene (Piatti.tsx, Premiazione.tsx). */
+export const SERATA = {
+  /** All'avvio: quando dalla classifica escono chi segue da casa e chi non gioca, e quando gli altri si ricompongono. */
+  escono: 4,
+  ricompone: 5.2,
+  /** Dopo l'ingrediente: quando i suoi punti arrivano in classifica, che si riordina. */
+  somma: 3,
+  /** Finiti i piatti: per quanto si legge la classifica intera prima che esca il primo. */
+  lettura: 6,
+}
+
+export interface TempiPremiazione {
+  /** Quando esce ognuno, dall'ultimo al quarto. Chi va sul podio non c'è. */
+  uscite: Map<string, number>
+  podio: number
+}
+
+export function tempiPremiazione(classifica: InClassifica[]): TempiPremiazione {
+  const fuori = classifica.filter((r) => r.posto > 3).reverse()
+  const passo = Math.min(0.8, 7 / fuori.length)
+  return {
+    uscite: new Map(fuori.map((r, i) => [r.id, SERATA.lettura + i * passo])),
+    podio: SERATA.lettura + (fuori.length ? fuori.length * passo + 1.2 : 0),
+  }
+}
 /** Gli stacchi d'ingresso, `ingresso-1`…: a ogni concorrente, e a ogni piatto, tocca il successivo. */
 const INGRESSI = 4
 const stacco = (gia: number) => `ingresso-${(gia % INGRESSI) + 1}`
 /** Con le animazioni ridotte compare tutto insieme: i sette tocchi si sgranano appena, per distinguerli, e si legge solo il totale. */
 const RIDOTTI: typeof TEMPI = { ...TEMPI, primoPunto: 0, fraIPunti: 0.06, totale: 0.4, riga: 0 }
 
-/** I tempi della classifica generale accanto al podio: li usa anche la scena (Complessiva.tsx). */
+/** I tempi della classifica generale dopo il podio: li usa anche la scena (Complessiva.tsx). */
 export interface TempiComplessiva {
   /** Quando compare il nuovo punteggio di ognuno, dall'ultimo al primo. Chi non è in gara non c'è. */
   punteggi: Map<string, number>
@@ -66,33 +89,35 @@ export function suoniComplessiva(righe: Cambio[], ridotte = false): Evento[] {
   const tocchi = righe.flatMap(({ id, prima, dopo }): Evento[] => {
     const tra = punteggi.get(id)
     if (tra === undefined || ridotte) return []
-    return [{ suono: prima !== null && dopo < prima ? 'scende' : prima === dopo ? 'resta' : 'sale', tra }]
+    return [{ suono: dopo < prima ? 'scende' : prima === dopo ? 'resta' : 'sale', tra }]
   })
   return [...tocchi, { suono: 'arrivo', tra: scambio }, { suono: 'primo', tra: scambio + 1 }]
 }
 
-/**
- * La classifica di un attimo prima che `chi` si unisse, come la mostra la scena (Unione.tsx): ha ancora i soli punti
- * Eurovision, e i pari merito restano nel loro `ordine`.
- */
-export function primaDi(righe: RigaUnione[], chi: string, ordine: string[]): RigaUnione[] {
-  const prima = righe.map((r) => (r.id === chi ? { ...r, unito: false, puntiGioco2: null, punti: r.puntiTop5 ?? 0 } : r))
-  return prima
-    .map((r) => ({ ...r, posto: 1 + prima.filter((altri) => altri.punti > r.punti).length }))
-    .sort((a, b) => a.posto - b.posto || ordine.indexOf(a.id) - ordine.indexOf(b.id))
+type VistaPiatti = NonNullable<VistaShow['piatti']>
+
+/** Chi c'è nella classifica Eurovision ma non fa il Gioco della serata: chi segue da casa e chi è segnato fuori. */
+export const chiEsce = ({ eurovision, classifica }: VistaPiatti): InClassifica[] =>
+  eurovision.filter((r) => !classifica.some((c) => c.id === r.id))
+
+/** La classifica della serata di un attimo prima che arrivassero i punti del piatto appena svelato. */
+export function primaDelPiatto({ classifica, indovinato, vale }: VistaPiatti): RigaSerata[] {
+  const righe = classifica.map((r) => (indovinato.some((p) => p.id === r.id) ? { ...r, punti: r.punti - vale } : r))
+  return righe
+    .map((r) => ({ ...r, posto: 1 + righe.filter((altri) => altri.punti > r.punti).length }))
+    .sort((a, b) => a.posto - b.posto || a.nome.localeCompare(b.nome))
 }
 
 /** Se cambia, la scena di prima non c'è più: i suoi effetti si fermano. */
-export function scena({ fase, top5, piatti, finale }: VistaShow): string {
+export function scena({ fase, top5, piatti }: VistaShow): string {
   if (piatti) return `${fase}|${piatti.numero}|${piatti.misterioso !== null}`
-  if (finale) return `${fase}|${finale.corrente}`
   const chi = top5?.corrente
   return `${fase}|${chi?.id}|${chi ? chi.totale !== null : ''}`
 }
 
 /** Un gioco avviato di cui non si è ancora visto nulla. */
-const appenaAvviato = ({ top5, piatti, finale }: VistaShow): boolean =>
-  piatti ? !piatti.numero : finale ? !finale.corrente : !!top5 && !top5.corrente && !top5.classifica.length
+const appenaAvviato = ({ top5, piatti }: VistaShow): boolean =>
+  piatti ? !piatti.numero : !!top5 && !top5.corrente && !top5.classifica.length
 
 /**
  * Che cosa suona passando da una vista a quella nuova. Guarda ciò che è cambiato, non la versione: rileggere la stessa
@@ -101,12 +126,11 @@ const appenaAvviato = ({ top5, piatti, finale }: VistaShow): boolean =>
  */
 export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte = false): Evento[] {
   if (!prima) return []
-  if (prima.fase !== dopo.fase && appenaAvviato(dopo)) return [{ suono: 'apertura', tra: 0 }]
-  if (dopo.piatti) return prima.piatti ? suoniDelPiatto(prima.piatti, dopo.piatti) : []
-  if (dopo.finale) return prima.finale ? suoniDellUnione(prima.finale, dopo.finale, ridotte) : []
+  if (prima.fase !== dopo.fase && appenaAvviato(dopo)) return [{ suono: 'apertura', tra: 0 }, ...(dopo.piatti ? suoniDellIngresso(dopo.piatti, ridotte) : [])]
+  if (dopo.piatti) return prima.piatti ? suoniDelPiatto(prima.piatti, dopo.piatti, ridotte) : []
   const corrente = dopo.top5?.corrente
   // Da un altro gioco si torna solo a ciò che si era già visto.
-  if (!corrente || prima.piatti || prima.finale) return []
+  if (!corrente || prima.piatti) return []
   // Chi era già in classifica può tornare in scena solo con «Indietro».
   if (prima.top5?.classifica.some((r) => r.id === corrente.id)) return []
   if (corrente.totale === null) {
@@ -143,25 +167,27 @@ export function suoniDelPasso(prima: VistaShow | null, dopo: VistaShow, ridotte 
   return suoni
 }
 
-function suoniDelPiatto(prima: NonNullable<VistaShow['piatti']>, dopo: NonNullable<VistaShow['piatti']>): Evento[] {
-  const { numero, misterioso, indovinato } = dopo
-  if (numero < prima.numero || (numero === prima.numero && (misterioso === null || prima.misterioso !== null))) return []
-  if (misterioso === null) return [{ suono: 'chiamata', tra: 0, frase: stacco(numero - 1) }]
-  return indovinato.length ? [{ suono: 'giusto', tra: 0 }, { suono: 'applausi', tra: 0.6 }] : [{ suono: 'sbagliato', tra: 0 }]
+function suoniDellIngresso(piatti: VistaPiatti, ridotte: boolean): Evento[] {
+  if (ridotte || !chiEsce(piatti).length) return []
+  return [{ suono: 'scende', tra: SERATA.escono }, { suono: 'arrivo', tra: SERATA.ricompone }]
 }
 
-function suoniDellUnione(prima: NonNullable<VistaShow['finale']>, dopo: NonNullable<VistaShow['finale']>, ridotte: boolean): Evento[] {
-  const riga = dopo.righe.find((r) => r.id === dopo.corrente)
-  // Chi era già unito può tornare in scena solo con «Indietro».
-  if (!riga || prima.righe.some((r) => r.id === riga.id && r.unito)) return []
-  const { id, partenza, posto, puntiTop5 } = riga
-  // Senza i punti Eurovision nemmeno lo schermo dice di quanto si è spostato.
-  if (puntiTop5 === null) return [{ suono: 'resta', tra: 0 }]
-  const suoni: Evento[] = [{ suono: posto < partenza ? 'sale' : posto > partenza ? 'scende' : 'resta', tra: 0 }]
-  // Il confronto con la partenza non basta: la riga può essere già dove deve stare, superata da chi si è unito prima.
-  const dove = (righe: RigaUnione[]) => righe.findIndex((r) => r.id === id)
-  if (dove(primaDi(dopo.righe, id, prima.righe.map((r) => r.id))) !== dove(dopo.righe)) {
-    suoni.push({ suono: 'arrivo', tra: ridotte ? 0 : SPOSTA / 1000 })
-  }
+function suoniDelPiatto(prima: VistaPiatti, dopo: VistaPiatti, ridotte: boolean): Evento[] {
+  const { numero, misterioso, indovinato, classifica } = dopo
+  if (numero < prima.numero || (numero === prima.numero && (misterioso === null || prima.misterioso !== null))) return []
+  if (misterioso === null) return [{ suono: 'chiamata', tra: 0, frase: stacco(numero - 1) }]
+  if (!indovinato.length) return [{ suono: 'sbagliato', tra: 0 }]
+  const tra = ridotte ? 0 : SERATA.somma
+  const suoni: Evento[] = [{ suono: 'giusto', tra: 0 }, { suono: 'applausi', tra: 0.6 }, { suono: 'sale', tra }]
+  const eraCosi = primaDelPiatto(dopo)
+  if (eraCosi.some((r, i) => r.id !== classifica[i]!.id)) suoni.push({ suono: 'arrivo', tra: tra + 0.1 })
+  const inTesta = (righe: InClassifica[]) => righe.filter((r) => r.posto === 1).map((r) => r.id)
+  const [primo, ...pari] = inTesta(classifica)
+  // Qualcuno resta solo in testa, e prima non lo era.
+  if (primo && !pari.length && inTesta(eraCosi).join() !== primo) suoni.push({ suono: 'primo', tra: tra + 0.8 })
   return suoni
 }
+
+/** Un tocco per ognuno che esce prima del podio. */
+export const suoniPremiazione = (classifica: InClassifica[]): Evento[] =>
+  [...tempiPremiazione(classifica).uscite.values()].map((tra) => ({ suono: 'scende', tra }))

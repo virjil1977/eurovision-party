@@ -8,7 +8,7 @@ import { larghezzaACapo } from './larghezza'
 /** Di chi partecipa, solo ciò che si può mostrare a tutti: se il voto è completato e a quanti piatti ha risposto, mai che cosa. */
 export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'foto' | 'presente'> & {
   votato: boolean
-  /** Solo per chi fa il gioco dei piatti, finché non è svelato. */
+  /** Solo per chi fa il Gioco della serata, finché non è svelato. */
   piatti?: AvantiAiPiatti | null
 }
 
@@ -58,7 +58,7 @@ function Conteggio({ ospiti }: { ospiti: Arrivato[] }) {
 
 function Piatti({ scelti, quanti }: AvantiAiPiatti) {
   const tutti = scelti >= quanti
-  return <span className={tutti ? 'votato' : 'votato a-meta'}>{tutti ? 'piatti completati' : `piatti ${scelti}/${quanti}`}</span>
+  return <span className={tutti ? 'votato' : 'votato a-meta'}>{tutti ? 'gioco completato' : `gioco ${scelti}/${quanti}`}</span>
 }
 
 function Nome({ testo }: { testo: string }) {

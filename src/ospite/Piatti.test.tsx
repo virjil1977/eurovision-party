@@ -40,7 +40,7 @@ async function apri(stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione>
   vi.spyOn(api, 'votaPiatto')
   vi.spyOn(api, 'chiudiVoto')
   const pagina = render(<App api={api} />)
-  await screen.findByRole('heading', { level: 1, name: "Indovina l'ingrediente" })
+  await screen.findByRole('heading', { level: 1, name: 'Gioco della serata' })
   const passo = (azione: AzioneShow) => regia.showAzione(ED, api.stato.show[ED]?.versione ?? 0, azione)
   return { api, regia, vota, passo, ...pagina }
 }
@@ -72,14 +72,14 @@ function inSospeso(api: ApiFinta, vota: ApiFinta['votaPiatto']) {
 describe('quando non si gioca', () => {
   it('spento: lo dice e basta', async () => {
     await apri({}, { piatti_esclusa: true, piatti_aperta: false })
-    screen.getByText("Questa volta il gioco dei piatti non c'è.")
+    screen.getByText("Questa volta il Gioco della serata non c'è.")
     expect(testo()).not.toMatch(/Timballo|Cannella/)
   })
 
   it('da casa: spiega come giocare, senza ingredienti né pulsanti', async () => {
     const { api } = await apri({}, {}, false)
     screen.getByRole('heading', { level: 2, name: 'Solo per chi è alla festa' })
-    screen.getByText('Il gioco dei piatti si fa assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.')
+    screen.getByText('Il Gioco della serata si fa assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.')
     expect(testo()).not.toMatch(/Cannella|Curry|Non avevi/)
     expect(possibili()).toBe(0)
     // Inquadra il QR: può giocare.
@@ -123,7 +123,7 @@ describe('rispondere', () => {
   it('ogni piatto ha nome, ingredienti, allergeni e i cinque possibili', async () => {
     await apri()
     screen.getByText(
-      'In ogni piatto c\'è un ingrediente che non è scritto. Quale? Tocca la tua risposta: puoi cambiarla finché il gioco non parte in TV.',
+      'Indovina l\'ingrediente misterioso: in ogni piatto ce n\'è uno che non è scritto. Quale? Tocca la tua risposta: puoi cambiarla finché il gioco non parte in TV.',
     )
     screen.getByText('Hai risposto a 0 piatti su 5.')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(NOMI)
@@ -293,7 +293,7 @@ describe('cambiando sezione o persona', () => {
     await screen.findByRole('heading', { level: 1, name: titolo })
   }
   const aProfilo = () => vaiA('profilo', 'Ciao, Pina!')
-  const aPiatti = () => vaiA('piatti', "Indovina l'ingrediente")
+  const aPiatti = () => vaiA('piatti', 'Gioco della serata')
 
   it('una scelta caduta mentre si era altrove si ritrova «Non salvata», e «Riprova» riesce', async () => {
     const { api, vota } = await apri()
@@ -425,7 +425,7 @@ describe('in TV', () => {
     const { passo } = await apri({
       partecipazioni: [parte('pina', { fuori_piatti: true }), parte('gino')], piatti: { [ED]: [piatto(1)] },
       risposte: { [ED]: { gino: { p1: 'p1-Cannella' } } },
-    })
+    }, { top5_esclusa: true })
     screen.getByRole('heading', { level: 2, name: 'Questa volta non giochi' })
     expect(possibili()).toBe(0)
     await act(async () => void await passo('avvia_piatti'))
@@ -438,7 +438,7 @@ describe('in TV', () => {
   })
 
   it('quando il gioco parte dice «Guarda la TV!», e alla fine svela ingredienti e risposte', async () => {
-    const { api, passo } = await apri(conRisposte({ p1: 'p1-Cannella', p2: 'p2-Curry' }))
+    const { api, passo } = await apri(conRisposte({ p1: 'p1-Cannella', p2: 'p2-Curry' }), { top5_esclusa: true })
     await passo('avvia_piatti')
     await act(async () => api.avvisa())
     await screen.findByRole('heading', { level: 2, name: 'Guarda la TV!' })

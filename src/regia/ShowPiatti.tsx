@@ -1,11 +1,10 @@
 import { useId } from 'react'
-import type { Api, StatoOspite, VistaShow } from '../api/tipi'
-import { spostamento, vittoria } from '../tv/commento'
-import { Ritratto } from '../ui/Ritratto'
+import type { StatoOspite, VistaShow } from '../api/tipi'
+import { vittoria } from '../tv/commento'
 import { Conferma } from './Conferma'
 import type { Schermata } from './sezioni'
 
-// La parte del telecomando che riguarda il gioco dei piatti e l'unione delle classifiche: vedi Show.tsx.
+// La parte del telecomando che riguarda il Gioco della serata: vedi Show.tsx.
 
 interface ProprietaAvvio {
   edizione: Schermata['edizione']
@@ -25,16 +24,16 @@ export function AvvioPiatti({ edizione, ospiti, pronto, occupato, avvia }: Propr
     senza.length === presenti.length && <>Nessuno ha ancora risposto.</>,
   ].filter(Boolean)
   return (
-    <section className="scheda" aria-label="Gioco dei piatti">
-      <h2>Gioco dei piatti</h2>
+    <section className="scheda" aria-label="Gioco della serata">
+      <h2>Gioco della serata</h2>
       {!pronto && manca.length > 0 && <ul className="manca">{manca.map((testo, i) => <li key={i}>{testo}</li>)}</ul>}
       <div className="con-nota">
         <Conferma
-          testo="Avvia il gioco dei piatti" si="Sì, avvia" aspetto="bottone largo" disabled={!pronto || occupato} descritto={id}
-          chiede={`Vuoi avviare il gioco dei piatti? Le risposte si chiudono per tutti. ${chiNonHaRisposto(senza)}`}
+          testo="Avvia il Gioco della serata" si="Sì, avvia" aspetto="bottone largo" disabled={!pronto || occupato} descritto={id}
+          chiede={`Vuoi avviare il Gioco della serata? Le risposte si chiudono per tutti. ${chiNonHaRisposto(senza)}`}
           {...avvia}
         />
-        <p id={id} className="nota">Premilo quando siete tutti davanti alla TV, prima o dopo lo show Eurovision.</p>
+        <p id={id} className="nota">In TV si parte dalla classifica Eurovision, con i soli ospiti in gioco. Prima lascia vedere il podio e la classifica generale.</p>
       </div>
     </section>
   )
@@ -49,28 +48,22 @@ function chiNonHaRisposto(nomi: string[]): string {
 interface ProprietaComandi {
   vista: VistaShow
   occupato: boolean
-  premi: (azione: 'piatto' | 'svela' | 'prossimo') => Promise<void>
+  premi: (azione: 'piatto' | 'svela') => Promise<void>
 }
 
 /** Il comando grande del momento: c'è solo se il database lo permette e se in TV c'è davvero quel gioco. */
-export function ComandiPiatti({ vista: { azioni, piatti, finale }, occupato, premi }: ProprietaComandi) {
+export function ComandiPiatti({ vista: { azioni, piatti }, occupato, premi }: ProprietaComandi) {
   const comando = (azione: Parameters<typeof premi>[0], testo: string) => (
     <button type="button" className="bottone largo principale" disabled={occupato} onClick={() => void premi(azione)}>{testo}</button>
   )
   if (piatti && azioni.includes('piatto')) return comando('piatto', piatti.numero ? 'Mostra il prossimo piatto' : 'Mostra il primo piatto')
   if (piatti && azioni.includes('svela')) return comando('svela', "Svela l'ingrediente")
-  if (!finale || !azioni.includes('prossimo')) return null
-  return (
-    <>
-      {comando('prossimo', 'Unisci il prossimo')}
-      <p className="nota">{finale.mancanti === 1 ? 'Ne manca 1.' : `Ne mancano ${finale.mancanti}.`}</p>
-    </>
-  )
+  return null
 }
 
-export function PiattiInTv({ piatti, finito }: { piatti: NonNullable<VistaShow['piatti']>; finito: boolean }) {
+export function PiattiInTv({ piatti, finito, conclusa }: { piatti: NonNullable<VistaShow['piatti']>; finito: boolean; conclusa: boolean }) {
   const { numero, totale, nome, misterioso, indovinato, classifica } = piatti
-  if (!numero) return <p>Arriva il primo piatto.</p>
+  if (!numero) return <p>La classifica Eurovision, con i soli ospiti in gioco.</p>
   return (
     <>
       <div className="chi">
@@ -80,7 +73,7 @@ export function PiattiInTv({ piatti, finito }: { piatti: NonNullable<VistaShow['
           {misterioso !== null && <span>Era: {misterioso}. {chiHaIndovinato(indovinato.map((p) => p.nome))}</span>}
         </div>
       </div>
-      {finito && classifica.length > 0 && <p>Dopo l'ultimo piatto arriva la classifica. {vittoria(classifica)}</p>}
+      {finito && classifica.length > 0 && <p>{conclusa ? 'Il podio della serata.' : "Dopo l'ultimo piatto arriva il podio della serata."} {vittoria(classifica, true)}</p>}
     </>
   )
 }
@@ -91,38 +84,10 @@ function chiHaIndovinato(nomi: string[]): string {
   return `L'hanno indovinato ${nomi.slice(0, -1).join(', ')} e ${nomi.at(-1)}.`
 }
 
-export function UnioneInTv({ api, finale, conclusa }: { api: Api; finale: NonNullable<VistaShow['finale']>; conclusa: boolean }) {
-  const { righe, mancanti } = finale
-  const corrente = conclusa ? undefined : righe.find((r) => r.id === finale.corrente)
-  return (
-    <>
-      {corrente && (
-        <div className="chi">
-          <Ritratto api={api} persona={corrente} lato={56} />
-          <div>
-            <strong>{corrente.nome}</strong>
-            <span>
-              {corrente.puntiTop5 === null
-                ? `${corrente.punti} punti.`
-                : `${corrente.puntiTop5} + ${corrente.puntiGioco2} = ${corrente.punti}. ${spostamento(corrente)}.`}
-            </span>
-          </div>
-        </div>
-      )}
-      {!corrente && mancanti > 0 && <p>La classifica Eurovision di chi è alla festa.</p>}
-      {!mancanti && righe.length > 0 && <p>{conclusa ? 'Il podio.' : "Dopo l'ultimo arriva il podio."} {vittoria(righe, true)}</p>}
-    </>
-  )
-}
-
-/** Che cosa toglie «Indietro» in questi due momenti. */
-export function annullaPiatti({ piatti, finale }: VistaShow): string | null {
-  if (finale) {
-    const corrente = finale.righe.find((r) => r.id === finale.corrente)
-    return corrente ? `Indietro toglie dalla somma i punti dei piatti di ${corrente.nome}.` : "Indietro annulla l'unione delle classifiche."
-  }
+/** Che cosa toglie «Indietro» durante il gioco. */
+export function annullaPiatti({ piatti }: VistaShow): string | null {
   if (!piatti) return null
-  if (!piatti.numero) return "Indietro annulla l'avvio del gioco dei piatti. Le risposte restano chiuse: si riaprono in Piatti."
+  if (!piatti.numero) return "Indietro annulla l'avvio del Gioco della serata. Le risposte restano chiuse: si riaprono in Gioco."
   return piatti.misterioso === null
     ? `Indietro toglie dalla TV il piatto «${piatti.nome}».`
     : `Indietro copre di nuovo l'ingrediente di «${piatti.nome}».`

@@ -66,7 +66,7 @@ it('ha il podio Eurovision con i punti e i pari merito, senza chi non è in clas
   await apri()
   await screen.findByRole('list', { name: 'Podio Eurovision' })
   expect(righe('Podio Eurovision')).toEqual(['1°Ada20 punti', '1°Pinatu20 punti', '3°Lia12 punti'])
-  // Senza il gioco dei piatti non se ne parla.
+  // Senza il Gioco della serata non se ne parla.
   expect(document.body.textContent).not.toMatch(/podio della serata|ingrediente|piatti/i)
 })
 
@@ -91,7 +91,7 @@ it.each([
   expect(righe('Il risultato ufficiale')[0]).toBe(prima)
 })
 
-describe('con il gioco dei piatti', () => {
+describe('con il Gioco della serata', () => {
   const conPiatti = (r: Risultato, piatti: number | null, posto: number | null): Risultato => ({
     ...r, nome_gioco2: 'Ingrediente misterioso', punti_gioco2: piatti, posto, totale: piatti === null ? null : (r.punti_top5 ?? 0) + piatti,
   })
