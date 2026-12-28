@@ -11,9 +11,24 @@ export async function tornaIndietro(api: Api, edizione: string, resta: (vista: V
   }
 }
 
-/** Toglie dalla TV tutto lo show e riapre le votazioni: quella Eurovision, se si può votare, e quella del gioco della serata, se c'è. I voti restano. */
-export async function riapriTutto(api: Api, { id, top5_esclusa, piatti_esclusa }: MiaEdizione, siVota = true) {
+/** Toglie dalla TV tutto lo show e riapre le votazioni: quella Eurovision e quella del gioco della serata, se ci sono. I voti restano. */
+export async function riapriTutto(api: Api, { id, top5_esclusa, piatti_esclusa }: MiaEdizione) {
   await tornaIndietro(api, id, ({ fase }) => fase !== 'fermo')
   if (!piatti_esclusa) await api.impostaVotazione(id, 'piatti', true)
-  if (siVota && !top5_esclusa) await api.impostaVotazione(id, 'top5', true)
+  if (!top5_esclusa) await api.impostaVotazione(id, 'top5', true)
+}
+
+/**
+ * Tutto come all'inizio, tranne ciò che è stato scritto: voti, risposte, note e foto restano. Il voto Eurovision si riapre
+ * anche a chi l'aveva chiuso da sé, ma solo se `siVota`, cioè se le canzoni bastano.
+ */
+export async function daCapo(api: Api, edizione: MiaEdizione, siVota: boolean) {
+  const { id } = edizione
+  const conTop5 = siVota && !edizione.top5_esclusa
+  await riapriTutto(api, { ...edizione, top5_esclusa: !conTop5 })
+  if (conTop5) {
+    const chiusi = (await api.statoSerata(id)).filter((o) => o.top5_chiuso)
+    await Promise.all(chiusi.map((o) => api.riapriVoto(id, o.persona, 'top5')))
+  }
+  if (!edizione.foto_aperte) await api.chiudiFoto(id, false)
 }

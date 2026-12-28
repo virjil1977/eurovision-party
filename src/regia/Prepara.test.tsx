@@ -241,7 +241,7 @@ describe('edizioni', () => {
     expect(stato()).toBe('preparazione')
   })
 
-  describe('rimettere in preparazione riapre la votazione', () => {
+  describe('rimettere in preparazione riporta tutto all’inizio', () => {
     const TUTTI = CANZONI.slice(0, 7).map((c) => c.id)
     const conVoti = { canzoni: { [ED]: CANZONI.slice(0, 7) }, votiAltrui: { [ED]: { pina: TUTTI } }, ufficiali: { [ED]: TUTTI }, persone: [persona('pina', 'Pina')], partecipazioni: [parte('pina')] }
     const rimetti = async () => {
@@ -253,10 +253,10 @@ describe('edizioni', () => {
     }
 
     it('se è chiusa, senza doverlo chiedere', async () => {
-      const { api } = apri('prepara', conVoti, { top5_aperta: false })
+      const { api } = apri('prepara', conVoti, { top5_aperta: false, foto_aperte: false })
       await pronta()
-      expect(await rimetti()).toContain('Si riapre da sola la votazione Eurovision:')
-      expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: true, piatti_aperta: false })
+      expect(await rimetti()).toContain('Voti, risposte, note e foto restano.')
+      expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: true, piatti_aperta: false, foto_aperte: true })
       expect(api.stato.votiAltrui[ED]!.pina).toEqual(TUTTI)
     })
 
@@ -266,27 +266,39 @@ describe('edizioni', () => {
         await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)
       }
       await pronta()
-      expect(await rimetti()).toContain("Lo show riparte dall'inizio.")
+      await rimetti()
       expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: true, piatti_aperta: true })
       expect((await api.showVista(ED)).fase).toBe('fermo')
     })
 
-    it('se era già aperta, o non ci sono abbastanza canzoni, non cambia nulla', async () => {
+    it('se era già aperta resta aperta; senza abbastanza canzoni resta chiusa', async () => {
       const aperta = apri('prepara', conVoti, { top5_aperta: true })
       await pronta()
-      expect(await rimetti()).not.toContain('si riapre')
+      await rimetti()
       expect(aperta.api.stato.edizioni[0]!.top5_aperta).toBe(true)
       cleanup()
       const vuota = apri('prepara', { canzoni: { [ED]: CANZONI.slice(0, 3) } }, { top5_aperta: false })
       await pronta()
-      expect(await rimetti()).not.toContain('si riapre')
+      await rimetti()
       expect(vuota.api.stato.edizioni[0]!.top5_aperta).toBe(false)
     })
 
-    it('il gioco della serata si riapre per conto suo, anche senza canzoni', async () => {
-      const { api } = apri('prepara', { canzoni: {} }, { top5_aperta: false, piatti_esclusa: false, piatti_aperta: false, nome_gioco2: 'Il palato' })
+    it.each([true, false])('chi aveva chiuso il suo voto può cambiarlo, con la votazione aperta: %s', async (top5_aperta) => {
+      const { api } = apri('prepara', {
+        ...conVoti, persone: [persona('pina', 'Pina'), persona('gino', 'Gino')],
+        partecipazioni: [parte('pina', { top5_chiuso: true }), parte('gino')],
+      }, { top5_aperta })
       await pronta()
-      expect(await rimetti()).toContain('Si riapre da sola la votazione di «Il palato»:')
+      await rimetti()
+      expect(api.stato.partecipazioni.map((p) => p.top5_chiuso)).toEqual([false, false])
+      expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: true })
+      expect(api.stato.votiAltrui[ED]!.pina).toEqual(TUTTI)
+    })
+
+    it('il gioco della serata si riapre per conto suo, anche senza canzoni', async () => {
+      const { api } = apri('prepara', { canzoni: {} }, { top5_aperta: false, piatti_esclusa: false, piatti_aperta: false })
+      await pronta()
+      await rimetti()
       expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: false, piatti_aperta: true })
     })
   })
