@@ -302,7 +302,7 @@ describe('chi legge che cosa', () => {
       await chiama(B, 'vota_piatto', s.p1, (await opzioni(B, s.p1))[0].id)
       const vuoto = {
         foto: null, presente: true,
-        top5_scelti: 0, top5_chiuso: false, piatti_scelti: 0, piatti_chiuso: false,
+        top5_scelti: 0, top5_chiuso: false, piatti_scelti: 0, piatti_chiuso: false, fuori_piatti: false,
       }
       expect(await chiama(REGIA, 'stato_serata', s.id)).toEqual([
         { ...vuoto, persona: s.persone.a, nome: 'Anna' },

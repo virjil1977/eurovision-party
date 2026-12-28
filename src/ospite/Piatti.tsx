@@ -12,19 +12,20 @@ import { useSerata } from './useSerata'
 const OGNI = 15_000
 
 /** `chiusa`: i piatti si leggono ma non si risponde. */
-type Fase = 'spento' | 'rivelazione' | 'svelati' | 'da_casa' | 'aperta' | 'chiusa'
+type Fase = 'spento' | 'rivelazione' | 'svelati' | 'da_casa' | 'fuori' | 'aperta' | 'chiusa'
 
 function faseDi(edizione: MiaEdizione): Fase {
   if (edizione.piatti_esclusa) return 'spento'
   if (edizione.in_rivelazione === 'piatti') return 'rivelazione'
   if (edizione.piatti_svelati) return 'svelati'
   if (!edizione.partecipazione?.presente) return 'da_casa'
+  if (edizione.partecipazione.fuori_piatti) return 'fuori'
   return edizione.stato === 'in_corso' && edizione.piatti_aperta ? 'aperta' : 'chiusa'
 }
 
 async function leggi(api: Api, edizione: MiaEdizione): Promise<{ piatti: Piatto[]; giuste: Risposte }> {
   const fase = faseDi(edizione)
-  if (fase === 'spento' || fase === 'rivelazione' || fase === 'da_casa') return { piatti: [], giuste: {} }
+  if (fase === 'spento' || fase === 'rivelazione' || fase === 'da_casa' || fase === 'fuori') return { piatti: [], giuste: {} }
   const [piatti, giuste] = await Promise.all([api.piatti(edizione.id), fase === 'svelati' ? api.soluzioni(edizione.id) : {}])
   return { piatti, giuste }
 }
@@ -37,7 +38,8 @@ export function Piatti(schermata: Schermata) {
   const { archivio, salvate, rifiuti } = risposte
   const fase = edizione && faseDi(edizione)
   const presente = !!edizione?.partecipazione?.presente
-  const conRisposte = fase === 'aperta' || fase === 'chiusa' || (fase === 'svelati' && presente)
+  const gioca = presente && !edizione.partecipazione?.fuori_piatti
+  const conRisposte = fase === 'aperta' || fase === 'chiusa' || (fase === 'svelati' && gioca)
   const [eraAperta, setEraAperta] = useState(false)
   if (fase === 'aperta' && !eraAperta) setEraAperta(true)
 
@@ -74,6 +76,12 @@ export function Piatti(schermata: Schermata) {
           <p>Il gioco dei piatti si fa assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.</p>
         </section>
       )}
+      {fase === 'fuori' && (
+        <section className="scheda" role={avvisa}>
+          <h2>Questa volta non giochi</h2>
+          <p>La regia ti ha segnato fuori dal gioco dei piatti. I tuoi primi 7 della finale valgono lo stesso.</p>
+        </section>
+      )}
       {fase === 'rivelazione' && (
         <section className="scheda" role={avvisa}>
           <h2>{presente ? 'Guarda la TV!' : 'Lo show è iniziato!'}</h2>
@@ -92,7 +100,7 @@ export function Piatti(schermata: Schermata) {
           <p><strong>{conta('Hai risposto a', piatti.filter((p) => mie[p.id]).length, 'piatto', 'piatti', piatti.length)}</strong></p>
         </>
       )}
-      {fase === 'svelati' && presente && (
+      {fase === 'svelati' && gioca && (
         <p>
           <strong>
             {conta('Hai indovinato', piatti.filter((p) => mie[p.id] && mie[p.id] === giuste[p.id]).length, 'ingrediente', 'ingredienti', piatti.length)}
@@ -111,7 +119,7 @@ export function Piatti(schermata: Schermata) {
               <p className="nota">Allergeni: {piatto.allergeni}</p>
               {fase === 'aperta' && <Possibili piatto={piatto} risposte={risposte} />}
               {fase === 'chiusa' && <Elenco piatto={piatto} mia={mie[piatto.id]} />}
-              {fase === 'svelati' && <Esito piatto={piatto} giusta={giuste[piatto.id]} mia={presente ? mie[piatto.id] ?? null : undefined} />}
+              {fase === 'svelati' && <Esito piatto={piatto} giusta={giuste[piatto.id]} mia={gioca ? mie[piatto.id] ?? null : undefined} />}
             </li>
           ))}
         </ul>

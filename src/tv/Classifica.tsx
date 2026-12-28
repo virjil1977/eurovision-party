@@ -55,7 +55,7 @@ export function Classifica({ api, righe, attesa = [], evidenza, inScena, ferma: 
           <Anello presente={r.presente}><Ritratto api={api} persona={r} lato={36} /></Anello>
           <span className="nome" style={larghezzaACapo(r.nome, linee)}>{r.nome}</span>
           {!r.presente && <DaCasa />}
-          {r.punti != null && <strong>{r.punti}<span className="solo-voce"> punti</span></strong>}
+          {r.punti != null && <strong>{r.punti}<span className="solo-voce"> {r.punti === 1 ? 'punto' : 'punti'}</span></strong>}
           {r.freccia}
         </li>
       ))}

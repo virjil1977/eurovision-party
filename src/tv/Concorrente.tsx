@@ -39,7 +39,7 @@ export function Concorrente({ api, corrente, classifica }: { api: Api; corrente:
       <div className="totale" aria-live="polite">
         {totale !== null && (
           <>
-            <strong>{totale} punti</strong>
+            <strong>{totale} {totale === 1 ? 'punto' : 'punti'}</strong>
             <span style={larghezza(frase)}>{frase}</span>
           </>
         )}

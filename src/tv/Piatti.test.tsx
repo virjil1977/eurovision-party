@@ -80,7 +80,7 @@ it('svelato: il giusto ha il segno, gli altri si spengono, e sotto c’è chi l�
   expect(possibili().map((o) => o.className)).toEqual(['', 'giusta', '', '', ''])
   screen.getByText("L'hanno indovinato:")
   expect(within(screen.getByRole('list', { name: "Chi l'ha indovinato" })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Lia'])
-  expect(righe()).toEqual(['1Lia1 punti', '2Ada0 punti', '2Gigi0 punti'])
+  expect(righe()).toEqual(['1Lia1 punto', '2Ada0 punti', '2Gigi0 punti'])
   // Nella pagina l'ordine resta fermo: a muovere le righe è il CSS.
   expect([...classifica().children]).toEqual(nodi)
 })
@@ -99,7 +99,7 @@ it('dopo l’ultimo piatto resta la soluzione, poi arriva la classifica a tutto 
   await passano(500)
   screen.getByRole('heading', { level: 1, name: 'La classifica dei piatti' })
   screen.getByText('Vince Lia!')
-  expect(righe()).toEqual(['1Lia1 punti', '2Ada0 punti', '2Gigi0 punti'])
+  expect(righe()).toEqual(['1Lia1 punto', '2Ada0 punti', '2Gigi0 punti'])
   expect(screen.queryByText('Di fianco')).toBeNull()
   // Sul telefono di chi è a casa resta: è la TV a tornare all'attesa.
   await passano(CLASSIFICA_PIATTI + 5000)

@@ -37,6 +37,8 @@ export interface Partecipazione {
   presente: boolean
   top5_chiuso: boolean
   piatti_chiuso: boolean
+  /** È alla festa ma non fa il gioco dei piatti: lo segna la regia. */
+  fuori_piatti?: boolean
 }
 
 export interface MiaEdizione extends Edizione {
@@ -110,6 +112,7 @@ export interface StatoOspite {
   top5_chiuso: boolean
   piatti_scelti: number
   piatti_chiuso: boolean
+  fuori_piatti: boolean
 }
 
 /** Ciò che di un'edizione legge solo la regia. */
@@ -300,6 +303,8 @@ export interface Api {
   /** Le scelte restano. Se il voto è già aperto non cambia nulla. */
   riapriVoto(edizione: string, persona: string, gioco: Gioco): Promise<void>
   escludiGioco(edizione: string, gioco: Gioco, escluso: boolean): Promise<void>
+  /** Chi è alla festa ma non fa il gioco dei piatti. Finché il gioco non parte; le risposte restano, ma non contano. */
+  impostaFuoriPiatti(edizione: string, persona: string, fuori: boolean): Promise<void>
   impostaCanzoni(edizione: string, righe: RigaCanzone[]): Promise<void>
   impostaRisultato(edizione: string, canzoni: string[]): Promise<void>
   /** Restituisce l'id. Dopo la prima risposta a quel piatto i possibili ingredienti e quello giusto non cambiano più. */

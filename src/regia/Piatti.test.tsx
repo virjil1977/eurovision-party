@@ -405,6 +405,47 @@ describe('foto', () => {
   })
 })
 
+describe('chi gioca', () => {
+  const gioca = (nome: string) => riquadro('Chi gioca').getByRole('switch', { name: nome }) as HTMLButtonElement
+  const stato = (nome: string) => gioca(nome).getAttribute('aria-checked')
+
+  it('la regia spegne chi non gioca e lo riaccende; chi è da casa non è in elenco', async () => {
+    const { api } = await pronti(TRE(), { ...structuredClone(ospiti), risposte: structuredClone(RISPOSTE) })
+    expect(riquadro('Chi gioca').getAllByRole('switch').map((b) => b.textContent)).toEqual(['Ada', 'Gigi'])
+    fireEvent.click(gioca('Gigi'))
+    await waitFor(() => expect(stato('Gigi')).toBe('false'))
+    expect(api.stato.partecipazioni.find((p) => p.persona === 'gigi')!.fuori_piatti).toBe(true)
+    expect(riquadro('Risposte').getAllByRole('listitem').map((r) => r.textContent)).toEqual(['Ada: 0 piatti su 3'])
+    await waitFor(() => expect(gioca('Ada').disabled).toBe(false))
+    fireEvent.click(gioca('Ada'))
+    await riquadro('Risposte').findByText('Per ora non gioca nessuno.')
+    await waitFor(() => expect(gioca('Gigi').disabled).toBe(false))
+    fireEvent.click(gioca('Gigi'))
+    await waitFor(() => expect(stato('Gigi')).toBe('true'))
+    expect(api.stato.risposte[ED]!.gigi).toEqual(RISPOSTE[ED]!.gigi)
+  })
+
+  it('a gioco partito non si cambia più; a gioco spento e a serata conclusa non c’è', async () => {
+    await pronti(TRE(), PARTITO)
+    expect(gioca('Gigi').disabled).toBe(true)
+    riquadro('Chi gioca').getByText('Il gioco è già partito in TV: chi gioca non si cambia più.')
+    cleanup()
+    await pronti(TRE(), {}, {})
+    expect(screen.queryByRole('region', { name: 'Chi gioca' })).toBeNull()
+    cleanup()
+    await pronti(TRE(), {}, { ...ACCESO, stato: 'conclusa' })
+    expect(screen.queryByRole('region', { name: 'Chi gioca' })).toBeNull()
+  })
+
+  it('se non riesce lo dice e resta com’era', async () => {
+    const { api } = await pronti()
+    vi.spyOn(api, 'impostaFuoriPiatti').mockRejectedValueOnce(new ErroreApi('rete'))
+    fireEvent.click(gioca('Gigi'))
+    await riquadro('Chi gioca').findByRole('alert')
+    expect(stato('Gigi')).toBe('true')
+  })
+})
+
 describe('risposte', () => {
   const righe = () => riquadro('Risposte').getAllByRole('listitem').map((r) => r.textContent)
 

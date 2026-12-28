@@ -400,6 +400,7 @@ describe('la regia cambia i piatti, e la diretta non lo dice', () => {
   it.each([
     ['le risposte si sono chiuse', (api: ApiFinta) => void (api.stato.edizioni[0]!.piatti_aperta = false), 'Ora non si può rispondere.'],
     ['non risulta più alla festa', (api: ApiFinta) => void (api.stato.partecipazioni[0]!.presente = false), 'Solo per chi è alla festa'],
+    ['la regia l’ha segnata fuori dal gioco', (api: ApiFinta) => void (api.stato.partecipazioni[0]!.fuori_piatti = true), 'Questa volta non giochi'],
     ['risulta già chiusa la sua votazione', (api: ApiFinta) => void (api.stato.partecipazioni[0]!.piatti_chiuso = true), 'Hai risposto a 0 piatti su 5.'],
   ])('se intanto %s, la scelta rifiutata non si ritenta e la pagina lo dice', async (_caso, cambia, detto) => {
     const { api } = await apri()
@@ -420,6 +421,22 @@ describe('la regia cambia i piatti, e la diretta non lo dice', () => {
 })
 
 describe('in TV', () => {
+  it('chi non gioca durante lo show guarda la TV, e alla fine vede gli ingredienti senza un suo punteggio', async () => {
+    const { passo } = await apri({
+      partecipazioni: [parte('pina', { fuori_piatti: true }), parte('gino')], piatti: { [ED]: [piatto(1)] },
+      risposte: { [ED]: { gino: { p1: 'p1-Cannella' } } },
+    })
+    screen.getByRole('heading', { level: 2, name: 'Questa volta non giochi' })
+    expect(possibili()).toBe(0)
+    await act(async () => void await passo('avvia_piatti'))
+    await screen.findByRole('heading', { level: 2, name: 'Guarda la TV!' })
+    await act(async () => void await passo('piatto'))
+    await act(async () => void await passo('svela'))
+    await screen.findByRole('heading', { level: 2, name: 'Timballo' })
+    expect(testo()).toContain('Cannella')
+    expect(testo()).not.toContain('Hai indovinato')
+  })
+
   it('quando il gioco parte dice «Guarda la TV!», e alla fine svela ingredienti e risposte', async () => {
     const { api, passo } = await apri(conRisposte({ p1: 'p1-Cannella', p2: 'p2-Curry' }))
     await passo('avvia_piatti')

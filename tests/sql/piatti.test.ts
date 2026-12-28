@@ -54,6 +54,34 @@ describe('rispondere', () => {
     })
   })
 
+  it('chi non gioca lo segna solo la regia; le risposte restano e la top 7 si vota lo stesso', async () => {
+    await db.prova(async () => {
+      const f = await festa()
+      const anna = await entra(A, f.id, 'Anna')
+      const [o] = await opzioni(A, f.piatti[0])
+      await chiama(A, 'vota_piatto', f.piatti[0], o.id)
+      const segna = (chi: string | null, persona: string | null, fuori: boolean | null) =>
+        chiama(chi, 'imposta_fuori_piatti', f.id, persona, fuori)
+      await expect(segna(A, anna, true)).rejects.toThrow('non_autorizzato')
+      await expect(segna(null, anna, true)).rejects.toThrow('permission denied')
+      await expect(segna(REGIA, uid(99), true)).rejects.toThrow('dati_non_validi')
+      await expect(segna(REGIA, anna, null)).rejects.toThrow('dati_non_validi')
+
+      await segna(REGIA, anna, true)
+      await expect(chiama(A, 'vota_piatto', f.piatti[0], null)).rejects.toThrow('fuori_dal_gioco')
+      await expect(chiama(A, 'chiudi_voto', f.id, 'piatti')).rejects.toThrow('fuori_dal_gioco')
+      await f.top5(A, 1)
+      // Rientrare con il QR non la rimette in gioco, e la sua risposta da sola non basta per partire.
+      await entra(A, f.id, 'Anna')
+      expect(await leggi(A, 'select fuori_piatti from partecipazioni')).toEqual([{ fuori_piatti: true }])
+      expect((await vista(f.id)).azioni).not.toContain('avvia_piatti')
+
+      await segna(REGIA, anna, false)
+      expect(await leggi(A, 'select opzione from voti_piatti')).toEqual([{ opzione: o.id }])
+      expect((await vista(f.id)).azioni).toContain('avvia_piatti')
+    })
+  })
+
   it('acceso il gioco si può rispondere subito; spento no; riacceso le risposte ci sono ancora', async () => {
     await db.prova(async () => {
       const id = await creaConPiatti(2027)

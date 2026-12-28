@@ -39,7 +39,7 @@ function ChiSiAggiunge({ api, riga }: { api: Api; riga: RigaUnione }) {
         <Anello presente={presente} etichetta><Ritratto api={api} persona={riga} lato={96} /></Anello>
       </div>
       <div className="totale">
-        {puntiTop5 === null ? <strong>{punti} punti</strong> : (
+        {puntiTop5 === null ? <strong>{punti} {punti === 1 ? 'punto' : 'punti'}</strong> : (
           <>
             <strong aria-hidden="true" style={larghezza(somma)}>{somma}</strong>
             <span className="solo-voce">{puntiTop5} più {puntiGioco2} uguale {punti}</span>

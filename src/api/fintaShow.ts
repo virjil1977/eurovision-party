@@ -51,20 +51,23 @@ function puntiTop5(stato: StatoFinto, ed: string): Map<string, number> {
 /** Chi è alla festa e ha risposto almeno a un piatto, con i punti dei soli piatti in `contano`. */
 function puntiPiatti(stato: StatoFinto, { id: ed, punti_piatto }: Edizione, contano?: string[]): Map<string, number> {
   const piatti = stato.piatti[ed] ?? []
-  return new Map(partecipanti(stato, ed).flatMap(({ persona, presente }) => {
+  return new Map(partecipanti(stato, ed).flatMap(({ persona, presente, fuori_piatti }) => {
     const sue = stato.risposte[ed]?.[persona] ?? {}
-    if (!presente || !piatti.some((p) => sue[p.id])) return []
+    if (!presente || fuori_piatti || !piatti.some((p) => sue[p.id])) return []
     const giuste = piatti.filter((p) => sue[p.id] === p.giusta && (!contano || contano.includes(p.id)))
     return [[persona, giuste.length * punti_piatto] as const]
   }))
 }
 
-/** Come private.classifica(): gioco non fatto 0, gioco escluso null; solo i presenti che ne hanno fatto almeno uno. */
+/**
+ * Come private.classifica(): gioco non fatto 0, gioco escluso null; solo i presenti che ne hanno fatto almeno uno e,
+ * se ci sono i piatti, non sono fuori da quel gioco.
+ */
 function classifica(stato: StatoFinto, edizione: Edizione) {
   const top5 = edizione.top5_esclusa ? null : puntiTop5(stato, edizione.id)
   const piatti = edizione.piatti_esclusa ? null : puntiPiatti(stato, edizione)
   return partecipanti(stato, edizione.id)
-    .filter(({ persona, presente }) => presente && (top5?.has(persona) || piatti?.has(persona)))
+    .filter(({ persona, presente, fuori_piatti }) => presente && !(piatti && fuori_piatti) && (top5?.has(persona) || piatti?.has(persona)))
     .map(({ persona }) => ({
       persona, puntiTop5: top5 && (top5.get(persona) ?? 0), puntiGioco2: piatti && (piatti.get(persona) ?? 0),
     }))
@@ -168,7 +171,7 @@ function vistaPiatti(stato: StatoFinto, ed: string, s: StatoShow): VistaShow['pi
     opzioni: piatto?.opzioni.map((o) => o.testo) ?? [],
     misterioso: svelato ? piatto.opzioni.find((o) => o.id === piatto.giusta)!.testo : null,
     indovinato: !svelato ? [] : partecipanti(stato, ed)
-      .filter((p) => p.presente && stato.risposte[ed]?.[p.persona]?.[piatto.id] === piatto.giusta)
+      .filter((p) => p.presente && !p.fuori_piatti && stato.risposte[ed]?.[p.persona]?.[piatto.id] === piatto.giusta)
       .map((p) => mini(stato, ed, p.persona)).sort(perNome),
     classifica: inClassifica(stato, ed, puntiPiatti(stato, s.edizione, s.piattiSvelati)),
   }

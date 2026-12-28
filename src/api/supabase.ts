@@ -144,7 +144,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
         edizioni = tutte.map((e) => ({ ...e, partecipazione: null }))
       } else {
         const mie = await dati<(Partecipazione & { edizioni: Edizione })[]>(
-          sb.from('partecipazioni').select(`presente, top5_chiuso, piatti_chiuso, edizioni(${EDIZIONE})`),
+          sb.from('partecipazioni').select(`presente, top5_chiuso, piatti_chiuso, fuori_piatti, edizioni(${EDIZIONE})`),
         )
         edizioni = mie.map(({ edizioni: e, ...partecipazione }) => ({ ...e, partecipazione }))
       }
@@ -281,6 +281,8 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       chiama('riapri_voto', { p_edizione: edizione, p_persona: persona, p_gioco: gioco }),
     escludiGioco: (edizione, gioco, escluso) =>
       chiama('escludi_gioco', { p_edizione: edizione, p_gioco: gioco, p_escluso: escluso }),
+    impostaFuoriPiatti: (edizione, persona, fuori) =>
+      chiama('imposta_fuori_piatti', { p_edizione: edizione, p_persona: persona, p_fuori: fuori }),
     impostaCanzoni: (edizione, righe) => chiama('imposta_canzoni', { p_edizione: edizione, p_righe: righe }),
     impostaRisultato: (edizione, canzoni) =>
       chiama('imposta_risultato', { p_edizione: edizione, p_canzoni: canzoni }),

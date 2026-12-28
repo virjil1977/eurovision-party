@@ -250,7 +250,7 @@ function InTv({ api, vista, conclusa }: { api: Api; vista: VistaShow; conclusa: 
               <span>
                 {corrente.totale === null
                   ? 'I suoi 7 pronostici'
-                  : `${corrente.totale} punti. ${commento(top5.classifica, corrente.id)}`}
+                  : `${corrente.totale} ${corrente.totale === 1 ? 'punto' : 'punti'}. ${commento(top5.classifica, corrente.id)}`}
               </span>
             </div>
           </div>

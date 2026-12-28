@@ -149,6 +149,13 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       escludiFinta(stato, daCambiare(ed), gioco, escluso)
       avvisa()
     },
+    async impostaFuoriPiatti(ed, chi, fuori) {
+      daCambiare(ed)
+      if (showIniziato(ed, 'piatti')) no('show_iniziato')
+      const sua = partecipanti(ed).find((p) => p.persona === chi) ?? no('dati_non_validi')
+      sua.fuori_piatti = fuori
+      avvisa()
+    },
     ...regiaPiatti(stato, daCambiare),
     async impostaPuntiPiatto(ed, punti) {
       esigi()
@@ -185,6 +192,7 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
             persona: id, nome, foto, presente: p.presente,
             top5_scelti: voti(ed, id).filter(Boolean).length, top5_chiuso: p.top5_chiuso,
             piatti_scelti: Object.keys(risposte(ed, id)).length, piatti_chiuso: p.piatti_chiuso,
+            fuori_piatti: !!p.fuori_piatti,
           }
         })
         .sort((a, b) => a.nome.localeCompare(b.nome))

@@ -45,7 +45,7 @@ describe('ingresso', () => {
         { id: r.persona, nome: 'Nicolò De Rossi' },
       ])
       expect(await leggi(T1, 'select * from partecipazioni')).toEqual([
-        { edizione: id, persona: r.persona, top5_chiuso: false, piatti_chiuso: false, presente: true },
+        { edizione: id, persona: r.persona, top5_chiuso: false, piatti_chiuso: false, fuori_piatti: false, presente: true },
       ])
     })
   })

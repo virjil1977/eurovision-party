@@ -39,6 +39,7 @@ const TESTI = new Map(
     voto_incompleto: 'Il voto non è completo: manca ancora qualche scelta',
     canzone_gia_scelta: 'Hai già messo questa canzone in un altro posto',
     solo_alla_festa: 'Questo gioco è solo per chi è alla festa',
+    fuori_dal_gioco: 'La regia ti ha segnato fuori dal gioco dei piatti',
 
     // Foto
     foto_illeggibile: "Questa foto non si apre. Provane un'altra",

@@ -288,6 +288,32 @@ describe('con il gioco dei piatti', () => {
     })
   })
 
+  it('chi non gioca resta nella top 7 ma non nei piatti né nella serata', async () => {
+    await db.prova(async () => {
+      const s = await serata()
+      const fuori = (chi: number, no: boolean) =>
+        s.mossa(chiama(REGIA, 'imposta_fuori_piatti', s.id, s.persone[chi], no), s.regia.impostaFuoriPiatti(s.id, s.persone[chi]!, no))
+      expect(await fuori(2, true)).toBeNull()
+      expect(await fuori(0, true)).toBeNull()
+      expect(await s.vota(2, 0, 'Menta')).toBe('fuori_dal_gioco')
+      expect(await fuori(0, false)).toBeNull()
+      expect(await s.regia.statoSerata(s.id)).toEqual(await chiama(REGIA, 'stato_serata', s.id))
+
+      await s.passo('avvia_piatti')
+      expect(await fuori(2, false)).toBe('show_iniziato')
+      await s.servi(3)
+      expect((await s.uguali()).piatti!.classifica.map((r) => r.nome)).toEqual(['Dario', 'Anna'])
+      await s.tuttaTop5(1, 4, 2, 0)
+      await s.passo('avvia_finale')
+      for (let n = 0; n < 3; n++) await s.passo('prossimo')
+      expect((await s.righeFinali()).map((r) => r[0])).not.toContain('Carla')
+      expect(await s.salva()).toBeNull()
+      const righe = await s.risultatiUguali(5)
+      expect(righe.find((r) => r.persona === s.persone[2]))
+        .toMatchObject({ presente: true, punti_top5: 12, punti_gioco2: null, totale: null, posto: null })
+    })
+  })
+
   it('dopo lo show Eurovision, poi spenti: si torna alla top 7 e si salva', async () => {
     await db.prova(async () => {
       const s = await serata()

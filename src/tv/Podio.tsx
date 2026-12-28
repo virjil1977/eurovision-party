@@ -58,7 +58,7 @@ export function Podio({ api, edizione, classifica, dalVivo, serata = false, suon
               </ul>
               <div className="base">
                 <span className="numero">{posto}</span>
-                <span>{persone[0]!.punti} punti</span>
+                <span>{persone[0]!.punti} {persone[0]!.punti === 1 ? 'punto' : 'punti'}</span>
               </div>
             </div>
           ))}

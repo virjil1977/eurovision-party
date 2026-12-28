@@ -133,8 +133,8 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
       .flatMap((e) => {
         const mia = stato.partecipazioni.find((p) => p.edizione === e.id && p.persona === stato.io)
         if (!mia) return []
-        const { presente, top5_chiuso, piatti_chiuso } = mia
-        return [{ ...e, partecipazione: { presente, top5_chiuso, piatti_chiuso } }]
+        const { presente, top5_chiuso, piatti_chiuso, fuori_piatti = false } = mia
+        return [{ ...e, partecipazione: { presente, top5_chiuso, piatti_chiuso, fuori_piatti } }]
       })
       .sort(dallaPiuRecente)
   /** I controlli di private.esigi_voto_aperto, nello stesso ordine. */
@@ -142,6 +142,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     const mia = stato.partecipazioni.find((p) => p.edizione === id && p.persona === stato.io)
     if (!mia) throw new ErroreApi('non_autorizzato')
     if (gioco === 'piatti' && !mia.presente) throw new ErroreApi('solo_alla_festa')
+    if (gioco === 'piatti' && mia.fuori_piatti) throw new ErroreApi('fuori_dal_gioco')
     const e = edizione(id)
     if (e.stato !== 'in_corso' || !(gioco === 'top5' ? e.top5_aperta : e.piatti_aperta)) throw new ErroreApi('votazione_chiusa')
     if (gioco === 'top5' ? mia.top5_chiuso : mia.piatti_chiuso) throw new ErroreApi('voto_gia_chiuso')
@@ -316,6 +317,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     impostaVotazione: nonSimulato('impostaVotazione'),
     riapriVoto: nonSimulato('riapriVoto'),
     escludiGioco: nonSimulato('escludiGioco'),
+    impostaFuoriPiatti: nonSimulato('impostaFuoriPiatti'),
     impostaCanzoni: nonSimulato('impostaCanzoni'),
     impostaRisultato: nonSimulato('impostaRisultato'),
     salvaPiatto: nonSimulato('salvaPiatto'),

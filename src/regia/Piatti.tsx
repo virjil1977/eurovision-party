@@ -44,6 +44,7 @@ export function Piatti(schermata: Schermata) {
         <div>
           <Gioco {...parte} />
           <Punti {...parte} />
+          {!edizione.piatti_esclusa && edizione.stato !== 'conclusa' && <ChiGioca {...parte} />}
           {!edizione.piatti_esclusa && <Conteggi ospiti={dati.ospiti} piatti={dati.piatti.length} />}
         </div>
         <Elenco {...parte} />
@@ -182,18 +183,49 @@ function Punti({ api, edizione: { id, stato, punti_piatto: punti }, dati: { part
   )
 }
 
+/** Chi è alla festa ma non gioca, per esempio perché ha cucinato. */
+function ChiGioca({ api, edizione, dati: { ospiti, partito, unite }, rileggi }: Parte) {
+  const { occupato, errore, fai } = useAzione(rileggi)
+  const presenti = ospiti.filter((o) => o.presente)
+  if (!presenti.length) return null
+  const bloccato = partito || unite
+  return (
+    <section className="scheda" aria-label="Chi gioca">
+      <h2>Chi gioca</h2>
+      <p>
+        {bloccato ? 'Il gioco è già partito in TV: chi gioca non si cambia più.'
+          : 'Spegni chi non gioca, per esempio chi ha cucinato. Resta nella classifica Eurovision, ma non in quella dei piatti né in quella della serata.'}
+      </p>
+      <ul className="ospiti">
+        {presenti.map(({ persona, nome, fuori_piatti: fuori }) => (
+          <li key={persona}>
+            <button
+              type="button" role="switch" aria-checked={!fuori} className="interruttore" disabled={occupato || bloccato}
+              onClick={() => void fai(() => api.impostaFuoriPiatti(edizione.id, persona, !fuori))}
+            >
+              {nome}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {errore && <p className="errore" role="alert">{spiega(errore)}.</p>}
+    </section>
+  )
+}
+
 function Conteggi({ ospiti, piatti }: { ospiti: StatoOspite[]; piatti: number }) {
   const presenti = ospiti.filter((o) => o.presente)
+  const inGioco = presenti.filter((o) => !o.fuori_piatti)
   return (
     <section className="scheda" aria-label="Risposte">
       <h2>Risposte</h2>
-      {presenti.length ? (
+      {inGioco.length ? (
         <ul className="ospiti">
-          {presenti.map(({ persona, nome, piatti_scelti: n }) => (
+          {inGioco.map(({ persona, nome, piatti_scelti: n }) => (
             <li key={persona}><strong>{nome}</strong>: {n} {n === 1 ? 'piatto' : 'piatti'} su {piatti}</li>
           ))}
         </ul>
-      ) : <p>Alla festa non è ancora entrato nessuno.</p>}
+      ) : <p>{presenti.length ? 'Per ora non gioca nessuno.' : 'Alla festa non è ancora entrato nessuno.'}</p>}
     </section>
   )
 }

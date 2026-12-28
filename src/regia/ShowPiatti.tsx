@@ -18,7 +18,7 @@ interface ProprietaAvvio {
 
 export function AvvioPiatti({ edizione, ospiti, pronto, occupato, avvia }: ProprietaAvvio) {
   const id = useId()
-  const presenti = ospiti.filter((o) => o.presente)
+  const presenti = ospiti.filter((o) => o.presente && !o.fuori_piatti)
   const senza = presenti.filter((o) => !o.piatti_scelti).map((o) => o.nome)
   const manca = [
     edizione.stato !== 'in_corso' && <>Metti la serata in corso, in <a href="#/regia/prepara">Prepara</a>.</>,
