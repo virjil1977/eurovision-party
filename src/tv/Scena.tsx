@@ -51,7 +51,7 @@ function Gara({ api, vista: { top5, top5Finito } }: Pick<Proprieta, 'api' | 'vis
   }
   const { corrente, classifica, restanti } = top5
   if (!corrente && !classifica.length) {
-    return <Cartello titolo="Chi apre la classifica?">Si riempie un concorrente alla volta.</Cartello>
+    return <Cartello titolo="Chi apre la classifica?">Verranno mostrati i punti di ogni partecipante, uno alla volta.</Cartello>
   }
   // Finché i suoi punti si contano, chi è in scena resta fra chi aspetta e la classifica è quella di prima.
   const inArrivo = inConto && classifica.find((r) => r.id === svelato)
