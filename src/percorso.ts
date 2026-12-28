@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 export interface Percorso {
-  /** Vuota se l'indirizzo non ne indica una; quelle della regia sono `regia/<nome>`. */
+  /** Vuota se l'indirizzo non ne indica una; quelle della regia sono `regia/<nome>`, gli sfondi in prova `tv/<numero>`. */
   sezione: string
   /** Il codice della festa di #/entra/<codice>. */
   codice: string | null
@@ -9,7 +9,7 @@ export interface Percorso {
 
 export function leggiPercorso(hash: string): Percorso {
   const [sezione = '', resto = ''] = hash.replace(/^#\/?/, '').split('/')
-  if (sezione === 'regia' && resto) return { sezione: `regia/${resto}`, codice: null }
+  if ((sezione === 'regia' || sezione === 'tv') && resto) return { sezione: `${sezione}/${resto}`, codice: null }
   if (sezione !== 'entra') return { sezione, codice: null }
   return { sezione: '', codice: /^[a-z0-9]+/i.exec(resto)?.[0] ?? null }
 }

@@ -42,8 +42,8 @@ const festa: Partial<StatoFinto> = {
   ufficiali: { [ED]: GIUSTO },
 }
 
-function apri(stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {}) {
-  history.replaceState(null, '', '/#/tv')
+function apri(stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {}, pagina = 'tv') {
+  history.replaceState(null, '', `/#/${pagina}`)
   const ospite = apiFinta({
     regiaDentro: true, edizioni: [edizioneFinta(edizione)], canzoni: { [ED]: CANZONI },
     ...structuredClone(festa), ...stato,
@@ -53,6 +53,14 @@ function apri(stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {})
   return { api, ospite, monta, ...monta() }
 }
 type Finta = ReturnType<typeof apri>['api']
+
+it.each([
+  ['tv', []], ['tv/1', ['arena', 'palco-1']], ['tv/3', ['arena', 'palco-3']], ['tv/9', []],
+])('#/%s: la foto del palco c’è solo agli indirizzi in prova', async (pagina, classi) => {
+  apri({}, {}, pagina)
+  await screen.findByRole('heading', { name: 'Eurovision Party' })
+  expect([...document.querySelector('.tv')!.classList]).toEqual(['tv', ...classi])
+})
 const passo = async (api: Finta, azione: Parameters<Finta['showAzione']>[2], chi?: string) => {
   await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)))
 }

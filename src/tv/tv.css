@@ -1205,6 +1205,42 @@
   overflow: clip;
 }
 
+/* Sfondi in prova, a #/tv/1, #/tv/2 e #/tv/3: il palco di Burgas 2027 (© Wieder Design Studios) sotto un velo che
+   lascia leggere le scritte. A #/tv resta lo sfondo di sempre. */
+.tv.arena {
+  background:
+    linear-gradient(rgba(1, 6, 38, 0.42), rgba(1, 6, 38, 0.42)),
+    var(--palco) center / cover no-repeat,
+    var(--notte);
+}
+
+.arena.palco-1 {
+  --palco: url('./palco-1.webp');
+}
+
+.arena.palco-2 {
+  --palco: url('./palco-2.webp');
+}
+
+.arena.palco-3 {
+  --palco: url('./palco-3.webp');
+}
+
+/* Sulla foto i soli contorni non bastano: sotto i nomi ci vuole un fondo. */
+.arena .classifica .aspetta,
+.arena .svelate li:not(.giusta) {
+  background: rgba(3, 7, 43, 0.86);
+}
+
+.arena .classifica .aspetta {
+  color: #ffffff;
+}
+
+.arena .classifica .prende,
+.arena .svelate .giusta {
+  background: #0f2d3d;
+}
+
 .tv > main {
   padding: 24px 20px;
 }
