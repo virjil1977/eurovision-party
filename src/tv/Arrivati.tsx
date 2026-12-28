@@ -1,11 +1,16 @@
 import { useEffect, useReducer, useState } from 'react'
 import type { Api, StatoOspite } from '../api/tipi'
+import type { AvantiAiPiatti } from '../lib/piatti'
 import { Ritratto } from '../ui/Ritratto'
 import { Anello } from './Anello'
 import { larghezzaACapo } from './larghezza'
 
-/** Di chi partecipa, solo ciò che si può mostrare a tutti: del voto, se è completato e nient'altro. */
-export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'foto' | 'presente'> & { votato: boolean }
+/** Di chi partecipa, solo ciò che si può mostrare a tutti: se il voto è completato e a quanti piatti ha risposto, mai che cosa. */
+export type Arrivato = Pick<StatoOspite, 'persona' | 'nome' | 'foto' | 'presente'> & {
+  votato: boolean
+  /** Solo per chi fa il gioco dei piatti, finché non è svelato. */
+  piatti?: AvantiAiPiatti | null
+}
 
 /** Oltre, dal divano i nomi non si leggerebbero più: l'ultimo posto dice quanti altri ci sono. */
 const POSTI = 24
@@ -27,6 +32,7 @@ export function Arrivati({ api, ospiti }: { api: Api; ospiti: Arrivato[] }) {
             <div className="scritte">
               <Nome testo={salutato ? `Ciao, ${ospite.nome}!` : ospite.nome} />
               {ospite.votato && <span className="votato">voto completato</span>}
+              {ospite.piatti && <Piatti {...ospite.piatti} />}
             </div>
             <Anello presente={ospite.presente} etichetta><Volto api={api} persona={ospite} /></Anello>
           </li>
@@ -48,6 +54,11 @@ function Conteggio({ ospiti }: { ospiti: Arrivato[] }) {
       {casa > 0 && <span className="casa">{casa} da casa</span>}
     </p>
   )
+}
+
+function Piatti({ scelti, quanti }: AvantiAiPiatti) {
+  const tutti = scelti >= quanti
+  return <span className={tutti ? 'votato' : 'votato a-meta'}>{tutti ? 'piatti completati' : `piatti ${scelti}/${quanti}`}</span>
 }
 
 function Nome({ testo }: { testo: string }) {

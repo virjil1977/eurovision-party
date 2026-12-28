@@ -370,7 +370,7 @@ describe('chi è arrivato', () => {
     expect(arrivati()).toEqual(['Pinavoto completato'])
     const edizione = (await api.mieEdizioni())[0]!
     const dati = await leggiVigilia(api, edizione, await api.showVista(ED))
-    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', foto: null, presente: true, votato: true }])
+    expect(dati!.ospiti).toEqual([{ persona: 'pina', nome: 'Pina', foto: null, presente: true, votato: true, piatti: null }])
   })
 
   it('se la lettura non riesce resta l’ultima schermata buona, poi si aggiorna', async () => {

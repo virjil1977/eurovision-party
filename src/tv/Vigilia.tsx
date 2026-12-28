@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import type { Api, Foto, MiaEdizione, VistaShow } from '../api/tipi'
 import { indirizzoInvito } from '../lib/indirizzi'
+import { piattiDi } from '../lib/piatti'
 import { QR } from '../ui/QR'
 import { Raggiera } from '../ui/Raggiera'
 import { Arrivati, type Arrivato } from './Arrivati'
@@ -24,10 +25,16 @@ export const fraIGiochi = ({ top5_esclusa }: MiaEdizione, { fase, piattiFinito, 
 /** Solo a serata in corso: prima il codice non farebbe entrare, a show partito ci pensa Accanto. */
 export async function leggiVigilia(api: Api, edizione: MiaEdizione, vista: VistaShow): Promise<PrimaDelloShow | null> {
   if (edizione.stato !== 'in_corso' || (vista.fase !== 'fermo' && !fraIGiochi(edizione, vista))) return null
-  const [{ codice, codice_casa: codiceCasa }, foto, stato] = await Promise.all([
+  // Svelati i piatti, a quanti si è risposto non interessa più.
+  const conPiatti = !edizione.piatti_esclusa && !vista.piattiFinito
+  const [{ codice, codice_casa: codiceCasa }, foto, stato, piatti] = await Promise.all([
     api.segreti(edizione.id), api.foto(edizione.id), api.statoSerata(edizione.id),
+    conPiatti ? api.piatti(edizione.id) : [],
   ])
-  const ospiti = stato.map(({ persona, nome, foto, presente, top5_chiuso: votato }) => ({ persona, nome, foto, presente, votato }))
+  const ospiti = stato.map((o) => {
+    const { persona, nome, foto, presente, top5_chiuso: votato } = o
+    return { persona, nome, foto, presente, votato, piatti: piattiDi(o, piatti.length) }
+  })
   return { codice, codiceCasa, foto, ospiti }
 }
 

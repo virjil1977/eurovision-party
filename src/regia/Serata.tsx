@@ -7,13 +7,15 @@ import type { Schermata } from './sezioni'
 import { CANZONI_MINIME, spiega } from './testi'
 import { useDati } from './useDati'
 
-async function leggi(api: Api, edizione: string) {
-  const [ospiti, canzoni, vista] = await Promise.all([
-    api.statoSerata(edizione), api.canzoni(edizione), api.showVista(edizione),
+const leggi = (senzaPiatti: boolean) => async (api: Api, edizione: string) => {
+  const [ospiti, canzoni, vista, piatti] = await Promise.all([
+    api.statoSerata(edizione), api.canzoni(edizione), api.showVista(edizione), senzaPiatti ? [] : api.piatti(edizione),
   ])
   // Anche a punti già svelati: da lì in poi il voto non si riapre.
-  return { ospiti, canzoni: canzoni.length, showIniziato: iniziato(vista), fase: vista.fase }
+  return { ospiti, canzoni: canzoni.length, piatti: piatti.length, showIniziato: iniziato(vista), fase: vista.fase }
 }
+
+const [leggiCon, leggiSenza] = [leggi(false), leggi(true)]
 
 const iniziato = ({ fase, top5Finito }: VistaShow) => fase === 'top5' || top5Finito
 
@@ -23,9 +25,9 @@ const OGNI = 10_000
 /** Durante la festa: la votazione e gli ospiti. Dei voti solo i conteggi, mai le scelte. */
 export function Serata(schermata: Schermata) {
   const { api, edizione } = schermata
-  const { dati, errore, rileggi } = useDati(schermata, leggi, OGNI)
+  const { dati, errore, rileggi } = useDati(schermata, edizione.piatti_esclusa ? leggiSenza : leggiCon, OGNI)
   if (!dati) return <Attesa errore={errore} testo={spiega} riprova={() => void rileggi()} />
-  const { ospiti, canzoni, showIniziato, fase } = dati
+  const { ospiti, canzoni, piatti, showIniziato, fase } = dati
   return (
     <main className="colonna">
       <h1>Votazione</h1>
@@ -43,7 +45,7 @@ export function Serata(schermata: Schermata) {
             <ul className="ospiti">
               {ospiti.map((o) => (
                 <Ospite
-                  key={o.persona} api={api} edizione={edizione} ospite={o} showIniziato={showIniziato} rileggi={rileggi}
+                  key={o.persona} api={api} edizione={edizione} ospite={o} piatti={piatti} showIniziato={showIniziato} rileggi={rileggi}
                 />
               ))}
             </ul>

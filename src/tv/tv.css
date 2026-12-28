@@ -1007,6 +1007,10 @@
   animation: compare 0.6s ease-out;
 }
 
+.arrivati .votato.a-meta {
+  color: var(--tenue);
+}
+
 .arrivati .salutato .votato {
   color: #ffffff;
 }
@@ -2083,6 +2087,39 @@
 
   .tv .arrivati .nome:has(+ .votato) {
     -webkit-line-clamp: 2;
+  }
+
+  /* Voto e piatti insieme: due righe di stato. Se il nome non sta su una riga si rimpicciolisce fino a --due, e va su
+     due; nei riquadri più bassi, dove per la seconda non c'è posto, si accorcia. */
+  .tv .arrivati .votato + .votato {
+    margin-top: 0.15em;
+  }
+
+  .tv .arrivati.grandi {
+    --due: calc(2.5 * var(--u));
+  }
+
+  .tv .arrivati.medie {
+    --due: calc(1.65 * var(--u));
+  }
+
+  .tv .arrivati:is(.grandi, .medie) .nome:has(+ .votato + .votato) {
+    font-size: min(1em, max(var(--testo) / (0.6 * var(--lettere)), var(--due)));
+  }
+
+  .tv .arrivati.piccole .nome:has(+ .votato + .votato) {
+    display: block;
+    font-size: clamp(1.15 * var(--u), var(--testo) / (0.6 * var(--lettere)), 1em);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* In sei colonne le due scritte andrebbero a capo. */
+  .tv .senza-foto .arrivati.piccole:has(.votato + .votato) {
+    --colonne: 5;
+    --riga: calc(6.1 * var(--u));
+    --lato: calc(4.4 * var(--u));
+    --testo: calc(11.5 * var(--u));
   }
 
   .tv .vigilia:not(.senza-foto) .piccole .votato {

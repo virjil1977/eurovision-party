@@ -62,6 +62,13 @@ it('«voto completato» compare quando l’ospite chiude il voto e sparisce se l
   expect(inScena()).toEqual(['Ada', 'Lia'])
 })
 
+it('a quanti piatti ha risposto chi gioca, e quando li ha fatti tutti', async () => {
+  const { rilegge } = apri(ospite('Ada', { piatti: { scelti: 3, quanti: 5 } }), ospite('Lia', { piatti: null }))
+  expect(inScena()).toEqual(['Adapiatti 3/5', 'Lia'])
+  await rilegge(ospite('Ada', { votato: true, piatti: { scelti: 5, quanti: 5 } }), ospite('Lia', { votato: true }))
+  expect(inScena()).toEqual(['Adavoto completatopiatti completati', 'Liavoto completato'])
+})
+
 it('chi da casa arriva alla festa cambia aspetto da solo, senza un altro saluto', async () => {
   const { container, rilegge } = apri(ospite('Gino', { presente: false }))
   const anello = container.querySelector('.anello')!

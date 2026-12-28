@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { Api, MiaEdizione, StatoOspite } from '../api/tipi'
 import { erroreNickname } from '../lib/nomi'
+import { piattiDi } from '../lib/piatti'
 import { POSTI } from '../lib/punti'
 import { Campo } from '../ui/Campo'
 import { Ritratto } from '../ui/Ritratto'
@@ -17,10 +18,19 @@ function statoDelVoto(ospite: StatoOspite): string {
   return n ? `${n} ${n === 1 ? 'scelta' : 'scelte'} su 7` : 'nessuna scelta'
 }
 
+function statoDeiPiatti(ospite: StatoOspite, quanti: number): string {
+  if (quanti && ospite.presente && ospite.fuori_piatti) return 'Non gioca ai piatti'
+  const piatti = piattiDi(ospite, quanti)
+  if (!piatti) return ''
+  return piatti.scelti >= quanti ? 'Piatti completati' : `Piatti: ${piatti.scelti} su ${quanti}`
+}
+
 interface Proprieta {
   api: Api
   edizione: MiaEdizione
   ospite: StatoOspite
+  /** Quanti sono i piatti in gioco; 0 se il gioco non c'è. */
+  piatti: number
   /** Vero da quando si svelano i punti della top 7, anche a punti finiti. */
   showIniziato: boolean
   rileggi: () => Promise<void>
@@ -28,7 +38,8 @@ interface Proprieta {
 
 /** Una riga dell'elenco: come va il suo voto e, a richiesta, che cosa può fare la regia. */
 export function Ospite(proprieta: Proprieta) {
-  const { api, ospite } = proprieta
+  const { api, ospite, piatti } = proprieta
+  const deiPiatti = statoDeiPiatti(ospite, piatti)
   const id = useId()
   const [aperto, setAperto] = useState(false)
   const nome = ospite.nome
@@ -40,6 +51,7 @@ export function Ospite(proprieta: Proprieta) {
         <div>
           <h3>{nome}</h3>
           <span>{ospite.presente ? 'Presente' : 'Da casa'}, {statoDelVoto(ospite)}</span>
+          {deiPiatti && <span>{deiPiatti}</span>}
         </div>
         <button
           type="button" className="bottone testo" aria-expanded={aperto} aria-controls={id} aria-label={`${tasto} ${nome}`}

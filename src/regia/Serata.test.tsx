@@ -38,6 +38,25 @@ describe('ospiti', () => {
     expect(document.body.textContent).not.toMatch(/Malta|Islanda|Artista|Titolo \d/)
   })
 
+  it('se c’è il gioco dei piatti dice a quanti ha risposto chi lo fa', async () => {
+    const piatti = [1, 2].map((n) => ({
+      id: `p${n}`, ordine: n, nome: `Piatto ${n}`, ingredienti: ['Sale'], allergeni: 'nessuno', immagine: null,
+      opzioni: ['A', 'B', 'C', 'D', 'E'].map((testo) => ({ id: `p${n}-${testo}`, testo })), giusta: `p${n}-A`,
+    }))
+    const stato = {
+      ...ospiti, persone: [...ospiti.persone!, persona('ada', 'Ada')], partecipazioni: [...ospiti.partecipazioni!, parte('ada', { fuori_piatti: true })],
+      piatti: { [ED]: piatti }, risposte: { [ED]: { pina: { p1: 'p1-A', p2: 'p2-B' }, lia: { p1: 'p1-C' } } },
+    }
+    await apriSerata({ top5_aperta: true, piatti_esclusa: false }, stato)
+    expect(riga('Pina').textContent).toContain('Piatti completati')
+    expect(riga('Lia').textContent).toContain('Piatti: 1 su 2')
+    expect(riga('Ada').textContent).toContain('Non gioca ai piatti')
+    expect(riga('Gino').textContent).not.toContain('iatti')
+    cleanup()
+    await apriSerata({ top5_aperta: true, piatti_esclusa: true }, stato)
+    expect(riga('Pina').textContent).not.toContain('iatti')
+  })
+
   it('mostra la foto del profilo di chi ce l’ha, il simbolo per gli altri', async () => {
     const [pina, ...altri] = ospiti.persone!
     await apriSerata(undefined, { ...ospiti, persone: [{ ...pina!, foto: 'pina.jpg' }, ...altri], file: { 'pina.jpg': 'data:pina' } })
