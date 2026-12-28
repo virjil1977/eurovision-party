@@ -72,14 +72,14 @@ function inSospeso(api: ApiFinta, vota: ApiFinta['votaPiatto']) {
 describe('quando non si gioca', () => {
   it('spento: lo dice e basta', async () => {
     await apri({}, { piatti_esclusa: true, piatti_aperta: false })
-    screen.getByText("Questa volta il Gioco della serata non c'è.")
+    screen.getByText("Questa volta il gioco della serata non c'è.")
     expect(testo()).not.toMatch(/Timballo|Cannella/)
   })
 
   it('da casa: spiega come giocare, senza ingredienti né pulsanti', async () => {
     const { api } = await apri({}, {}, false)
     screen.getByRole('heading', { level: 2, name: 'Solo per chi è alla festa' })
-    screen.getByText('Il Gioco della serata si fa assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.')
+    screen.getByText('Si gioca assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.')
     expect(testo()).not.toMatch(/Cannella|Curry|Non avevi/)
     expect(possibili()).toBe(0)
     // Inquadra il QR: può giocare.

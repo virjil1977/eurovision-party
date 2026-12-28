@@ -326,6 +326,7 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     caricaFotoPiatto: nonSimulato('caricaFotoPiatto'),
     togliFotoPiatto: nonSimulato('togliFotoPiatto'),
     impostaPuntiPiatto: nonSimulato('impostaPuntiPiatto'),
+    impostaNomeGioco: nonSimulato('impostaNomeGioco'),
     statoSerata: nonSimulato('statoSerata'),
     showAzione: nonSimulato('showAzione'),
     salvaEdizione: nonSimulato('salvaEdizione'),

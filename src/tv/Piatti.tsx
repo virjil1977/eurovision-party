@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Api, VistaShow } from '../api/tipi'
+import type { Api, Edizione, VistaShow } from '../api/tipi'
 import { FotoPiatto } from '../ui/FotoPiatto'
 import { Ritratto } from '../ui/Ritratto'
 import { Anello } from './Anello'
@@ -15,7 +15,7 @@ type VistaPiatti = NonNullable<VistaShow['piatti']>
  * Il Gioco della serata. Da un lato sempre la classifica, che parte da quella Eurovision; dall'altro i piatti, uno alla
  * volta, con i cinque possibili ingredienti e, quando la regia lo svela, quello giusto. Poi si muove la classifica.
  */
-export function Piatti({ api, piatti }: { api: Api; piatti: VistaPiatti }) {
+export function Piatti({ api, edizione, piatti }: { api: Api; edizione: Edizione; piatti: VistaPiatti }) {
   const { numero, totale, nome, immagine, opzioni, misterioso, indovinato, vale } = piatti
   // La vista si rilegge di continuo: con lo stesso oggetto la foto non si richiede ogni volta.
   const foto = useMemo(() => ({ nome, immagine }), [nome, immagine])
@@ -47,7 +47,7 @@ export function Piatti({ api, piatti }: { api: Api; piatti: VistaPiatti }) {
         </>
       ) : (
         <section className="presenta">
-          <h1>Gioco della serata</h1>
+          <h1 style={larghezza(edizione.nome_gioco2)}>{edizione.nome_gioco2}</h1>
           <p>Si parte dalla classifica Eurovision, con i soli ospiti in gioco.</p>
           <p><strong>Arriva il primo piatto.</strong></p>
         </section>

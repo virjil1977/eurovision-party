@@ -54,7 +54,7 @@ const comandi = () =>
   within(screen.getByRole('main')).queryAllByRole('button').filter((b) => !b.closest('.suoni')).map((b) => b.textContent)
 const siVede = (...attesi: string[]) => waitFor(() => expect(comandi()).toEqual(attesi))
 const inTv = () => screen.getByRole('region', { name: 'In TV adesso' }).textContent
-const ANNULLA_AVVIO = "Indietro annulla l'avvio del Gioco della serata. Le risposte restano chiuse: si riaprono in Gioco."
+const ANNULLA_AVVIO = "Indietro annulla l'avvio del gioco. Le risposte restano chiuse: si riaprono in Gioco."
 
 async function giocaTop5() {
   await tocca('Avvia lo show')
@@ -68,7 +68,7 @@ async function giocaTop5() {
   await screen.findByText(/Dopo gli ultimi punti arriva il podio/)
 }
 async function giocaPiatti() {
-  await tocca('Avvia il Gioco della serata')
+  await tocca('Avvia «Gioco della serata»')
   premi('Sì, avvia')
   await screen.findByRole('button', { name: 'Mostra il primo piatto' })
   await tocca('Mostra il primo piatto')
@@ -96,19 +96,19 @@ describe('una serata intera', () => {
   it('prima sempre lo show Eurovision, poi il Gioco della serata, e si salva', async () => {
     const { api } = await apriShow()
     expect(comandi()).toEqual(['Avvia lo show'])
-    screen.getByText(/Il Gioco della serata si avvia dopo, da qui\./)
+    screen.getByText(/«Gioco della serata» si avvia dopo, da qui\./)
     await giocaTop5()
-    const tocca = screen.getByText(/^Ora tocca al Gioco della serata/)
-    expect(tocca.textContent).toBe('Ora tocca al Gioco della serata. Se non lo fate, spegnilo in Gioco e potrai salvare.')
+    const tocca = screen.getByText(/^Ora tocca a «Gioco della serata»/)
+    expect(tocca.textContent).toBe('Ora tocca a «Gioco della serata». Se non lo fate, spegnilo in Gioco e potrai salvare.')
     expect(within(tocca).getByRole('link', { name: 'Gioco' }).getAttribute('href')).toBe('#/regia/piatti')
-    await siVede('Avvia il Gioco della serata', 'Indietro')
+    await siVede('Avvia «Gioco della serata»', 'Indietro')
     await giocaPiatti()
     await salva(api)
   }, 20_000)
 
   it('senza lo show Eurovision si parte dal gioco', async () => {
     const { api } = await apriShow({}, { top5_esclusa: true })
-    await siVede('Avvia il Gioco della serata')
+    await siVede('Avvia «Gioco della serata»')
     await fai(api, ...PIATTI)
     await siVede('Salva nello storico', 'Indietro')
   })
@@ -119,15 +119,15 @@ describe('avviare il Gioco della serata', () => {
   const dopoTop5 = async (stato: Partial<StatoFinto> = {}) => {
     const aperta = await apriShow(stato)
     await fai(aperta.api, ...TOP5)
-    await screen.findByRole('button', { name: 'Avvia il Gioco della serata' })
+    await screen.findByRole('button', { name: 'Avvia «Gioco della serata»' })
     return aperta
   }
 
   it('chiede conferma, dice chi fra i presenti non ha risposto a nulla e chiude le risposte', async () => {
     const { api } = await dopoTop5()
-    premi('Avvia il Gioco della serata')
+    premi('Avvia «Gioco della serata»')
     expect(avvisi()).toEqual([
-      'Vuoi avviare il Gioco della serata? Le risposte si chiudono per tutti. Ada non ha risposto a nessun piatto.',
+      'Vuoi avviare «Gioco della serata»? Le risposte si chiudono per tutti. Ada non ha risposto a nessun piatto.',
     ])
     expect((await api.showVista(ED)).fase).toBe('top5')
     premi('Sì, avvia')
@@ -141,7 +141,7 @@ describe('avviare il Gioco della serata', () => {
     ['nessuno', { lia: { p1: 'p1-0' }, pina: { p1: 'p1-0' }, ada: { p2: 'p2-0' } }, 'Tutti hanno risposto almeno a un piatto.'],
   ])('senza risposte %s', async (_caso, risposte, frase) => {
     await dopoTop5({ risposte: { [ED]: risposte } })
-    premi('Avvia il Gioco della serata')
+    premi('Avvia «Gioco della serata»')
     expect(avvisi()[0]).toMatch(new RegExp(`Le risposte si chiudono per tutti\\. ${frase}$`))
   })
 
@@ -152,7 +152,7 @@ describe('avviare il Gioco della serata', () => {
     const { api } = await dopoTop5(stato)
     if (ferma) await act(async () => api.impostaStato(ED, 'preparazione'))
     await screen.findByText((_, nodo) => nodo?.tagName === 'LI' && nodo.textContent === testo)
-    expect(bottone('Avvia il Gioco della serata').disabled).toBe(true)
+    expect(bottone('Avvia «Gioco della serata»').disabled).toBe(true)
     const gioco = within(screen.getByRole('region', { name: 'Gioco della serata' }))
     expect(gioco.getAllByRole('listitem').map((r) => r.textContent)).toEqual([testo])
   })
@@ -163,7 +163,7 @@ describe('avviare il Gioco della serata', () => {
     await screen.findByText('Nessuno ha ancora risposto.')
     api.stato.risposte[ED] = { lia: { p1: 'p1-0' } }
     await act(async () => api.avvisa())
-    await waitFor(() => expect(bottone('Avvia il Gioco della serata').disabled).toBe(false))
+    await waitFor(() => expect(bottone('Avvia «Gioco della serata»').disabled).toBe(false))
   })
 })
 
@@ -211,7 +211,7 @@ describe('durante il gioco', () => {
     await fai(api, ...TOP5.slice(1), ...PIATTI.slice(0, 2))
     await screen.findByText('Piatto 1 di 2')
     await tocca('Ricomincia')
-    expect(avvisi()).toEqual(["Vuoi ricominciare il Gioco della serata dall'inizio? Si riparte dal primo piatto. Le risposte restano."])
+    expect(avvisi()).toEqual(["Vuoi ricominciare il gioco dall'inizio? Si riparte dal primo piatto. Le risposte restano."])
     premi('Sì, ricomincia')
     await screen.findByRole('button', { name: 'Mostra il primo piatto' })
     expect((await api.showVista(ED)).top5Finito).toBe(true)
@@ -357,7 +357,7 @@ it('con il gioco spento, a show finito, non legge altro che la vista; riacceso, 
     lettura.mockRestore()
   }
   await act(async () => api.escludiGioco(ED, 'piatti', false))
-  await siVede('Avvia il Gioco della serata', 'Indietro')
+  await siVede('Avvia «Gioco della serata»', 'Indietro')
 })
 
 it('con il gioco spento non c’è traccia dei piatti, nemmeno se ci sono piatti e risposte', async () => {

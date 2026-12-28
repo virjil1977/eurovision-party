@@ -233,6 +233,7 @@ describe('con il gioco dei piatti', () => {
       expect((await s.uguali()).azioni).toEqual(['avvia_top5'])
       expect(await passo('avvia_piatti')).toEqual({ rifiuto: 'azione_non_permessa' })
       await s.mossa(chiama(REGIA, 'imposta_punti_piatto', s.id, 15), s.regia.impostaPuntiPiatto(s.id, 15))
+      await s.mossa(chiama(REGIA, 'imposta_nome_gioco', s.id, ' Il  palato '), s.regia.impostaNomeGioco(s.id, ' Il  palato '))
       await s.tuttaTop5(1, 4, 2, 0)
       expect((await s.uguali()).azioni).toEqual(['avvia_piatti', 'indietro'])
       expect(await s.salva()).toBe('show_non_finito')

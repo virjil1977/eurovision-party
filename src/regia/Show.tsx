@@ -103,7 +103,7 @@ export function Show(schermata: Schermata) {
       {azione.errore && partenza === versione && <p className="errore" role="alert">{spiega(azione.errore)}.</p>}
 
       {toccaAiPiatti && (
-        <p>Ora tocca al Gioco della serata. Se non lo fate, spegnilo in <a href="#/regia/piatti">Gioco</a> e potrai salvare.</p>
+        <p>Ora tocca a «{edizione.nome_gioco2}». Se non lo fate, spegnilo in <a href="#/regia/piatti">Gioco</a> e potrai salvare.</p>
       )}
       {prima && !conclusa && !eurovisionFatto && (
         <Avvio
@@ -302,7 +302,7 @@ function Avvio({ edizione, ospiti, conRisultato, pronto, occupato, avvia }: Prop
         />
         <p id={`${id}-avvia`} className="nota">
           Premilo a fine serata, quando l'Eurovision è finito, hai salvato i primi 7 ufficiali in Risultato e tutti sono
-          davanti alla TV.{!edizione.piatti_esclusa && ' Il Gioco della serata si avvia dopo, da qui.'}
+          davanti alla TV.{!edizione.piatti_esclusa && ` «${edizione.nome_gioco2}» si avvia dopo, da qui.`}
         </p>
       </div>
     </section>
@@ -345,6 +345,6 @@ function cheCosaAnnulla(vista: VistaShow): string {
 }
 
 function cheCosaRicomincia(gioco: VistaShow['fase'], conPiatti: boolean): string {
-  if (gioco === 'piatti') return "Vuoi ricominciare il Gioco della serata dall'inizio? Si riparte dal primo piatto. Le risposte restano."
+  if (gioco === 'piatti') return "Vuoi ricominciare il gioco dall'inizio? Si riparte dal primo piatto. Le risposte restano."
   return `Vuoi ricominciare lo show ${conPiatti ? 'Eurovision ' : ''}dall'inizio? La classifica in TV si svuota. I voti restano.`
 }

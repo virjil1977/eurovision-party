@@ -55,8 +55,10 @@ type ProprietaStato = Schermata & {
 function Stato({ api, edizione, siVota, showPartito, ricarica, rileggi }: ProprietaStato) {
   const { occupato, errore, fai } = useAzione(rileggi)
   const { id, stato, prova } = edizione
-  // Rimessa in preparazione si riparte da capo: la votazione chiusa si riapre da sola.
-  const riapre = siVota && !edizione.top5_esclusa && (showPartito || !edizione.top5_aperta || !(edizione.piatti_esclusa || edizione.piatti_aperta))
+  // Rimessa in preparazione si riparte da capo: le votazioni chiuse si riaprono da sole, ognuna per conto suo.
+  const riapreTop5 = siVota && !edizione.top5_esclusa && (showPartito || !edizione.top5_aperta)
+  const riapreGioco = !edizione.piatti_esclusa && (showPartito || !edizione.piatti_aperta)
+  const siRiapre = [riapreTop5 && 'la votazione Eurovision', riapreGioco && `${riapreTop5 ? 'quella' : 'la votazione'} di «${edizione.nome_gioco2}»`].filter(Boolean)
   const nome = nomeEdizione(edizione)
   const { segna } = useContesto()
   const segnaStato = (nuovo: MiaEdizione['stato'], esito: string) => () =>
@@ -79,11 +81,11 @@ function Stato({ api, edizione, siVota, showPartito, ricarica, rileggi }: Propri
           testo="Rimetti in preparazione" si="Sì, rimetti"
           chiede={
             'Vuoi rimetterla in preparazione? Finché resta così nessuno può entrare né votare. I voti già dati restano.' +
-            (riapre && showPartito ? " Lo show riparte dall'inizio." : '') +
-            (riapre ? ' La votazione si riapre da sola: si potrà votare appena rimetti la serata in corso.' : '')
+            (showPartito ? " Lo show riparte dall'inizio." : '') +
+            (siRiapre.length ? ` Si riapre da sola ${siRiapre.join(' e ')}: si potrà votare appena rimetti la serata in corso.` : '')
           }
           azione={async () => {
-            if (riapre) await riapriTutto(api, edizione)
+            if (showPartito || siRiapre.length) await riapriTutto(api, edizione, siVota)
             await api.impostaStato(id, 'preparazione')
           }}
           rileggi={rileggi}

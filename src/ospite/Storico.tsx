@@ -88,7 +88,7 @@ function Dettaglio({ api, edizione, conTop5 }: { api: Api; edizione: string; con
               <li key={r.persona} className={r.persona === io ? 'mia' : undefined}>
                 <Posizione
                   api={api} persona={r} posto={r.posto} mia={r.persona === io}
-                  sotto={`${r.punti_top5 === null ? '' : `${r.punti_top5} Eurovision + `}${r.punti_gioco2} ${r.punti_gioco2 === 1 ? 'piatto' : 'piatti'}`}
+                  sotto={`${r.punti_top5 === null ? '' : `Eurovision ${r.punti_top5} · `}${r.nome_gioco2} ${r.punti_gioco2}`}
                 >
                   {`${r.totale} ${r.totale === 1 ? 'punto' : 'punti'}`}
                 </Posizione>

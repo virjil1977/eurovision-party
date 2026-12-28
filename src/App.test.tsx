@@ -459,7 +459,7 @@ describe('voce «Gioco»', () => {
 
   it('spento, la pagina si apre comunque dall’indirizzo', async () => {
     apri(stato({}), '#/piatti')
-    await screen.findByText("Questa volta il Gioco della serata non c'è.")
+    await screen.findByText("Questa volta il gioco della serata non c'è.")
     expect(voci()).toEqual(SENZA)
   })
 })

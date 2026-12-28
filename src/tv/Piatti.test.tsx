@@ -24,7 +24,7 @@ const SVELATO = { misterioso: 'Uvetta', indovinato: [mini('Lia')], classifica: [
 
 function apri(prima: VistaShow) {
   const api = apiFinta({ file: { 'torta.jpg': 'https://foto/torta' } })
-  const scena = (v: VistaShow) => <Scena api={api} edizione={edizioneFinta()} vista={v} accanto={<aside>Di fianco</aside>} />
+  const scena = (v: VistaShow) => <Scena api={api} edizione={edizioneFinta({ nome_gioco2: 'Il palato' })} vista={v} accanto={<aside>Di fianco</aside>} />
   const { rerender } = render(scena(prima))
   return { api, passa: (v: VistaShow) => rerender(scena(v)) }
 }
@@ -52,7 +52,7 @@ describe('all’avvio', () => {
   it('c’è tutta la classifica Eurovision, poi chi è da casa o non gioca esce e gli altri ripartono da 1', async () => {
     const { passa } = apri(top5)
     passa(avvio)
-    screen.getByRole('heading', { name: 'Gioco della serata' })
+    screen.getByRole('heading', { name: 'Il palato' })
     screen.getByText('Arriva il primo piatto.')
     const intera = ['1Ginoda casa52 punti', '2Ada12 punti', '3Mara11 punti', '4Gigi10 punti', '4Lia10 punti']
     expect(righe()).toEqual(intera)
@@ -141,8 +141,8 @@ describe('la premiazione', () => {
     screen.getByRole('heading', { level: 1, name: 'La classifica della serata' })
     expect(righe()).toEqual([
       ['1Lia', 10, 5, 15], ['2Ada', 12, 0, 12], ['3Gigi', 10, 0, 10], ['4Mara', 4, 5, 9], ['5Ugo', 0, 0, 0],
-    ].map(([chi, eurovision, gioco, totale]) => `${chi}Eurovision ${eurovision}Gioco della serata ${gioco}${totale} punti`))
-    expect([...document.querySelectorAll('.intestazioni span')].map((c) => c.textContent)).toEqual(['Eurovision', 'Gioco della serata', 'Totale'])
+    ].map(([chi, eurovision, gioco, totale]) => `${chi}Eurovision ${eurovision}Il palato ${gioco}${totale} punti`))
+    expect([...document.querySelectorAll('.intestazioni span')].map((c) => c.textContent)).toEqual(['Eurovision', 'Il palato', 'Totale'])
     expect(screen.queryByText('Di fianco')).toBeNull()
     await passano(SERATA.lettura * 1000 - 500)
     expect(uscite()).toEqual([])

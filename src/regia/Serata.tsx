@@ -104,7 +104,7 @@ function Votazione({ api, edizione, ospiti, canzoni, showIniziato, anchePiatti, 
           <p>È chiusa, perché lo show è iniziato.</p>
           <Conferma
             key="show" testo="Annulla lo show e riapri la votazione" si="Sì, annulla e riapri" aspetto="bottone contorno largo"
-            chiede={`Vuoi annullare lo show e riaprire la votazione? I punti mostrati in TV spariscono e lo show riparte dall'inizio. I voti restano: per farne cambiare uno già chiuso, premi poi «Gestisci» accanto all'ospite.${anchePiatti ? ' Riparte da capo anche il Gioco della serata: le risposte date restano e si possono cambiare.' : ''}`}
+            chiede={`Vuoi annullare lo show e riaprire la votazione? I punti mostrati in TV spariscono e lo show riparte dall'inizio. I voti restano: per farne cambiare uno già chiuso, premi poi «Gestisci» accanto all'ospite.${anchePiatti ? ` Riparte da capo anche «${edizione.nome_gioco2}»: le risposte date restano e si possono cambiare.` : ''}`}
             {...imposta(true)}
             azione={() => riapriTutto(api, edizione)}
           />

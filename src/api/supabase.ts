@@ -297,6 +297,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       return percorso
     },
     togliFotoPiatto: (piatto) => chiamaECancella('imposta_foto_piatto', { p_piatto: piatto, p_percorso: null }),
+    impostaNomeGioco: (edizione, nome) => chiama('imposta_nome_gioco', { p_edizione: edizione, p_nome: nome }),
     impostaPuntiPiatto: (edizione, punti) => chiama('imposta_punti_piatto', { p_edizione: edizione, p_punti: punti }),
     statoSerata: (edizione) => chiama('stato_serata', { p_edizione: edizione }),
     showAzione: (edizione, versione, azione, persona) =>

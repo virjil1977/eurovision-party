@@ -66,20 +66,20 @@ export function Piatti(schermata: Schermata) {
 
   return (
     <main className="colonna stretta">
-      <h1>Gioco della serata</h1>
+      <h1>{serata.edizione.nome_gioco2}</h1>
       {nonLetto && <p className="errore" role="alert">{messaggio(nonLetto)}</p>}
       <AvvisoVoto voto={voto} archivio={serata.archivio} />
-      {fase === 'spento' && <p>Questa volta il Gioco della serata non c'è.</p>}
+      {fase === 'spento' && <p>Questa volta il gioco della serata non c'è.</p>}
       {fase === 'da_casa' && (
         <section className="scheda">
           <h2>Solo per chi è alla festa</h2>
-          <p>Il Gioco della serata si fa assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.</p>
+          <p>Si gioca assaggiando la cena. Se arrivi alla festa inquadra il QR e potrai giocare.</p>
         </section>
       )}
       {fase === 'fuori' && (
         <section className="scheda" role={avvisa}>
           <h2>Questa volta non giochi</h2>
-          <p>La regia ti ha segnato fuori dal Gioco della serata. I tuoi primi 7 della finale valgono lo stesso.</p>
+          <p>La regia ti ha segnato fuori dal gioco. I tuoi primi 7 della finale valgono lo stesso.</p>
         </section>
       )}
       {fase === 'rivelazione' && (

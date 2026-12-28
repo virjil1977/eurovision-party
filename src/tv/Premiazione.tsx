@@ -66,6 +66,8 @@ export function Premiazione({ api, edizione, classifica, dalVivo, suona }: Propr
   const titolo = vittoria(classifica, true)
   // Senza l'Eurovision c'è un gioco solo: basta il totale.
   const colonne = classifica[0]!.puntiTop5 === null ? null : ['Eurovision', edizione.nome_gioco2]
+  // I nomi lunghi vanno a capo e chiedono una colonna più larga.
+  const lungo = edizione.nome_gioco2.length > 20
   const doppia = classifica.length > IN_COLONNA
   return (
     <div ref={riquadro} className="tutta">
@@ -78,9 +80,9 @@ export function Premiazione({ api, edizione, classifica, dalVivo, suona }: Propr
       ) : (
         <div className="scena riepilogo">
           <h1>La classifica della serata</h1>
-          <div className={doppia ? 'tabella larga' : 'tabella'}>
+          <div className={['tabella', doppia && 'larga', lungo && 'nome-lungo'].filter(Boolean).join(' ')}>
             {colonne && (
-              <div className="intestazioni" aria-hidden="true">
+              <div className="intestazioni" lang="it" aria-hidden="true">
                 {(doppia ? [0, 1] : [0]).map((i) => (
                   <div key={i} className="celle">{[...colonne, 'Totale'].map((c) => <span key={c}>{c}</span>)}</div>
                 ))}

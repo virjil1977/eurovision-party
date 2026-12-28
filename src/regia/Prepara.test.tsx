@@ -255,7 +255,7 @@ describe('edizioni', () => {
     it('se è chiusa, senza doverlo chiedere', async () => {
       const { api } = apri('prepara', conVoti, { top5_aperta: false })
       await pronta()
-      expect(await rimetti()).toContain('La votazione si riapre da sola')
+      expect(await rimetti()).toContain('Si riapre da sola la votazione Eurovision:')
       expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: true, piatti_aperta: false })
       expect(api.stato.votiAltrui[ED]!.pina).toEqual(TUTTI)
     })
@@ -281,6 +281,13 @@ describe('edizioni', () => {
       await pronta()
       expect(await rimetti()).not.toContain('si riapre')
       expect(vuota.api.stato.edizioni[0]!.top5_aperta).toBe(false)
+    })
+
+    it('il gioco della serata si riapre per conto suo, anche senza canzoni', async () => {
+      const { api } = apri('prepara', { canzoni: {} }, { top5_aperta: false, piatti_esclusa: false, piatti_aperta: false, nome_gioco2: 'Il palato' })
+      await pronta()
+      expect(await rimetti()).toContain('Si riapre da sola la votazione di «Il palato»:')
+      expect(api.stato.edizioni[0]).toMatchObject({ stato: 'preparazione', top5_aperta: false, piatti_aperta: true })
     })
   })
 

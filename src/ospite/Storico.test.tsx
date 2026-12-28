@@ -109,8 +109,8 @@ describe('con il Gioco della serata', () => {
     await screen.findByRole('list', { name: 'Podio della serata' })
     expect(titoli()).toEqual(['Podio Eurovision', 'Podio della serata', 'Il risultato ufficiale', 'Le foto'])
     expect(righe('Podio della serata')).toEqual([
-      '1°Ada20 punti9 Eurovision + 11 piatti', '1°Pinatu20 punti20 Eurovision + 0 piatti',
-      '3°Lia13 punti12 Eurovision + 1 piatto', '4°Ugo12 punti0 Eurovision + 12 piatti',
+      '1°Ada20 puntiEurovision 9 · Ingrediente misterioso 11', '1°Pinatu20 puntiEurovision 20 · Ingrediente misterioso 0',
+      '3°Lia13 puntiEurovision 12 · Ingrediente misterioso 1', '4°Ugo12 puntiEurovision 0 · Ingrediente misterioso 12',
     ])
     expect(righe('Podio Eurovision')).toEqual(['1°Gino43 punti', '2°Pinatu20 punti', '3°Lia12 punti', '4°Ada9 punti'])
   })
@@ -125,7 +125,7 @@ describe('con il Gioco della serata', () => {
     })
     await screen.findByRole('list', { name: 'Podio della serata' })
     expect(titoli()).toEqual(['Podio della serata', 'Il risultato ufficiale', 'Le foto'])
-    expect(righe('Podio della serata')).toEqual(['1°Lia5 punti5 piatti', '2°Pinatu1 punto1 piatto'])
+    expect(righe('Podio della serata')).toEqual(['1°Lia5 puntiIngrediente misterioso 5', '2°Pinatu1 puntoIngrediente misterioso 1'])
     expect(righe('Il risultato ufficiale')[0]).toBe('1ItaliaArtista 1, Titolo 1')
     expect(screen.getByRole('main').textContent).not.toMatch(/voto|votato|indovinat|scelto/i)
   })

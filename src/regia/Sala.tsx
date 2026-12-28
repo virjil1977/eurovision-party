@@ -4,7 +4,6 @@ import { Attesa } from '../ui/Attesa'
 import { Testata } from '../ui/Testata'
 import { useLettura } from '../ui/useLettura'
 import { ContestoRegia, type Contesto, type InDubbio, type Memoria } from './contesto'
-import { LinkRegia } from './LinkRegia'
 import { NuovaEdizione } from './NuovaEdizione'
 import { SceltaEdizione } from './SceltaEdizione'
 import { SEZIONI } from './sezioni'
@@ -95,7 +94,6 @@ export function Sala({ api, sezione, memoria, ricontrolla, esci }: Proprieta) {
             </main>
           </>
         )}
-      {edizioni && <LinkRegia />}
     </ContestoRegia.Provider>
   )
 }

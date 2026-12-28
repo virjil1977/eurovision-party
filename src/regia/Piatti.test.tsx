@@ -97,7 +97,7 @@ describe('interruttore', () => {
     const { api } = await pronti()
     rispostaPersa(api, 'escludiGioco')
     fireEvent.click(interruttore())
-    await screen.findByText('Fatto: il Gioco della serata è spento.')
+    await screen.findByText('Fatto: «Gioco della serata» è spento.')
     await waitFor(() => expect(screen.queryByText(/Manca il collegamento/)).toBeNull())
   })
 
@@ -137,20 +137,43 @@ describe('interruttore', () => {
   })
 })
 
+describe('nome del gioco', () => {
+  it('si cambia, e la pagina lo mostra subito', async () => {
+    const { api } = await pronti()
+    const salva = () => fireEvent.click(riquadro('Nome del gioco').getByRole('button', { name: 'Salva' }))
+    expect(campo('Come si chiama').value).toBe('Gioco della serata')
+    scrivi('Come si chiama', '  ')
+    salva()
+    screen.getByText('Scrivi il nome del gioco.')
+    scrivi('Come si chiama', ' Indovina  il sapore ')
+    salva()
+    await screen.findByText('Nome salvato.')
+    expect(api.stato.edizioni[0]!.nome_gioco2).toBe('Indovina il sapore')
+    await titolo('Indovina il sapore')
+    screen.getByRole('switch', { name: 'Indovina il sapore' })
+  })
+
+  it('a serata conclusa non si cambia più', async () => {
+    await pronti(TRE(), {}, { ...ACCESO, stato: 'conclusa' })
+    expect(screen.queryByRole('region', { name: 'Nome del gioco' })).toBeNull()
+  })
+})
+
 describe('punti', () => {
   it('si cambiano, da 1 a 100', async () => {
     const { api } = await pronti()
+    const salva = () => fireEvent.click(riquadro('Punti').getByRole('button', { name: 'Salva' }))
     const punti = 'Quanti punti, da 1 a 100'
     expect(campo(punti).value).toBe('1')
     expect(riquadro('Punti').getByRole('button', { name: 'Salva' })).toHaveProperty('disabled', true)
     for (const no of ['0', '101', '2,5', '']) {
       scrivi(punti, no)
-      premi('Salva')
+      salva()
       screen.getByText('Scrivi un numero da 1 a 100.')
     }
     expect(api.stato.edizioni[0]!.punti_piatto).toBe(1)
     scrivi(punti, '3')
-    premi('Salva')
+    salva()
     await screen.findByText('Punti salvati.')
     expect(api.stato.edizioni[0]!.punti_piatto).toBe(3)
     expect(campo(punti).value).toBe('3')
@@ -159,7 +182,7 @@ describe('punti', () => {
   it('a gioco partito si leggono soltanto', async () => {
     await pronti(TRE(), PARTITO, { piatti_esclusa: false, punti_piatto: 2 })
     screen.getByText('Ogni ingrediente indovinato vale 2 punti.')
-    nonCe('Salva')
+    expect(riquadro('Punti').queryByRole('button', { name: 'Salva' })).toBeNull()
   })
 })
 

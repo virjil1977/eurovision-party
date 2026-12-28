@@ -50,7 +50,7 @@ describe('ospiti', () => {
     await apriSerata({ top5_aperta: true, piatti_esclusa: false }, stato)
     expect(riga('Pina').textContent).toContain('Gioco completato')
     expect(riga('Lia').textContent).toContain('Gioco: 1 piatto su 2')
-    expect(riga('Ada').textContent).toContain('Non fa il Gioco della serata')
+    expect(riga('Ada').textContent).toContain('Non fa il gioco')
     expect(riga('Gino').textContent).not.toContain('iatti')
     cleanup()
     await apriSerata({ top5_aperta: true, piatti_esclusa: true }, stato)
@@ -300,7 +300,7 @@ describe('votazione', () => {
   describe('con il Gioco della serata', () => {
     const TOP5: [AzioneShow, string?][] = [['avvia_top5'], ['scegli', 'pina'], ['mostra'], ['scegli', 'gino'], ['mostra']]
     const PIATTI: [AzioneShow][] = [['avvia_piatti'], ['piatto'], ['svela']]
-    const ANCHE = 'Riparte da capo anche il Gioco della serata: le risposte date restano e si possono cambiare.'
+    const ANCHE = 'Riparte da capo anche «Gioco della serata»: le risposte date restano e si possono cambiare.'
     const ANNULLA = 'Annulla lo show e riapri la votazione'
     const giocati = async (...passi: [AzioneShow, string?][]) => {
       const possibili = ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Menta'].map((testo, i) => ({ id: `o${i}`, testo }))

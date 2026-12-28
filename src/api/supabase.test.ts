@@ -351,6 +351,8 @@ describe('piatti', () => {
     expect(c.rpc).toHaveBeenLastCalledWith('ordina_piatti', { p_edizione: 'e', p_piatti: ['q', 'p'] })
     await api('regia').impostaPuntiPiatto('e', 3)
     expect(c.rpc).toHaveBeenLastCalledWith('imposta_punti_piatto', { p_edizione: 'e', p_punti: 3 })
+    await api('regia').impostaNomeGioco('e', 'Quiz')
+    expect(c.rpc).toHaveBeenLastCalledWith('imposta_nome_gioco', { p_edizione: 'e', p_nome: 'Quiz' })
   })
 
   it('la foto nuova si carica con un nome nuovo, si registra, e la vecchia si cancella', async () => {

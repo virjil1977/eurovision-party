@@ -448,7 +448,7 @@
   margin-left: auto;
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: var(--cella) var(--cella) var(--totale);
+  grid-template-columns: var(--cella) var(--gioco, var(--cella)) var(--totale);
   align-items: center;
   text-align: center;
 }
@@ -470,6 +470,16 @@
   align-items: end;
 }
 
+.intestazioni span {
+  min-width: 0;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.tabella.nome-lungo {
+  --gioco: 68px;
+}
+
 .tabella .classifica li {
   padding-right: var(--bordo);
   gap: 0.4em;
@@ -487,6 +497,12 @@
 /* Sui telefoni più stretti il posto serve al nome. */
 @media (max-width: 359px) {
   .tabella .classifica .anello {
+    display: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .tabella.nome-lungo .classifica .anello {
     display: none;
   }
 }
@@ -1644,6 +1660,14 @@
     --totale: calc(5 * var(--u));
     --bordo: calc(1 * var(--u));
     width: 100%;
+  }
+
+  .tv .tabella.nome-lungo {
+    --gioco: calc(17 * var(--u));
+  }
+
+  .tv .tabella.larga.nome-lungo {
+    --gioco: calc(9.5 * var(--u));
   }
 
   .tv .intestazioni {

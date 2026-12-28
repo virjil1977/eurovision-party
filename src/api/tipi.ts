@@ -25,6 +25,7 @@ export interface Edizione {
   punti_piatto: number
   in_rivelazione: Gioco | null
   piatti_svelati: boolean
+  /** Come si chiama il gioco della serata: lo sceglie la regia. */
   nome_gioco2: string
   /** I suoni dello schermo TV. */
   audio_effetti: boolean
@@ -306,6 +307,8 @@ export interface Api {
   togliFotoPiatto(piatto: string): Promise<void>
   /** Da 1 a 100, finché il gioco non parte. */
   impostaPuntiPiatto(edizione: string, punti: number): Promise<void>
+  /** Da 1 a 40 caratteri, fino al salvataggio della serata. */
+  impostaNomeGioco(edizione: string, nome: string): Promise<void>
   statoSerata(edizione: string): Promise<StatoOspite[]>
   showAzione(edizione: string, versione: number, azione: AzioneShow, persona?: string): Promise<VistaShow>
   salvaEdizione(edizione: string): Promise<void>

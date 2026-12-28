@@ -24,13 +24,13 @@ export function AvvioPiatti({ edizione, ospiti, pronto, occupato, avvia }: Propr
     senza.length === presenti.length && <>Nessuno ha ancora risposto.</>,
   ].filter(Boolean)
   return (
-    <section className="scheda" aria-label="Gioco della serata">
-      <h2>Gioco della serata</h2>
+    <section className="scheda" aria-label={edizione.nome_gioco2}>
+      <h2>{edizione.nome_gioco2}</h2>
       {!pronto && manca.length > 0 && <ul className="manca">{manca.map((testo, i) => <li key={i}>{testo}</li>)}</ul>}
       <div className="con-nota">
         <Conferma
-          testo="Avvia il Gioco della serata" si="Sì, avvia" aspetto="bottone largo" disabled={!pronto || occupato} descritto={id}
-          chiede={`Vuoi avviare il Gioco della serata? Le risposte si chiudono per tutti. ${chiNonHaRisposto(senza)}`}
+          testo={`Avvia «${edizione.nome_gioco2}»`} si="Sì, avvia" aspetto="bottone largo" disabled={!pronto || occupato} descritto={id}
+          chiede={`Vuoi avviare «${edizione.nome_gioco2}»? Le risposte si chiudono per tutti. ${chiNonHaRisposto(senza)}`}
           {...avvia}
         />
         <p id={id} className="nota">In TV si parte dalla classifica Eurovision, con i soli ospiti in gioco. Prima lascia vedere il podio e la classifica generale.</p>
@@ -87,7 +87,7 @@ function chiHaIndovinato(nomi: string[]): string {
 /** Che cosa toglie «Indietro» durante il gioco. */
 export function annullaPiatti({ piatti }: VistaShow): string | null {
   if (!piatti) return null
-  if (!piatti.numero) return "Indietro annulla l'avvio del Gioco della serata. Le risposte restano chiuse: si riaprono in Gioco."
+  if (!piatti.numero) return "Indietro annulla l'avvio del gioco. Le risposte restano chiuse: si riaprono in Gioco."
   return piatti.misterioso === null
     ? `Indietro toglie dalla TV il piatto «${piatti.nome}».`
     : `Indietro copre di nuovo l'ingrediente di «${piatti.nome}».`

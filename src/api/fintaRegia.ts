@@ -164,6 +164,13 @@ export function regiaFinta(ospite: ApiFinta): ApiFinta {
       e.punti_piatto = punti
       avvisa()
     },
+    async impostaNomeGioco(ed, nome) {
+      esigi()
+      const pulito = nome.replace(/\s+/g, ' ').trim()
+      if (!pulito || pulito.length > 40) no('dati_non_validi')
+      daCambiare(ed).nome_gioco2 = pulito
+      avvisa()
+    },
     async impostaCanzoni(ed, righe) {
       daCambiare(ed)
       righe = righe.map((r) => ({ ...r, video: r.video?.trim() || null }))

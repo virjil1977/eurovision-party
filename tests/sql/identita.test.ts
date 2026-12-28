@@ -330,6 +330,7 @@ describe('accessi', () => {
         ['imposta_votazione', id, 'top5', true],
         ['escludi_gioco', id, 'top5', true],
         ['imposta_punti_piatto', id, 9],
+        ['imposta_nome_gioco', id, 'Quiz'],
       ]
       for (const chi of [T1, ESTRANEO]) {
         for (const [fn, ...args] of chiamate) {
@@ -483,6 +484,7 @@ describe('regia', () => {
       await expect(chiama(REGIA, 'imposta_votazione', id, 'top5', true)).rejects.toThrow('edizione_conclusa')
       await expect(chiama(REGIA, 'escludi_gioco', id, 'top5', true)).rejects.toThrow('edizione_conclusa')
       await expect(chiama(REGIA, 'imposta_punti_piatto', id, 5)).rejects.toThrow('edizione_conclusa')
+      await expect(chiama(REGIA, 'imposta_nome_gioco', id, 'Quiz')).rejects.toThrow('edizione_conclusa')
     })
   })
 
@@ -563,6 +565,18 @@ describe('regia', () => {
         await expect(chiama(REGIA, fn, id, 'finale', true)).rejects.toThrow('dati_non_validi')
         await expect(chiama(REGIA, fn, id, null, true)).rejects.toThrow('dati_non_validi')
         await expect(chiama(REGIA, fn, id, 'top5', null)).rejects.toThrow('dati_non_validi')
+      }
+    })
+  })
+
+  it('imposta_nome_gioco: da 1 a 40 caratteri, senza spazi di troppo', async () => {
+    await db.prova(async () => {
+      const { id } = await edizione(2027)
+      await chiama(REGIA, 'imposta_nome_gioco', id, "  Indovina  l'ingrediente ")
+      expect(await leggi(REGIA, 'select nome_gioco2 from edizioni')).toEqual([{ nome_gioco2: "Indovina l'ingrediente" }])
+      await chiama(REGIA, 'imposta_nome_gioco', id, 'è'.repeat(40))
+      for (const nome of ['', '   ', 'x'.repeat(41), null]) {
+        await expect(chiama(REGIA, 'imposta_nome_gioco', id, nome)).rejects.toThrow('dati_non_validi')
       }
     })
   })

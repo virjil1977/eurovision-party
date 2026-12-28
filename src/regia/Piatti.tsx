@@ -40,11 +40,12 @@ export function Piatti(schermata: Schermata) {
   const parte = { api, edizione, dati, rileggi }
   return (
     <main className="colonna">
-      <h1>Gioco della serata</h1>
+      <h1>{edizione.nome_gioco2}</h1>
       {errore && <p className="errore" role="alert">{spiega(errore)}</p>}
       <div className="schede">
         <div>
           <Gioco {...parte} />
+          {edizione.stato !== 'conclusa' && <Nome {...parte} />}
           <Punti {...parte} />
           {!edizione.piatti_esclusa && edizione.stato !== 'conclusa' && <ChiGioca {...parte} />}
           {!edizione.piatti_esclusa && <Conteggi ospiti={dati.ospiti} piatti={dati.piatti.length} />}
@@ -56,7 +57,7 @@ export function Piatti(schermata: Schermata) {
 }
 
 function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Parte) {
-  const { id, stato, piatti_esclusa: spento, piatti_aperta: aperta } = edizione
+  const { id, stato, piatti_esclusa: spento, piatti_aperta: aperta, nome_gioco2: nome } = edizione
   const { segna } = useContesto()
   const { occupato, errore, fai } = useAzione(rileggi)
   /** Com'era quando si è premuto: se poi è cambiato si era persa solo la risposta. */
@@ -71,7 +72,7 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Part
     azione: () => api.escludiGioco(id, 'piatti', spegne),
     inDubbio: () => segna({
       riuscita: (edizioni) => edizioni.some((e) => e.id === id && e.piatti_esclusa === spegne),
-      esito: `Fatto: il Gioco della serata è ${spegne ? 'spento' : 'acceso'}.`,
+      esito: `Fatto: «${nome}» è ${spegne ? 'spento' : 'acceso'}.`,
     }),
   })
   const chiudi = () => {
@@ -81,8 +82,8 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Part
 
   if (stato === 'conclusa') {
     return (
-      <section className="scheda" aria-label="Gioco della serata">
-        <h2>Gioco della serata</h2>
+      <section className="scheda" aria-label="Il gioco">
+        <h2>{nome}</h2>
         <p>{spento ? 'In questa serata non c’era.' : 'In questa serata c’era.'}</p>
         <p className="nota">La serata è conclusa: qui si può solo leggere.</p>
       </section>
@@ -90,7 +91,7 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Part
   }
   const chiuse = !spento && !partito && !aperta
   return (
-    <section className="scheda" aria-label="Gioco della serata">
+    <section className="scheda" aria-label="Il gioco">
       <h2>
         <button
           ref={interruttore} type="button" role="switch" aria-checked={!spento} className="interruttore" disabled={occupato}
@@ -104,7 +105,7 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Part
             }
           }}
         >
-          Gioco della serata
+          {nome}
         </button>
       </h2>
       {spento ? <p>Spento: gli ospiti non lo vedono e la serata finisce con il podio Eurovision.</p>
@@ -114,7 +115,7 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Part
       {!spento && inTv && (
         <Conferma
           testo="Annulla il gioco e riapri le risposte" si="Sì, annulla e riapri" aspetto="bottone contorno largo"
-          chiede="Vuoi annullare il Gioco della serata? Gli ingredienti svelati in TV spariscono e si riparte dal primo piatto. Le risposte date restano e si possono cambiare."
+          chiede="Vuoi annullare il gioco? Gli ingredienti svelati in TV spariscono e si riparte dal primo piatto. Le risposte date restano e si possono cambiare."
           azione={async () => {
             await tornaIndietro(api, id, piattiPartiti)
             await api.impostaVotazione(id, 'piatti', true)
@@ -151,6 +152,46 @@ function Gioco({ api, edizione, dati: { ospiti, partito, inTv }, rileggi }: Part
         </>
       )}
       {errore && era === adesso && <p className="errore" role="alert">{spiega(errore)}.</p>}
+    </section>
+  )
+}
+
+/** Il nome che si legge sui telefoni, in TV e poi nello storico. */
+function Nome({ api, edizione: { id, nome_gioco2: nome }, rileggi }: Parte) {
+  const [scritto, setScritto] = useState<string | null>(null)
+  const [vuoto, setVuoto] = useState(false)
+  const [salvato, setSalvato] = useState(false)
+  const { occupato, errore, fai } = useAzione(rileggi)
+  const valore = scritto ?? nome
+  const nuovo = valore.replace(/\s+/g, ' ').trim()
+  const uguale = nuovo === nome
+
+  async function salva() {
+    setVuoto(!nuovo)
+    if (!nuovo || !(await fai(() => api.impostaNomeGioco(id, nuovo)))) return
+    setScritto(null)
+    setSalvato(true)
+  }
+
+  return (
+    <section className="scheda" aria-label="Nome del gioco">
+      <h2>Nome del gioco</h2>
+      <p>Si legge sui telefoni e in TV.</p>
+      <Campo
+        etichetta="Come si chiama" maxLength={40} autoComplete="off" value={valore} disabled={occupato}
+        errore={vuoto ? 'Scrivi il nome del gioco.' : undefined}
+        cambia={(v) => {
+          setScritto(v)
+          setVuoto(false)
+          setSalvato(false)
+        }}
+      />
+      {/* Se è uguale si era persa solo la risposta. */}
+      {errore && !uguale && <p className="errore" role="alert">{spiega(errore)}.</p>}
+      <button type="button" className="bottone" disabled={occupato || uguale} onClick={() => void salva()}>
+        {occupato ? 'Salvo…' : 'Salva'}
+      </button>
+      {salvato && <p className="nota" role="status">Nome salvato.</p>}
     </section>
   )
 }
@@ -211,7 +252,7 @@ function ChiGioca({ api, edizione, dati: { ospiti, partito }, rileggi }: Parte) 
       <h2>Chi gioca</h2>
       <p>
         {partito ? 'Il gioco è già partito in TV: chi gioca non si cambia più.'
-          : 'Spegni chi non gioca, per esempio chi ha cucinato. Resta nella classifica Eurovision, ma non in quella del Gioco della serata.'}
+          : 'Spegni chi non gioca, per esempio chi ha cucinato. Resta nella classifica Eurovision, ma non in quella del gioco.'}
       </p>
       <ul className="ospiti">
         {presenti.map(({ persona, nome, fuori_piatti: fuori }) => (

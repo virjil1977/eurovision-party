@@ -11,9 +11,9 @@ export async function tornaIndietro(api: Api, edizione: string, resta: (vista: V
   }
 }
 
-/** Toglie dalla TV tutto lo show e riapre le votazioni: quella Eurovision e, se c'è, il Gioco della serata. I voti restano. */
-export async function riapriTutto(api: Api, { id, piatti_esclusa }: MiaEdizione) {
+/** Toglie dalla TV tutto lo show e riapre le votazioni: quella Eurovision, se si può votare, e quella del gioco della serata, se c'è. I voti restano. */
+export async function riapriTutto(api: Api, { id, top5_esclusa, piatti_esclusa }: MiaEdizione, siVota = true) {
   await tornaIndietro(api, id, ({ fase }) => fase !== 'fermo')
   if (!piatti_esclusa) await api.impostaVotazione(id, 'piatti', true)
-  await api.impostaVotazione(id, 'top5', true)
+  if (siVota && !top5_esclusa) await api.impostaVotazione(id, 'top5', true)
 }
