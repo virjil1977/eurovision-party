@@ -13,12 +13,11 @@ export function Sito({ api }: { api: (ruolo: Ruolo) => Api }) {
   const { sezione } = usePercorso()
   const [memoria] = useState(nuovaMemoria)
   // Sulla TV niente avviso: comparirebbe davanti a tutti, e ricaricando si perderebbe il consenso all'audio.
-  const [pagina, sfondo] = sezione.split('/')
-  if (pagina === 'tv') return <Tv api={api('regia')} sfondo={sfondo} />
+  if (sezione === 'tv') return <Tv api={api('regia')} />
   return (
     <>
       <VersioneNuova />
-      {pagina === 'regia'
+      {sezione.split('/')[0] === 'regia'
         ? <Regia api={api('regia')} sezione={sezione} memoria={memoria} />
         : <App api={api('ospite')} />}
     </>

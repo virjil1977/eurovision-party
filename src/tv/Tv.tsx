@@ -14,17 +14,15 @@ import { useSpettacolo } from './useSpettacolo'
 import { leggiVigilia, Vigilia } from './Vigilia'
 
 const MOUSE_FERMO = 5000
-/** Le foto del palco in prova, a #/tv/1 e seguenti: vedi .arena in tv.css. */
-const SFONDI = ['1', '2', '3']
 /** Le foto profilo e i nickname cambiati non passano dalla diretta. */
 const PRIMA_DELLO_SHOW = 5000
 
 /** Lo schermo TV (#/tv), con l'accesso della regia. Si guarda soltanto: ciò che mostra lo decide il telecomando. */
-export function Tv({ api, sfondo }: { api: Api; sfondo?: string }) {
-  return <SoloRegia api={api} perTv>{({ ricontrolla }) => <Schermo api={api} sfondo={sfondo} ricontrolla={ricontrolla} />}</SoloRegia>
+export function Tv({ api }: { api: Api }) {
+  return <SoloRegia api={api} perTv>{({ ricontrolla }) => <Schermo api={api} ricontrolla={ricontrolla} />}</SoloRegia>
 }
 
-function Schermo({ api, sfondo, ricontrolla }: { api: Api; sfondo?: string; ricontrolla: () => Promise<void> }) {
+function Schermo({ api, ricontrolla }: { api: Api; ricontrolla: () => Promise<void> }) {
   const { pronto, spettacolo, errore } = useSpettacolo(api, leggiVigilia, PRIMA_DELLO_SHOW, true)
   // Scelta una volta sola: allo zero non si riparte subito verso quella dell'anno dopo.
   const [finale, setFinale] = useState(() => prossimaFinale(new Date()))
@@ -48,9 +46,8 @@ function Schermo({ api, sfondo, ricontrolla }: { api: Api; sfondo?: string; rico
         />
       )
   }
-  const classi = ['tv', sfondo && SFONDI.includes(sfondo) && `arena palco-${sfondo}`, useMouseFermo() && 'ferma']
   return (
-    <div className={classi.filter(Boolean).join(' ')}>
+    <div className={useMouseFermo() ? 'tv ferma' : 'tv'}>
       <main>{scena}</main>
       {audio.festa && <small className="autore">Musica: {AUTORE_DELLA_FESTA}</small>}
       {errore && <p className="senza-rete" role="status">Collegamento interrotto: riprovo fra poco.</p>}
