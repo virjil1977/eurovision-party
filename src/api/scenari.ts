@@ -9,7 +9,7 @@ import type { Ruolo } from './supabase'
 import type { Api, Foto, RigaGenerale, Risposte, Risultato } from './tipi'
 
 // Solo per guardare le schermate in sviluppo: npm run dev, poi l'indirizzo con ?finta o ?finta=<scenario>.
-// Nomi, canzoni e punteggi sono inventati. Codici: FESTA234 (alla festa), CASA2345 (da casa). PIN: 1234.
+// Nomi, canzoni e punteggi sono inventati. Codici: FESTA234 (alla festa), CASA2345 (da casa). PIN: 123456.
 
 /** Un'immagine di colore pieno con una scritta, al posto di una foto. */
 const immagine = (colore: string, scritta: string, larga: number, alta: number, corpo = larga / 8) =>
@@ -44,8 +44,8 @@ function conRitratti<P extends { id: string; nome: string }>(persone: P[], ogni:
   }
 }
 
-const PINA = { id: 'pina', nome: 'Pinuccia', foto: null, pin: '1234' }
-const LUNGA = { id: 'lunga', nome: 'Regina dei Lustrini!', foto: null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pinuccia', foto: null, pin: '123456' }
+const LUNGA = { id: 'lunga', nome: 'Regina dei Lustrini!', foto: null, pin: '123456' }
 const mia = { edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }
 
 const CANZONI = [
@@ -125,7 +125,7 @@ const dentro = { ...base, io: 'pina', partecipazioni: [mia] }
 
 const ALTRI = [
   ['gino', 'Gigi'], ['lia', 'Lia'], ['ugo', 'Ugo'], ['ada', 'Ada'],
-].map(([id, nome]) => ({ id: id!, nome: nome!, foto: null, pin: '1234' }))
+].map(([id, nome]) => ({ id: id!, nome: nome!, foto: null, pin: '123456' }))
 const serata = {
   ...base,
   ...conRitratti([PINA, LUNGA, ...ALTRI], 2),
@@ -146,7 +146,7 @@ const INVITATI = [
   'Gigi', 'Lia', 'Ugo il Terribile', 'Ada', 'Bruno', '🎤 Clarabella', 'Dino', 'Elsa', 'Fabio', 'Greta', 'Regina dei Lustrini!', 'Ivo',
   'Massimilianamariagra', 'Nico', 'Olly', 'Pia', 'Rino',
 ].map((nome, i) => ({
-  id: `invitato-${i + 1}`, nome, foto: null, pin: '1234',
+  id: `invitato-${i + 1}`, nome, foto: null, pin: '123456',
 }))
 const UFFICIALE = PIENO
 
@@ -269,7 +269,7 @@ function coiPiatti(risultati: Risultato[], piatti: PiattoFinto[], risposte: Reco
 /** Come conShow, con due serate alle spalle: qualcuno è alla prima volta e una persona stavolta non c'è. */
 function conPassato(quanti: number): Partial<StatoFinto> {
   const stato = conShow(quanti)
-  const assente = { id: 'assente', nome: 'Zoe', foto: null, pin: '1234' }
+  const assente = { id: 'assente', nome: 'Zoe', foto: null, pin: '123456' }
   const veterani = [...stato.persone!.filter((p, i) => p.id !== 'pina' && i % 6 !== 5), assente]
   let generale: RigaGenerale[] = []
   for (const [giro, anno] of [2025, 2026].entries()) {

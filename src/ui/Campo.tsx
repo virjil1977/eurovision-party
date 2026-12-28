@@ -24,11 +24,11 @@ export function Campo({ etichetta, errore, cambia, campo, id: fisso, ...altro }:
   )
 }
 
-/** Quattro cifre, nascoste, con la tastiera dei numeri. */
+/** Sei cifre, nascoste, con la tastiera dei numeri. */
 export function CampoPin({ cambia, ...altro }: Proprieta) {
   return (
     <Campo
-      {...altro} type="password" inputMode="numeric" autoComplete="off" maxLength={4}
+      {...altro} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
       cambia={(valore) => cambia?.(valore.replace(/\D/g, ''))}
     />
   )

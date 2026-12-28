@@ -4,7 +4,7 @@ import { App } from './App'
 import { apiFinta, edizioneFinta, type StatoFinto } from './api/finta'
 import { ErroreApi } from './lib/errori'
 
-const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '123456' }
 const daCasa = { edizione: 'ed-2027', persona: 'pina', presente: false, top5_chiuso: false, piatti_chiuso: false }
 const presente = { ...daCasa, presente: true }
 
@@ -51,11 +51,11 @@ describe('ingresso', () => {
     expect(screen.queryByLabelText('Codice')).toBeNull()
     await screen.findByLabelText('Scegli un PIN')
     expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', undefined)
-    scrivi('Scegli un PIN', '4321')
-    scrivi('Ripeti il PIN', '4321')
+    scrivi('Scegli un PIN', '654321')
+    scrivi('Ripeti il PIN', '654321')
     premi('Entra')
     await profilo()
-    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', '4321')
+    expect(api.entra).toHaveBeenLastCalledWith('FESTA234', 'Pina', '654321')
     expect(location.href).not.toContain('FESTA234')
   })
 
@@ -92,12 +92,12 @@ describe('ingresso', () => {
     const pin = (await screen.findByLabelText('Scegli un PIN')) as HTMLInputElement
     expect(pin.inputMode).toBe('numeric')
     expect(document.activeElement).toBe(pin)
-    scrivi('Scegli un PIN', '12a3')
-    expect(pin.value).toBe('123')
+    scrivi('Scegli un PIN', '1234a5')
+    expect(pin.value).toBe('12345')
     premi('Entra')
-    expect(avvisi()).toEqual(['Il PIN è di 4 cifre.'])
-    scrivi('Scegli un PIN', '1234')
-    scrivi('Ripeti il PIN', '1235')
+    expect(avvisi()).toEqual(['Il PIN è di 6 cifre.'])
+    scrivi('Scegli un PIN', '123456')
+    scrivi('Ripeti il PIN', '123457')
     premi('Entra')
     expect(avvisi()).toEqual(['I due PIN non coincidono'])
     expect(api.entra).toHaveBeenCalledTimes(1)
@@ -108,11 +108,11 @@ describe('ingresso', () => {
     await presenta(' pina ')
     await screen.findByText('Sei già stato qui? Scrivi il tuo PIN. Se è la prima volta, questo nickname è già di un altro: scegline uno diverso')
     expect(screen.queryByLabelText('Ripeti il PIN')).toBeNull()
-    scrivi('PIN', '9999')
+    scrivi('PIN', '999999')
     premi('Entra')
     await waitFor(() => expect(avvisi()).toEqual(['Il PIN non è giusto. Riprova']))
     expect(campo('PIN').value).toBe('')
-    scrivi('PIN', '1234')
+    scrivi('PIN', '123456')
     premi('Entra')
     await profilo()
   })
@@ -121,7 +121,7 @@ describe('ingresso', () => {
     const { api } = apri({ persone: [{ ...PINA }] }, '#/entra/FESTA234')
     await presenta()
     await screen.findByLabelText('PIN')
-    scrivi('PIN', '1234')
+    scrivi('PIN', '123456')
     scrivi('Nickname', 'Pina Bis')
     expect(screen.queryByLabelText('PIN')).toBeNull()
     premi('Entra')
@@ -154,8 +154,8 @@ describe('ingresso', () => {
     const { api } = apri({}, '#/entra/FESTA234')
     await presenta()
     await screen.findByLabelText('Scegli un PIN')
-    scrivi('Scegli un PIN', '4321')
-    scrivi('Ripeti il PIN', '4321')
+    scrivi('Scegli un PIN', '654321')
+    scrivi('Ripeti il PIN', '654321')
     vi.mocked(api.entra).mockRejectedValueOnce(new ErroreApi('rete'))
     premi('Entra')
     await waitFor(() => expect(avvisi()).toEqual(['Manca il collegamento. Controlla la rete e riprova']))
@@ -213,7 +213,7 @@ describe('accesso già valido', () => {
     scrivi('Codice', 'FESTA234')
     await presenta()
     await screen.findByLabelText('PIN')
-    scrivi('PIN', '1234')
+    scrivi('PIN', '123456')
     premi('Entra')
     await profilo()
   })
@@ -224,7 +224,7 @@ describe('accesso già valido', () => {
     expect(campo('Nickname').value).toBe('Pina')
     premi('Entra')
     await screen.findByLabelText('PIN')
-    scrivi('PIN', '1234')
+    scrivi('PIN', '123456')
     premi('Entra')
     await profilo()
     screen.getByText(/alla festa/)
@@ -249,7 +249,7 @@ describe('accesso già valido', () => {
     const primo = apri({ persone: [{ ...PINA }] }, '#/entra/CASA2345')
     await presenta()
     await screen.findByLabelText('PIN')
-    scrivi('PIN', '1234')
+    scrivi('PIN', '123456')
     premi('Entra')
     await profilo()
     primo.unmount()
@@ -336,7 +336,7 @@ describe('voce «Show» per chi segue da casa', () => {
   const DA_CASA = [...ALLA_FESTA, ['Show', '#/show']]
   const entra = async () => {
     await screen.findByLabelText('PIN')
-    scrivi('PIN', '1234')
+    scrivi('PIN', '123456')
     premi('Entra')
   }
   const vaiA = (indirizzo: string) => act(() => {

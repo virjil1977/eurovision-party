@@ -1,3 +1,7 @@
+import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { apriFesta, type Codici, ESTRANEO, REGIA, uid } from './aiuti'
 
@@ -39,7 +43,7 @@ describe('ingresso', () => {
   it('nickname nuovo con PIN: ok, crea persona e partecipazione', async () => {
     await db.prova(async () => {
       const { id, cod } = await edizione(2027)
-      const r = await entra(T1, ` ${cod.toLowerCase()} `, ' Nicolò  De\u00a0Rossi ', '1234')
+      const r = await entra(T1, ` ${cod.toLowerCase()} `, ' Nicolò  De\u00a0Rossi ', '123456')
       expect(r).toEqual({ esito: 'ok', persona: expect.any(String), edizione: id })
       expect(await leggi(T1, 'select id, nome from persone')).toEqual([
         { id: r.persona, nome: 'Nicolò De Rossi' },
@@ -53,10 +57,10 @@ describe('ingresso', () => {
   it('da un altro telefono, con maiuscole, accenti e spazi diversi: ok, stessa persona', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      const primo = await entra(T1, cod, 'Nicolò Rossi', '1234')
-      expect(await entra(T2, cod, 'nicolò   ROSSI ', '1234')).toEqual(primo)
-      expect(await entra(T3, cod, 'NICOLO\u0300\u00a0rossi', '1234')).toEqual(primo)
-      expect(await entra(T4, cod, 'Nicolo Rossi', '1234')).toEqual(primo)
+      const primo = await entra(T1, cod, 'Nicolò Rossi', '123456')
+      expect(await entra(T2, cod, 'nicolò   ROSSI ', '123456')).toEqual(primo)
+      expect(await entra(T3, cod, 'NICOLO\u0300\u00a0rossi', '123456')).toEqual(primo)
+      expect(await entra(T4, cod, 'Nicolo Rossi', '123456')).toEqual(primo)
       expect(await db.admin('select 1 as p from persone')).toHaveLength(1)
       expect(await leggi(T2, 'select persona from partecipazioni')).toEqual([{ persona: primo.persona }])
     })
@@ -65,15 +69,15 @@ describe('ingresso', () => {
   it('l’apostrofo può essere dritto o tipografico: stessa persona', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      const primo = await entra(T1, cod, 'Anna D’Angelo', '1234')
+      const primo = await entra(T1, cod, 'Anna D’Angelo', '123456')
       expect(primo.esito).toBe('ok')
       for (const segno of ["'", '‘', 'ʼ', '`', '´', '′']) {
-        expect(await entra(T2, cod, `Anna D${segno}Angelo`, '1234'), segno).toEqual(primo)
+        expect(await entra(T2, cod, `Anna D${segno}Angelo`, '123456'), segno).toEqual(primo)
       }
       // Il nome resta scritto come l'ha scritto la persona.
       expect(await leggi(T2, 'select nome from persone')).toEqual([{ nome: 'Anna D’Angelo' }])
 
-      const altra = await entra(T3, cod, 'Anna Rossi', '1234')
+      const altra = await entra(T3, cod, 'Anna Rossi', '123456')
       await expect(chiama(REGIA, 'rinomina_persona', altra.persona, "anna D'Angelo")).rejects.toThrow(
         'nickname_occupato',
       )
@@ -83,7 +87,7 @@ describe('ingresso', () => {
   it('nickname esistente senza PIN: pin_richiesto', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
       expect(await esito(T2, cod, 'Nicolò Rossi')).toBe('pin_richiesto')
     })
   })
@@ -91,38 +95,38 @@ describe('ingresso', () => {
   it('cinque PIN errati, da telefoni diversi, bloccano il nickname per 10 minuti', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
-      await entra(T4, cod, 'Anna Bianchi', '5678')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
+      await entra(T4, cod, 'Anna Bianchi', '567890')
       for (const tel of [T2, T3, T2, T3, T2]) {
-        expect(await entra(tel, cod, 'Nicolò Rossi', '0000')).toEqual({
+        expect(await entra(tel, cod, 'Nicolò Rossi', '000000')).toEqual({
           esito: 'pin_errato',
           persona: null,
           edizione: null,
         })
       }
-      expect(await esito(T2, cod, 'Nicolò Rossi', '1234')).toBe('bloccato')
+      expect(await esito(T2, cod, 'Nicolò Rossi', '123456')).toBe('bloccato')
       expect(await esito(T2, cod, 'Nicolò Rossi')).toBe('bloccato')
       expect(await leggi(T2, 'select * from persone')).toEqual([])
-      expect(await esito(T4, cod, 'Anna Bianchi', '5678')).toBe('ok')
+      expect(await esito(T4, cod, 'Anna Bianchi', '567890')).toBe('ok')
 
       const passano = (t: string) =>
         db.admin('update private.persone_pin set bloccato_fino = bloccato_fino - $1::interval', [t])
       await passano('9 minutes')
-      expect(await esito(T2, cod, 'Nicolò Rossi', '1234')).toBe('bloccato')
+      expect(await esito(T2, cod, 'Nicolò Rossi', '123456')).toBe('bloccato')
       await passano('1 minute')
       // Il conteggio riparte da zero: un altro errore non riblocca.
-      expect(await esito(T2, cod, 'Nicolò Rossi', '0000')).toBe('pin_errato')
-      expect(await esito(T2, cod, 'Nicolò Rossi', '1234')).toBe('ok')
+      expect(await esito(T2, cod, 'Nicolò Rossi', '000000')).toBe('pin_errato')
+      expect(await esito(T2, cod, 'Nicolò Rossi', '123456')).toBe('ok')
     })
   })
 
   it('un ingresso riuscito azzera gli errori precedenti', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
       for (let giro = 0; giro < 2; giro++) {
-        for (let i = 0; i < 4; i++) await entra(T2, cod, 'Nicolò Rossi', '0000')
-        expect(await esito(T2, cod, 'Nicolò Rossi', '1234')).toBe('ok')
+        for (let i = 0; i < 4; i++) await entra(T2, cod, 'Nicolò Rossi', '000000')
+        expect(await esito(T2, cod, 'Nicolò Rossi', '123456')).toBe('ok')
       }
     })
   })
@@ -147,8 +151,8 @@ describe('ingresso', () => {
   it('il codice della festa fa entrare come presente, quello del link da casa', async () => {
     await db.prova(async () => {
       const { cod, casa } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
-      expect(await esito(T2, ` ${casa.toLowerCase()} `, 'Anna Bianchi', '5678')).toBe('ok')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
+      expect(await esito(T2, ` ${casa.toLowerCase()} `, 'Anna Bianchi', '567890')).toBe('ok')
       expect(await presenti(T1)).toEqual([true])
       expect(await presenti(T2)).toEqual([false])
     })
@@ -157,14 +161,14 @@ describe('ingresso', () => {
   it('da casa e poi il QR della festa: presente; il contrario non succede', async () => {
     await db.prova(async () => {
       const { cod, casa } = await edizione(2027)
-      const daCasa = await entra(T1, casa, 'Nicolò Rossi', '1234')
+      const daCasa = await entra(T1, casa, 'Nicolò Rossi', '123456')
       // Riaprire il link, o sbagliare PIN con il QR, non basta.
-      expect(await entra(T1, casa, 'Nicolò Rossi', '1234')).toEqual(daCasa)
-      expect(await esito(T1, cod, 'Nicolò Rossi', '0000')).toBe('pin_errato')
+      expect(await entra(T1, casa, 'Nicolò Rossi', '123456')).toEqual(daCasa)
+      expect(await esito(T1, cod, 'Nicolò Rossi', '000000')).toBe('pin_errato')
       expect(await presenti(T1)).toEqual([false])
-      expect(await entra(T1, cod, 'Nicolò Rossi', '1234')).toEqual(daCasa)
+      expect(await entra(T1, cod, 'Nicolò Rossi', '123456')).toEqual(daCasa)
       expect(await presenti(T1)).toEqual([true])
-      expect(await entra(T1, casa, 'Nicolò Rossi', '1234')).toEqual(daCasa)
+      expect(await entra(T1, casa, 'Nicolò Rossi', '123456')).toEqual(daCasa)
       expect(await presenti(T1)).toEqual([true])
     })
   })
@@ -172,7 +176,7 @@ describe('ingresso', () => {
   it('PIN o nickname non validi: dati_non_validi', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      for (const pin of ['12a4', '123', '12345', '', '1234\n', '١٢٣٤']) {
+      for (const pin of ['1234a6', '1234', '12345', '1234567', '', '123456\n', '١٢٣٤٥٦']) {
         expect(await esito(T1, cod, 'A', pin)).toBe('dati_non_validi')
       }
     })
@@ -181,7 +185,7 @@ describe('ingresso', () => {
   it('edizione in preparazione: serata_chiusa', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027, 'preparazione')
-      expect(await esito(T1, cod, 'A', '1234')).toBe('serata_chiusa')
+      expect(await esito(T1, cod, 'A', '123456')).toBe('serata_chiusa')
       expect(await db.admin('select 1 from persone')).toEqual([])
     })
   })
@@ -189,16 +193,16 @@ describe('ingresso', () => {
   it('edizione conclusa: ok solo per chi aveva partecipato', async () => {
     await db.prova(async () => {
       const vecchia = await edizione(2027)
-      await entra(T1, vecchia.cod, 'Nicolò Rossi', '1234')
+      await entra(T1, vecchia.cod, 'Nicolò Rossi', '123456')
       await concludi(vecchia.id)
       const nuova = await edizione(2028)
-      await entra(T2, nuova.cod, 'Anna Bianchi', '5678')
+      await entra(T2, nuova.cod, 'Anna Bianchi', '567890')
 
       expect(await esito(T3, vecchia.cod, 'Nicolò Rossi')).toBe('pin_richiesto')
-      expect(await esito(T3, vecchia.cod, 'Nicolò Rossi', '1234')).toBe('ok')
-      expect(await esito(T4, vecchia.cod, 'Persona Nuova', '1234')).toBe('serata_chiusa')
+      expect(await esito(T3, vecchia.cod, 'Nicolò Rossi', '123456')).toBe('ok')
+      expect(await esito(T4, vecchia.cod, 'Persona Nuova', '123456')).toBe('serata_chiusa')
       // Esiste, ma quell'anno non c'era.
-      expect(await esito(T4, vecchia.cod, 'Anna Bianchi', '5678')).toBe('serata_chiusa')
+      expect(await esito(T4, vecchia.cod, 'Anna Bianchi', '567890')).toBe('serata_chiusa')
       expect(await db.admin('select 1 from persone')).toHaveLength(2)
     })
   })
@@ -206,13 +210,13 @@ describe('ingresso', () => {
   it('a edizione conclusa anche il link fa rientrare solo chi c’era, e nessuno cambia fra presente e da casa', async () => {
     await db.prova(async () => {
       const { id, cod, casa } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
-      await entra(T2, casa, 'Anna Bianchi', '5678')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
+      await entra(T2, casa, 'Anna Bianchi', '567890')
       await concludi(id)
       for (const c of [cod, casa]) {
-        expect(await esito(T1, c, 'Nicolò Rossi', '1234')).toBe('ok')
-        expect(await esito(T2, c, 'Anna Bianchi', '5678')).toBe('ok')
-        expect(await esito(T3, c, 'Persona Nuova', '1234')).toBe('serata_chiusa')
+        expect(await esito(T1, c, 'Nicolò Rossi', '123456')).toBe('ok')
+        expect(await esito(T2, c, 'Anna Bianchi', '567890')).toBe('ok')
+        expect(await esito(T3, c, 'Persona Nuova', '123456')).toBe('serata_chiusa')
       }
       expect(await presenti(T1)).toEqual([true])
       expect(await presenti(T2)).toEqual([false])
@@ -222,14 +226,14 @@ describe('ingresso', () => {
   it('azzera_pin scollega i telefoni, toglie il blocco e fa scegliere un PIN nuovo', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '1234')
-      for (let i = 0; i < 5; i++) await entra(T2, cod, 'Nicolò Rossi', '0000')
+      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '123456')
+      for (let i = 0; i < 5; i++) await entra(T2, cod, 'Nicolò Rossi', '000000')
       await chiama(REGIA, 'azzera_pin', persona)
 
       expect(await leggi(T1, 'select * from persone')).toEqual([])
       expect(await esito(T1, cod, 'Nicolò Rossi')).toBe('pin_da_creare')
-      expect(await entra(T1, cod, 'Nicolò Rossi', '4321')).toMatchObject({ esito: 'ok', persona })
-      expect(await esito(T2, cod, 'Nicolò Rossi', '1234')).toBe('pin_errato')
+      expect(await entra(T1, cod, 'Nicolò Rossi', '654321')).toMatchObject({ esito: 'ok', persona })
+      expect(await esito(T2, cod, 'Nicolò Rossi', '123456')).toBe('pin_errato')
     })
   })
 
@@ -239,7 +243,7 @@ describe('ingresso', () => {
       // Un solo collegamento non permette due richieste insieme: qui l'inserimento non lascia la riga.
       await db.admin("create function pg_temp.salta() returns trigger language plpgsql as 'begin return null; end'")
       await db.admin('create trigger salta before insert on persone for each row execute function pg_temp.salta()')
-      expect(await entra(T1, cod, 'Nicolò Rossi', '1234')).toEqual({
+      expect(await entra(T1, cod, 'Nicolò Rossi', '123456')).toEqual({
         esito: 'pin_da_creare',
         persona: null,
         edizione: null,
@@ -250,18 +254,39 @@ describe('ingresso', () => {
   it('il PIN è conservato solo come impronta', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
       const [{ impronta }] = await db.admin<{ impronta: string }>('select impronta from private.persone_pin')
       expect(impronta).toMatch(/^\$2a\$/)
     })
   })
 })
 
+it('la 017 toglie i PIN di 4 cifre: chi è collegato resta, chi rientra ne sceglie uno di 6', async () => {
+  const cartella = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url))
+  const copia = await mkdtemp(join(tmpdir(), 'migrazioni-'))
+  try {
+    for (const nome of (await readdir(cartella)).filter((n) => n < '017')) await cp(join(cartella, nome), join(copia, nome))
+    const f = await apriFesta([T1, T2], copia)
+    const id = await f.chiama<string>(REGIA, 'crea_edizione', 2027, false)
+    await f.chiama(REGIA, 'imposta_stato', id, 'in_corso')
+    const persona = await f.entra(T1, id, 'Pina', 'festa', '1234')
+    await f.db.esegui(await readFile(join(cartella, '017_pin_sei_cifre.sql'), 'utf8'))
+
+    expect(await f.leggi(T1, 'select id from persone')).toEqual([{ id: persona }])
+    const { codice } = await f.codici(id)
+    expect(await f.chiama(T2, 'entra', codice, 'Pina', '1234')).toMatchObject({ esito: 'dati_non_validi' })
+    expect(await f.chiama(T2, 'entra', codice, 'Pina')).toMatchObject({ esito: 'pin_da_creare' })
+    expect(await f.entra(T2, id, 'Pina')).toBe(persona)
+  } finally {
+    await rm(copia, { recursive: true, force: true })
+  }
+})
+
 describe('accessi', () => {
   it('le tabelle private e il codice della festa non arrivano agli ospiti, in nessuno stato', async () => {
     await db.prova(async () => {
       const { id, cod } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
       for (const chi of [T1, REGIA]) {
         for (const t of ['persone_pin', 'dispositivi', 'host']) {
           await expect(leggi(chi, `select * from private.${t}`)).rejects.toThrow('permission denied')
@@ -277,12 +302,12 @@ describe('accessi', () => {
   it('ogni ospite vede solo le edizioni sue e le persone che c’erano; la regia tutto', async () => {
     await db.prova(async () => {
       const e27 = await edizione(2027)
-      await entra(T1, e27.cod, 'Ventisette', '1234')
-      await entra(T3, e27.cod, 'Tutti', '1234')
+      await entra(T1, e27.cod, 'Ventisette', '123456')
+      await entra(T3, e27.cod, 'Tutti', '123456')
       await concludi(e27.id)
       const e28 = await edizione(2028)
-      await entra(T2, e28.cod, 'Ventotto', '1234')
-      await entra(T3, e28.cod, 'Tutti', '1234')
+      await entra(T2, e28.cod, 'Ventotto', '123456')
+      await entra(T3, e28.cod, 'Tutti', '123456')
 
       const vede = async (chi: string) => ({
         anni: (await leggi(chi, 'select anno from edizioni order by anno')).map((r) => r.anno),
@@ -302,7 +327,7 @@ describe('accessi', () => {
   it('chi non è legato a una persona non legge nulla, anche se registrato con email', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      await entra(T1, cod, 'Nicolò Rossi', '1234')
+      await entra(T1, cod, 'Nicolò Rossi', '123456')
       for (const chi of [ESTRANEO, T2]) {
         for (const t of TABELLE) expect(await leggi(chi, `select * from ${t}`)).toEqual([])
       }
@@ -319,7 +344,7 @@ describe('accessi', () => {
   it('le funzioni della regia rifiutano ospiti e account con email qualsiasi', async () => {
     await db.prova(async () => {
       const { id, cod } = await edizione(2027)
-      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '1234')
+      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '123456')
       const chiamate: [string, ...unknown[]][] = [
         ['crea_edizione', 2030, true],
         ['imposta_stato', id, 'preparazione'],
@@ -491,14 +516,14 @@ describe('regia', () => {
   it('rinomina_persona cambia il nickname con cui si entra', async () => {
     await db.prova(async () => {
       const { cod } = await edizione(2027)
-      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '1234')
-      await entra(T2, cod, 'Anna Bianchi', '5678')
+      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '123456')
+      await entra(T2, cod, 'Anna Bianchi', '567890')
       await expect(chiama(REGIA, 'rinomina_persona', persona, 'ANNA  bianchi')).rejects.toThrow(
         'nickname_occupato',
       )
       await expect(chiama(REGIA, 'rinomina_persona', persona, ' ')).rejects.toThrow('dati_non_validi')
       await chiama(REGIA, 'rinomina_persona', persona, ' Nicolò  Verdi ')
-      expect(await entra(T3, cod, 'nicolo verdi', '1234')).toMatchObject({ esito: 'ok', persona })
+      expect(await entra(T3, cod, 'nicolo verdi', '123456')).toMatchObject({ esito: 'ok', persona })
       expect(await esito(T3, cod, 'Nicolò Rossi')).toBe('pin_da_creare')
       // Anche solo per correggere le maiuscole.
       await chiama(REGIA, 'rinomina_persona', persona, 'NICOLÒ Verdi')
@@ -509,11 +534,11 @@ describe('regia', () => {
   it('rimuovi_partecipante toglie solo quell’edizione', async () => {
     await db.prova(async () => {
       const e27 = await edizione(2027)
-      await entra(T1, e27.cod, 'Nicolò Rossi', '1234')
+      await entra(T1, e27.cod, 'Nicolò Rossi', '123456')
       await concludi(e27.id)
       const e28 = await edizione(2028)
-      const { persona } = await entra(T1, e28.cod, 'Nicolò Rossi', '1234')
-      await entra(T2, e28.cod, 'Anna Bianchi', '5678')
+      const { persona } = await entra(T1, e28.cod, 'Nicolò Rossi', '123456')
+      await entra(T2, e28.cod, 'Anna Bianchi', '567890')
 
       await chiama(REGIA, 'rimuovi_partecipante', e28.id, persona)
       expect(await leggi(T1, 'select anno from edizioni')).toEqual([{ anno: 2027 }])
@@ -526,7 +551,7 @@ describe('regia', () => {
   it('rimuovi_partecipante rifiuta le edizioni concluse o inesistenti e chi non c’è', async () => {
     await db.prova(async () => {
       const { id, cod } = await edizione(2027)
-      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '1234')
+      const { persona } = await entra(T1, cod, 'Nicolò Rossi', '123456')
       const altra = await edizione(2028, 'preparazione')
       await expect(chiama(REGIA, 'rimuovi_partecipante', altra.id, persona)).rejects.toThrow('dati_non_validi')
       await expect(chiama(REGIA, 'rimuovi_partecipante', uid(99), persona)).rejects.toThrow('dati_non_validi')

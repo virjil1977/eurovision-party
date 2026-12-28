@@ -14,7 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '123456' }
 const partecipa = (anno: number) =>
   ({ edizione: `ed-${anno}`, persona: 'pina', presente: true, top5_chiuso: true, piatti_chiuso: false })
 const edizione = (anno: number, altro = {}) => edizioneFinta({ id: `ed-${anno}`, anno, stato: 'conclusa', ...altro })

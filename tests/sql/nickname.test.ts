@@ -9,7 +9,7 @@ async function serata() {
   const id = await chiama<string>(REGIA, 'crea_edizione', 2027, false)
   await chiama(REGIA, 'imposta_stato', id, 'in_corso')
   const { codice } = await codici(id)
-  const entra = (tel: string, nickname: string | null, pin: string | null = '1234') =>
+  const entra = (tel: string, nickname: string | null, pin: string | null = '123456') =>
     chiama<{ esito: string; persona: string }>(tel, 'entra', codice, nickname, pin)
   return { id, entra }
 }

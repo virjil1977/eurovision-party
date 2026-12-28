@@ -17,7 +17,7 @@ afterEach(cleanup)
 
 const apri = async () => {
   const api = apiFinta({
-    io: 'pina', persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '1234' }],
+    io: 'pina', persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '123456' }],
     partecipazioni: [{ edizione: ED, persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }],
     canzoni: { [ED]: structuredClone(CANZONI) },
   })

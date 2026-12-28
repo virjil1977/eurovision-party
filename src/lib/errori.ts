@@ -22,7 +22,7 @@ const TESTI = new Map(
     // Ingresso
     codice_errato: 'Questo codice non va bene. Controllalo o chiedilo alla regia',
     serata_chiusa: 'Con questo codice ora non si entra. Chiedi alla regia',
-    pin_da_creare: 'Prima volta qui? Scegli un PIN di 4 cifre e tienilo a mente: ti servirà per rientrare',
+    pin_da_creare: 'Prima volta qui? Scegli un PIN di 6 cifre e tienilo a mente: ti servirà per rientrare',
     pin_richiesto: 'Sei già stato qui? Scrivi il tuo PIN. Se è la prima volta, questo nickname è già di un altro: scegline uno diverso',
     nickname_occupato: 'Questo nickname è già di un altro ospite. Scegline uno diverso',
     pin_errato: 'Il PIN non è giusto. Riprova',

@@ -29,7 +29,7 @@ it('piatti e risposte passano da una scheda all’altra, senza id ripetuti', asy
   const apri = () => {
     const api = apiFinta({
       io: 'pina', regiaDentro: true, partecipazioni: [pina],
-      persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '1234' }],
+      persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '123456' }],
       edizioni: [edizioneFinta({ piatti_esclusa: false, piatti_aperta: true })],
     })
     const regia = regiaFinta(api)

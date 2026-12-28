@@ -140,7 +140,7 @@ describe('somiglianza con Supabase', () => {
   it('ha pgcrypto nello schema extensions, usabile dagli ospiti', async () => {
     const [r] = await db.come(A, (q) =>
       q<{ ok: boolean }>(
-        "select extensions.crypt('1234', h) = h as ok from (select extensions.crypt('1234', extensions.gen_salt('bf')) as h) s",
+        "select extensions.crypt('123456', h) = h as ok from (select extensions.crypt('123456', extensions.gen_salt('bf')) as h) s",
       ),
     )
     expect(r.ok).toBe(true)

@@ -21,17 +21,17 @@ describe('ingresso', () => {
     expect(c.richieste).toEqual([])
 
     expect((await a.entra('ABC', 'Pina')).esito).toBe('pin_da_creare')
-    expect(await a.entra('ABC', 'Pina', '1234')).toEqual({ esito: 'ok', persona: 'p', edizione: 'e' })
+    expect(await a.entra('ABC', 'Pina', '123456')).toEqual({ esito: 'ok', persona: 'p', edizione: 'e' })
     expect(c.richieste).toEqual(['accesso anonimo', 'entra', 'entra'])
-    expect(c.rpc).toHaveBeenLastCalledWith('entra', { p_codice: 'ABC', p_nickname: 'Pina', p_pin: '1234' })
+    expect(c.rpc).toHaveBeenLastCalledWith('entra', { p_codice: 'ABC', p_nickname: 'Pina', p_pin: '123456' })
   })
 
   it('se la risposta si perde dà «rete»; ripetuta, usa lo stesso accesso', async () => {
     c.senzaSessione()
     c.risposte.entra = [senzaRete, ok({ esito: 'ok', persona: 'p', edizione: 'e' })]
     const a = api()
-    await expect(a.entra('ABC', 'Pina', '1234')).rejects.toMatchObject({ codice: 'rete' })
-    expect((await a.entra('ABC', 'Pina', '1234')).esito).toBe('ok')
+    await expect(a.entra('ABC', 'Pina', '123456')).rejects.toMatchObject({ codice: 'rete' })
+    expect((await a.entra('ABC', 'Pina', '123456')).esito).toBe('ok')
     expect(c.richieste.filter((r) => r === 'accesso anonimo')).toHaveLength(1)
   })
 
@@ -47,7 +47,7 @@ describe('ingresso', () => {
       { data: null, error: { message: 'violates foreign key', code: '23503' }, status: 409 },
       ok({ esito: 'ok', persona: 'p', edizione: 'e' }),
     ]
-    expect((await api().entra('ABC', 'Pina', '1234')).esito).toBe('ok')
+    expect((await api().entra('ABC', 'Pina', '123456')).esito).toBe('ok')
     expect(c.richieste).toEqual(['entra', 'uscita', 'accesso anonimo', 'entra'])
   })
 

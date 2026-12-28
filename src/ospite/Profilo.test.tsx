@@ -16,7 +16,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const PINA = { id: 'pina', nome: 'Pina', foto: null as string | null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', foto: null as string | null, pin: '123456' }
 const mia = { edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }
 const apri = async (stato: Partial<StatoFinto> = {}, edizione: Partial<Edizione> = {}) => {
   const api = apiFinta({

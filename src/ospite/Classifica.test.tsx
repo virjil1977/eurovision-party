@@ -14,7 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const PINA = { id: 'pina', nome: 'Pina', foto: null as string | null, pin: '1234' }
+const PINA = { id: 'pina', nome: 'Pina', foto: null as string | null, pin: '123456' }
 const mia = { edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }
 const riga = (nome: string, punteggio: number, variazione: number, posto: number, anni: RigaGenerale['anni'] = []): RigaGenerale =>
   ({ persona: nome.toLowerCase(), nome, punteggio, variazione, posto, anni })

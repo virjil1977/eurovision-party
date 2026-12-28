@@ -616,7 +616,7 @@ it('la migrazione non cambia le serate esistenti', async () => {
   const copia = await mkdtemp(join(tmpdir(), 'migrazioni-'))
   try {
     for (const nome of (await readdir(cartella)).filter((n) => n < '012')) await cp(join(cartella, nome), join(copia, nome))
-    const vecchia = await apriFesta(TELEFONI, copia)
+    const vecchia = await apriFesta(TELEFONI, copia, '1234')
     const show = conShow(vecchia, TELEFONI)
 
     // Una serata salvata, una a metà dello show della top 5 con un ospite da casa, una con i punti scelti dalla regia.
@@ -674,7 +674,7 @@ it('la 014 rimette in ordine le serate già cominciate', async () => {
   const copia = await mkdtemp(join(tmpdir(), 'migrazioni-'))
   try {
     for (const nome of (await readdir(cartella)).filter((n) => n < '014')) await cp(join(cartella, nome), join(copia, nome))
-    const vecchia = await apriFesta(TELEFONI, copia)
+    const vecchia = await apriFesta(TELEFONI, copia, '1234')
     // Fino alla 015 gli allergeni erano obbligatori: i piatti di queste prove non li hanno più.
     await vecchia.db.admin('alter table piatti alter column allergeni drop not null')
     const show = conShow(vecchia, TELEFONI)

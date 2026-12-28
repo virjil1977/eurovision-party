@@ -95,11 +95,11 @@ describe('ospiti', () => {
     premi('Azzera il PIN')
     expect(avvisi()[0]).toContain('ne sceglie uno nuovo')
     premi('Annulla')
-    expect(api.stato.persone[0]!.pin).toBe('1234')
+    expect(api.stato.persone[0]!.pin).toBe('123456')
     premi('Azzera il PIN')
     premi('Sì, azzera')
     await screen.findByText('PIN azzerato.')
-    expect(api.stato.persone.map((p) => p.pin)).toEqual([null, '1234', '1234'])
+    expect(api.stato.persone.map((p) => p.pin)).toEqual([null, '123456', '123456'])
   })
 
   it('toglie un ospite solo dopo la conferma', async () => {

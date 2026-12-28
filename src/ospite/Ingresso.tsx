@@ -83,7 +83,7 @@ export function Ingresso({ api, codice, persona, entrato, rimanda }: Proprieta) 
     if (!valori.codice.trim()) e.codice = 'Scrivi il codice o inquadra il QR.'
     const nickname = erroreNickname(valori.nickname)
     if (nickname) e.nickname = nickname
-    if (pin && valori.pin.length !== 4) e.pin = 'Il PIN è di 4 cifre.'
+    if (pin && valori.pin.length !== 6) e.pin = 'Il PIN è di 6 cifre.'
     else if (pin === 'nuovo' && valori.pin !== valori.ripetuto) e.ripetuto = 'I due PIN non coincidono'
     return e
   }

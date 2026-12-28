@@ -16,7 +16,7 @@ async function festa(io = 'pina', stato: Partial<StatoFinto> = {}) {
   const ospite = apiFinta({
     io, regiaDentro: true,
     edizioni: [edizioneFinta({ top5_esclusa: true, piatti_esclusa: false, piatti_aperta: true })],
-    persone: ['pina', 'gino'].map((id) => ({ id, nome: id, foto: null, pin: '1234' })),
+    persone: ['pina', 'gino'].map((id) => ({ id, nome: id, foto: null, pin: '123456' })),
     partecipazioni: ['pina', 'gino'].map((persona) =>
       ({ edizione: ED, persona, presente: persona === 'pina', top5_chiuso: false, piatti_chiuso: false })),
     ...stato,

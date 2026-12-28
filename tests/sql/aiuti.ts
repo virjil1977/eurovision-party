@@ -6,7 +6,7 @@ export const REGIA = uid(1)
 export const ESTRANEO = uid(2) // account con email, non in private.host
 
 /** Database con la regia, un account estraneo e i telefoni degli ospiti, più le chiamate comuni ai test. */
-export async function apriFesta(telefoni: string[], migrazioni?: string) {
+export async function apriFesta(telefoni: string[], migrazioni?: string, pinSolito = '123456') {
   const db = await apriDb(migrazioni)
   await db.admin(
     `insert into auth.users (id, email, is_anonymous)
@@ -43,10 +43,10 @@ export async function apriFesta(telefoni: string[], migrazioni?: string) {
     (await leggi<Codici>(REGIA, 'select codice, codice_casa from edizioni_segreti where edizione = $1', [id]))[0]
 
   /** Ingresso riuscito di un ospite; restituisce la persona. */
-  async function entra(tel: string, id: string, nome: string, da: 'festa' | 'casa' = 'festa') {
+  async function entra(tel: string, id: string, nome: string, da: 'festa' | 'casa' = 'festa', pin = pinSolito) {
     const { codice, codice_casa } = await codici(id)
     const usato = da === 'festa' ? codice : codice_casa
-    const r = await chiama<{ esito: string; persona: string }>(tel, 'entra', usato, nome, '1234')
+    const r = await chiama<{ esito: string; persona: string }>(tel, 'entra', usato, nome, pin)
     expect(r.esito).toBe('ok')
     return r.persona
   }

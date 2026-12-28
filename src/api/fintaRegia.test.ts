@@ -3,7 +3,7 @@ import { apiFinta, edizioneFinta, type StatoFinto } from './finta'
 import { regiaFinta } from './fintaRegia'
 
 const ED = 'ed-2027'
-const persona = (id: string) => ({ id, nome: id, foto: null, pin: '1234' })
+const persona = (id: string) => ({ id, nome: id, foto: null, pin: '123456' })
 const parte = (id: string, altro = {}) =>
   ({ edizione: ED, persona: id, presente: true, top5_chiuso: false, piatti_chiuso: false, ...altro })
 const canzoni = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null }))

@@ -5,7 +5,7 @@ import type { Edizione } from './tipi'
 it('a foto chiuse rifiuta prima di conservare i file, come lo spazio vero', async () => {
   const api = apiFinta({
     io: 'pina',
-    persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '1234' }],
+    persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '123456' }],
     edizioni: [edizioneFinta({ foto_aperte: false })],
     partecipazioni: [{ edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: false, piatti_chiuso: false }],
   })
@@ -17,7 +17,7 @@ it('note, come annota_canzone', async () => {
   const canzone = (id: string) => ({ id, ordine: 1, paese: id, artista: id, titolo: id, video: null })
   const api = apiFinta({
     io: 'pina',
-    persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '1234' }],
+    persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '123456' }],
     edizioni: [edizioneFinta({ stato: 'conclusa' }), edizioneFinta({ id: 'altra' })],
     partecipazioni: [{ edizione: 'ed-2027', persona: 'pina', presente: true, top5_chiuso: true, piatti_chiuso: false }],
     canzoni: { 'ed-2027': [canzone('a'), canzone('b')], altra: [canzone('z')] },
@@ -37,7 +37,7 @@ describe('voto, come vota_top5 e chiudi_voto', () => {
   const ED = 'ed-2027'
   const conCanzoni = (campi: Partial<Edizione> = {}, top5_chiuso = false) => apiFinta({
     io: 'pina',
-    persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '1234' }],
+    persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '123456' }],
     edizioni: [edizioneFinta({ top5_aperta: true, ...campi })],
     partecipazioni: [{ edizione: ED, persona: 'pina', presente: true, top5_chiuso, piatti_chiuso: false }],
     canzoni: { [ED]: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null })) },
@@ -79,15 +79,15 @@ describe('voto, come vota_top5 e chiudi_voto', () => {
 })
 
 it('nickname, come entra e imposta_nickname; chi legge vede quello di adesso', async () => {
-  const api = apiFinta({ persone: [{ id: 'lia', nome: 'La Lia', foto: null, pin: '1234' }] })
+  const api = apiFinta({ persone: [{ id: 'lia', nome: 'La Lia', foto: null, pin: '123456' }] })
   const entra = async (nickname: string, pin?: string) => (await api.entra('FESTA234', nickname, pin)).esito
   const mio = async () => (await api.mioProfilo())!.nome
   for (const no of ['a'.repeat(21), ' ']) expect(await entra(no)).toBe('dati_non_validi')
   expect(await entra(' la  LIA ')).toBe('pin_richiesto')
   expect(await entra(' Pi  na ')).toBe('pin_da_creare')
-  expect(await entra(' Pi  na ', '1234')).toBe('ok')
+  expect(await entra(' Pi  na ', '123456')).toBe('ok')
   expect(await mio()).toBe('Pi na')
-  expect(await entra('pi na', '9999')).toBe('pin_errato')
+  expect(await entra('pi na', '999999')).toBe('pin_errato')
 
   const { id } = (await api.mioProfilo())!
   api.stato.generale = [{ persona: id, nome: 'Pi na', punteggio: 1, variazione: 0, posto: 1, anni: [] }]
@@ -95,5 +95,5 @@ it('nickname, come entra e imposta_nickname; chi legge vede quello di adesso', a
   await expect(api.impostaNickname('la lia')).rejects.toMatchObject({ codice: 'nickname_occupato' })
   await api.impostaNickname(' Pinella ')
   expect((await api.classificaGenerale())[0]!.nome).toBe('Pinella')
-  expect(await entra('Pinella', '1234')).toBe('ok')
+  expect(await entra('Pinella', '123456')).toBe('ok')
 })

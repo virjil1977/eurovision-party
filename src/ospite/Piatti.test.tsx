@@ -338,7 +338,7 @@ describe('cambiando sezione o persona', () => {
     scrivi('Nickname', 'Gino')
     entra()
     await screen.findByLabelText('PIN')
-    scrivi('PIN', '1234')
+    scrivi('PIN', '123456')
     entra()
     await screen.findByRole('heading', { name: 'Ciao, Gino!' })
     // La risposta alla prima scelta di Pina arriva solo adesso.
