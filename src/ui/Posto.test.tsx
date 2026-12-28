@@ -4,7 +4,7 @@ import { Posto } from './Posto'
 
 afterEach(cleanup)
 
-const canzoni = [{ id: 'c1', ordine: 1, paese: 'Malta', artista: 'Artista 1', titolo: 'Titolo 1', video: null }]
+const canzoni = [{ id: 'c1', ordine: 1, paese: 'Malta', artista: 'Artista 1', titolo: 'Titolo 1' }]
 const posto = (scelta: string | null, stato?: string) => (
   <Posto numero={1} nota="vale 12 punti" scelta={scelta} canzoni={canzoni} disabled={false} stato={stato} detto={stato} scegli={() => {}} />
 )

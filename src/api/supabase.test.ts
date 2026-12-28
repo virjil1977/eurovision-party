@@ -130,11 +130,12 @@ describe('accesso della regia', () => {
   })
 
   it('legge codici e risultato di una sola edizione', async () => {
-    const segreti = { codice: 'FESTA234', codice_casa: 'CASA2345', risultato: null }
+    const segreti = { codice: 'FESTA234', codice_casa: 'CASA2345', risultato: null, risultato_auto: true, risultato_letto: null }
     c.risposte.edizioni_segreti = [ok(segreti), ok(null)]
     expect(await api('regia').segreti('e')).toEqual(segreti)
     expect(c.letture[0]).toEqual({
-      tabella: 'edizioni_segreti', colonne: 'codice, codice_casa, risultato', filtri: [['eq', 'edizione', 'e'], ['maybeSingle']],
+      tabella: 'edizioni_segreti', colonne: 'codice, codice_casa, risultato, risultato_auto, risultato_letto',
+      filtri: [['eq', 'edizione', 'e'], ['maybeSingle']],
     })
     // Il database a chi non è la regia non dà nessuna riga.
     await expect(api('regia').segreti('e')).rejects.toMatchObject({ codice: 'non_autorizzato' })
@@ -158,7 +159,7 @@ describe('funzioni del database', () => {
     }
 
     const a = api()
-    const diverse = ['segui', 'esci', 'mioProfilo', 'mieEdizioni', 'edizioneInCorso', 'collegamentoFoto', 'accediRegia', 'accessoRegia', 'segreti']
+    const diverse = ['segui', 'esci', 'mioProfilo', 'mieEdizioni', 'edizioneInCorso', 'collegamentoFoto', 'accediRegia', 'accessoRegia', 'segreti', 'paginaFinale']
     for (const nome of Object.keys(a).filter((n) => !diverse.includes(n))) {
       await (a as unknown as Record<string, (...v: unknown[]) => Promise<unknown>>)[nome]!('1', '2', '3', '4')
     }
@@ -351,6 +352,10 @@ describe('piatti', () => {
     expect(c.rpc).toHaveBeenLastCalledWith('ordina_piatti', { p_edizione: 'e', p_piatti: ['q', 'p'] })
     await api('regia').impostaPuntiPiatto('e', 3)
     expect(c.rpc).toHaveBeenLastCalledWith('imposta_punti_piatto', { p_edizione: 'e', p_punti: 3 })
+    await api('regia').risultatoAutomatico('e', ['a'])
+    expect(c.rpc).toHaveBeenLastCalledWith('risultato_automatico', { p_edizione: 'e', p_canzoni: ['a'] })
+    await api('regia').impostaRisultatoAuto('e', false)
+    expect(c.rpc).toHaveBeenLastCalledWith('imposta_risultato_auto', { p_edizione: 'e', p_auto: false })
     await api('regia').impostaNomeGioco('e', 'Quiz')
     expect(c.rpc).toHaveBeenLastCalledWith('imposta_nome_gioco', { p_edizione: 'e', p_nome: 'Quiz' })
   })

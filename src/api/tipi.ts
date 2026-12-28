@@ -67,12 +67,10 @@ export interface Canzone {
   paese: string
   artista: string
   titolo: string
-  /** Il codice del video su YouTube, non l'indirizzo. */
-  video: string | null
 }
 
-/** Senza id è una canzone nuova; senza video non ne ha. */
-export type RigaCanzone = Omit<Canzone, 'id' | 'video'> & { id?: string; video?: string | null }
+/** Senza id è una canzone nuova. */
+export type RigaCanzone = Omit<Canzone, 'id'> & { id?: string }
 
 export interface Piatto {
   id: string
@@ -122,6 +120,10 @@ export interface Segreti {
   codice_casa: string
   /** Le canzoni dal 1° al 7° posto della finale; null finché non si inserisce. */
   risultato: string[] | null
+  /** Se i primi sette si leggono da soli. Si spegne salvandoli a mano. */
+  risultato_auto: boolean
+  /** Quando sono arrivati da soli; null se li ha scritti la regia. */
+  risultato_letto: string | null
 }
 
 export interface Risultato {
@@ -296,6 +298,11 @@ export interface Api {
   impostaFuoriPiatti(edizione: string, persona: string, fuori: boolean): Promise<void>
   impostaCanzoni(edizione: string, righe: RigaCanzone[]): Promise<void>
   impostaRisultato(edizione: string, canzoni: string[]): Promise<void>
+  /** Il testo della pagina con la classifica ufficiale di quell'anno: vedi lib/ufficiale.ts. */
+  paginaFinale(anno: number): Promise<string>
+  /** Salva i sette letti da soli; se intanto l'automatico è stato spento non cambia nulla. */
+  risultatoAutomatico(edizione: string, canzoni: string[]): Promise<void>
+  impostaRisultatoAuto(edizione: string, acceso: boolean): Promise<void>
   /** Restituisce l'id. Dopo la prima risposta a quel piatto i possibili ingredienti e quello giusto non cambiano più. */
   salvaPiatto(edizione: string, piatto: RigaPiatto): Promise<string>
   /** Con le risposte e la foto. Finché il gioco non parte. */

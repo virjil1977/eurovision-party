@@ -8,7 +8,7 @@ afterEach(cleanup)
 
 it('a domanda aperta, mentre un altro comando lavora il «Sì» resta spento ma si può rinunciare', async () => {
   const azione = vi.fn(async () => {})
-  const contesto = { comincia() {}, segna() {}, ricontrolla: async () => {}, bozze: new Map() }
+  const contesto = { comincia() {}, segna() {}, ricontrolla: async () => {}, bozze: new Map(), ufficiale: { lettura: null, rileggi() {} } }
   const con = (disabled: boolean) => (
     <ContestoRegia.Provider value={contesto}>
       <Conferma testo="Fai" si="Sì, fai" chiede="Vuoi farlo?" azione={azione} rileggi={async () => {}} disabled={disabled} />

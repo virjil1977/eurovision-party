@@ -9,7 +9,7 @@ import { ErroreApi } from '../lib/errori'
 const ED = 'ed-2027'
 const PAESI = ['Malta', 'Islanda', 'Albania', 'Cipro', 'Norvegia', 'Belgio', 'Grecia', 'Svezia', 'Lettonia']
 const CANZONI = PAESI.map((paese, i) => ({
-  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
+  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`,
 }))
 const PIENO = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 const PINA = { id: 'pina', nome: 'Pina', foto: null, pin: '123456' }

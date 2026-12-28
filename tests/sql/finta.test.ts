@@ -75,7 +75,7 @@ it('lo show finto dà, passo per passo, le stesse viste e gli stessi rifiuti del
         ({ id: persone[i]!, nome, foto: null, pin: '123456' })),
       partecipazioni: persone.map((persona, i) =>
         ({ edizione: id, persona, presente: i !== 1, top5_chiuso: false, piatti_chiuso: false })),
-      canzoni: { [id]: righe(8).map((r, i) => ({ ...r, id: c[i]!, video: null })) },
+      canzoni: { [id]: righe(8).map((r, i) => ({ ...r, id: c[i]! })) },
       voti: { [id]: scelte[0]!.map((n) => c[n - 1]!) },
       votiAltrui: {
         [id]: Object.fromEntries(persone.slice(1).map((p, i) =>
@@ -158,7 +158,7 @@ describe('con il gioco dei piatti', () => {
       persone: NOMI.map((nome, i) => ({ id: persone[i]!, nome, foto: null, pin: '123456' })),
       partecipazioni: persone.map((persona, i) =>
         ({ edizione: id, persona, presente: i !== 1, top5_chiuso: false, piatti_chiuso: false })),
-      canzoni: { [id]: righe(8).map((r, i) => ({ ...r, id: c[i]!, video: null })) },
+      canzoni: { [id]: righe(8).map((r, i) => ({ ...r, id: c[i]! })) },
       ufficiali: { [id]: c.slice(0, 7) },
       voti: { [id]: SCELTE[0]!.map((n) => c[n - 1]!) },
       votiAltrui: {

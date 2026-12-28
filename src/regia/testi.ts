@@ -13,3 +13,6 @@ export const etichettaEdizione = (edizione: MiaEdizione) => `${nomeEdizione(ediz
 
 /** Con meno non si può votare né inserire il risultato. */
 export const CANZONI_MINIME = POSTI
+
+/** L'ora di un istante, come si dice qui: 01:14. */
+export const alle = (istante: string) => new Date(istante).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })

@@ -33,7 +33,7 @@ a {
   color: #ffffff;
 }
 
-:is(input, textarea, button, select, a, summary, iframe, .tue-note ul):focus-visible,
+:is(input, textarea, button, select, a, summary, .tue-note ul):focus-visible,
 label.bottone:focus-within {
   outline: 3px solid #7fa0ff;
   outline-offset: 3px;
@@ -540,53 +540,6 @@ label.bottone:focus-within {
 .canzoni strong {
   font-weight: 600;
   color: #ff9dbb;
-}
-
-.canzoni .ascolta {
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.canzoni svg {
-  width: 22px;
-  height: 22px;
-  fill: var(--notte);
-  stroke: var(--notte);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-
-/* YouTube vuole un lettore di almeno 200 per 200: sui telefoni più stretti è un po' più alto di 16:9. */
-.lettore {
-  flex: 1 1 100%;
-  min-width: 0;
-  padding-top: 8px;
-}
-
-.lettore iframe {
-  display: block;
-  width: 100%;
-  min-height: 200px;
-  aspect-ratio: 16 / 9;
-  border: 0;
-  border-radius: 12px;
-  background: #000000;
-}
-
-.lettore a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 16px;
 }
 
 .nota-canzone {
@@ -1181,6 +1134,20 @@ li.posto strong + span {
   font-size: 17px;
   line-height: 1.4;
   font-weight: 600;
+}
+
+/* La classifica della finale arrivata da sola. */
+.ricevuta {
+  color: var(--verde);
+  font-weight: 700;
+}
+
+.esito.ricevuta {
+  box-shadow: 0 0 0 2px var(--verde);
+}
+
+.esito.ricevuta a {
+  white-space: nowrap;
 }
 
 /* Resta nella pagina anche vuoto: così il lettore di schermo annuncia ciò che vi compare. */

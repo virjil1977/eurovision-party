@@ -1,5 +1,4 @@
 import type { Canzone, RigaCanzone } from '../api/tipi'
-import { codiceVideo } from './youtube'
 
 export type Riga = Omit<Canzone, 'id'>
 export interface Lettura {
@@ -13,7 +12,7 @@ const pulisci = (testo: string) => testo.trim().replace(/\s+/g, ' ')
 /** Un testo come lo si confronta: senza accenti, maiuscole né spazi in più. */
 export const chiave = (testo: string) => pulisci(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-/** Legge righe «Paese; Artista; Titolo; link YouTube», dove il link può mancare, in ordine di esibizione. */
+/** Legge righe «Paese; Artista; Titolo», in ordine di esibizione. */
 export function leggiCanzoni(testo: string): Lettura {
   const righe: Riga[] = []
   const errori: Lettura['errori'] = []
@@ -24,25 +23,23 @@ export function leggiCanzoni(testo: string): Lettura {
     const campi = scritta.split(';').map(pulisci)
     while (campi.length > 3 && !campi.at(-1)) campi.pop()
     const mancano = CAMPI.filter((_, n) => !campi[n])
-    const [paese = '', artista = '', titolo = '', link] = campi
-    const video = link ? codiceVideo(link) : null
+    const [paese = '', artista = '', titolo = ''] = campi
     const gia = paesi.get(chiave(paese))
     if (paese && !gia) paesi.set(chiave(paese), riga)
     const motivo =
       mancano.length ? `${mancano.length > 1 ? 'mancano' : 'manca'} ${mancano.join(' e ')}`
-      : campi.length > 4 ? 'ci sono troppi punti e virgola'
-      : link && !video ? 'il link non è quello di un video di YouTube'
+      : campi.length > 3 ? 'ci sono troppi punti e virgola'
       : gia ? `questo paese è già alla riga ${gia}`
       : null
     if (motivo) errori.push({ riga, motivo })
-    else righe.push({ ordine: righe.length + 1, paese, artista, titolo, video })
+    else righe.push({ ordine: righe.length + 1, paese, artista, titolo })
   })
   return { righe, errori }
 }
 
 export const scriviCanzoni = (canzoni: RigaCanzone[]) =>
   canzoni
-    .map(({ paese, artista, titolo, video }) => [paese, artista, titolo, ...(video ? [`https://youtu.be/${video}`] : [])].join('; '))
+    .map(({ paese, artista, titolo }) => [paese, artista, titolo].join('; '))
     .join('\n')
 
 /**

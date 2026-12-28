@@ -7,7 +7,8 @@ import { ContestoRegia, type Contesto, type InDubbio, type Memoria } from './con
 import { NuovaEdizione } from './NuovaEdizione'
 import { SceltaEdizione } from './SceltaEdizione'
 import { SEZIONI } from './sezioni'
-import { spiega } from './testi'
+import { alle, spiega } from './testi'
+import { useUfficiale } from './useUfficiale'
 
 const RIPROVA = 3000
 
@@ -28,10 +29,6 @@ export function Sala({ api, sezione, memoria, ricontrolla, esci }: Proprieta) {
   const [attesa, setAttesa] = useState<string | null>(null)
   const [dubbio, setDubbio] = useState<InDubbio | null>(null)
   const [esito, setEsito] = useState<string | null>(null)
-  const contesto = useMemo<Contesto>(
-    () => ({ comincia: () => setEsito(null), segna: setDubbio, ricontrolla, bozze: memoria.bozze }), [ricontrolla, memoria],
-  )
-
   const { id, Schermata } = SEZIONI.find((s) => s.id === sezione) ?? SEZIONI[0]
   useEffect(() => {
     document.documentElement.scrollTop = 0
@@ -62,6 +59,13 @@ export function Sala({ api, sezione, memoria, ricontrolla, esci }: Proprieta) {
   const edizione = edizioni?.find((e) => e.id === voluta) ?? (edizioni && predefinita(edizioni))
   if (edizione && edizione.id !== scelta) setScelta(edizione.id)
 
+  const ufficiale = useUfficiale(api, edizione ?? null)
+  const contesto = useMemo<Contesto>(
+    () => ({ comincia: () => setEsito(null), segna: setDubbio, ricontrolla, bozze: memoria.bozze, ufficiale }),
+    [ricontrolla, memoria, ufficiale],
+  )
+  const { lettura } = ufficiale
+
   const notizia = attesa ? 'Edizione creata. La apro appena torna il collegamento.' : esito
   const avviso = <p className="esito" role="status">{notizia}</p>
   return (
@@ -80,6 +84,11 @@ export function Sala({ api, sezione, memoria, ricontrolla, esci }: Proprieta) {
               }}
             />
             {avviso}
+            {lettura?.a === 'ricevuta' && id !== 'regia/risultato' && (
+              <p className="esito ricevuta" role="status">
+                Classifica ricevuta alle {alle(lettura.quando)}: confrontala con la TV. <a href="#/regia/risultato">Vedi i primi 7</a>
+              </p>
+            )}
             <Schermata key={edizione.id} {...{ api, edizione, edizioni }} ricarica={rileggi} apri={setAttesa} />
           </>
         ) : (

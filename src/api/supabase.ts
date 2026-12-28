@@ -2,6 +2,7 @@ import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supaba
 import { dallaPiuRecente } from '../lib/edizioni'
 import { codiceDi, ErroreApi } from '../lib/errori'
 import { votoVuoto } from '../lib/punti'
+import { leggiPagina } from '../lib/ufficiale'
 import { segui } from './diretta'
 import { traduci, unaAllaVolta, type Diagnosi } from './guasti'
 import type { Api, Edizione, MiaEdizione, Partecipazione, Persona, Piatto, Risposte, Risultato, Segreti, Spazio } from './tipi'
@@ -154,7 +155,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       return (await api.mieEdizioni()).find((e) => e.stato === 'in_corso') ?? null
     },
     canzoni: (edizione) =>
-      dati(sb.from('canzoni').select('id, ordine, paese, artista, titolo, video').eq('edizione', edizione).order('ordine')),
+      dati(sb.from('canzoni').select('id, ordine, paese, artista, titolo').eq('edizione', edizione).order('ordine')),
     async mioVoto(edizione) {
       const scelte = await dati<{ posto: number; canzone: string }[]>(
         sb.from('voti_top5').select('posto, canzone').eq('edizione', edizione),
@@ -261,7 +262,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     },
     async segreti(edizione) {
       const segreti = await dati<Segreti | null>(
-        sb.from('edizioni_segreti').select('codice, codice_casa, risultato').eq('edizione', edizione).maybeSingle(),
+        sb.from('edizioni_segreti').select('codice, codice_casa, risultato, risultato_auto, risultato_letto').eq('edizione', edizione).maybeSingle(),
       )
       if (!segreti) throw new ErroreApi('non_autorizzato')
       return segreti
@@ -286,6 +287,11 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
     impostaCanzoni: (edizione, righe) => chiama('imposta_canzoni', { p_edizione: edizione, p_righe: righe }),
     impostaRisultato: (edizione, canzoni) =>
       chiama('imposta_risultato', { p_edizione: edizione, p_canzoni: canzoni }),
+    paginaFinale: leggiPagina,
+    risultatoAutomatico: (edizione, canzoni) =>
+      chiama('risultato_automatico', { p_edizione: edizione, p_canzoni: canzoni }),
+    impostaRisultatoAuto: (edizione, acceso) =>
+      chiama('imposta_risultato_auto', { p_edizione: edizione, p_auto: acceso }),
     salvaPiatto: (edizione, piatto) => chiama('salva_piatto', { p_edizione: edizione, p_piatto: piatto }),
     eliminaPiatto: (piatto) => chiamaECancella('elimina_piatto', { p_piatto: piatto }),
     ordinaPiatti: (edizione, piatti) => chiama('ordina_piatti', { p_edizione: edizione, p_piatti: piatti }),

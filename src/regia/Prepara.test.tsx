@@ -45,29 +45,6 @@ describe('canzoni', () => {
     expect(api.impostaCanzoni).not.toHaveBeenCalled()
   })
 
-  it('il link YouTube si aggiunge, si rivede e si toglie; uno sbagliato si segnala con la riga', async () => {
-    const { api } = apri('prepara')
-    vi.spyOn(api, 'impostaCanzoni')
-    await pronta()
-    premi("Modifica l'elenco")
-    const [prima, ...altre] = testo().value.split('\n')
-    incolla([`${prima}; https://youtu.be/aB3_-x9ZkQ0?si=x`, `${altre[0]}; https://esempio.test/video`, ...altre.slice(1)].join('\n'))
-    screen.getByText('Riga 2: il link non è quello di un video di YouTube.')
-    expect(bottone('Salva le canzoni').disabled).toBe(true)
-    expect(api.impostaCanzoni).not.toHaveBeenCalled()
-
-    incolla([`${prima}; https://youtu.be/aB3_-x9ZkQ0?si=x`, ...altre].join('\n'))
-    screen.getByText('8 canzoni: 1 corretta.')
-    premi('Salva le canzoni')
-    await screen.findByRole('button', { name: "Modifica l'elenco" })
-    expect(api.stato.canzoni[ED]!.map((c) => [c.id, c.video]).slice(0, 2)).toEqual([['c1', 'aB3_-x9ZkQ0'], ['c2', null]])
-    const link = screen.getByRole('link', { name: 'Video di Titolo 1 (nuova scheda)' }) as HTMLAnchorElement
-    expect(link.href).toBe('https://www.youtube.com/watch?v=aB3_-x9ZkQ0')
-
-    premi("Modifica l'elenco")
-    expect(testo().value.split('\n')[0]).toBe('Malta; Artista 1; Titolo 1; https://youtu.be/aB3_-x9ZkQ0')
-  })
-
   it('correggendo tiene gli id: i voti restano', async () => {
     const { api } = apri('prepara')
     vi.spyOn(api, 'impostaCanzoni')
@@ -483,7 +460,7 @@ describe('bozza e domande delle canzoni', () => {
     premi("Modifica l'elenco")
     incolla(testo().value.split('\n').slice(1).join('\n'))
     premi('Salva le canzoni')
-    api.stato.canzoni[ED]!.push({ id: 'c9', ordine: 9, paese: 'Lettonia', artista: 'X', titolo: 'Y', video: null })
+    api.stato.canzoni[ED]!.push({ id: 'c9', ordine: 9, paese: 'Lettonia', artista: 'X', titolo: 'Y' })
     await act(async () => api.avvisa())
     await screen.findByText(/2 da togliere/)
     expect(screen.queryByRole('button', { name: 'Sì, togli e salva' })).toBeNull()

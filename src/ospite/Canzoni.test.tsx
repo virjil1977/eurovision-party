@@ -5,7 +5,7 @@ import { apiFinta, edizioneFinta, type StatoFinto } from '../api/finta'
 
 const ED = 'ed-2027'
 const CANZONI = ['Malta', 'Islanda', 'Albania'].map((paese, i) => ({
-  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista & ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null,
+  id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista & ${i + 1}`, titolo: `Titolo ${i + 1}`,
 }))
 
 beforeEach(() => history.replaceState(null, '', '/#/canzoni'))
@@ -29,15 +29,6 @@ it('sono in ordine di esibizione, con artista e titolo', async () => {
   ])
 })
 
-it('ognuna si cerca su YouTube in una scheda nuova, senza dire da dove si arriva', async () => {
-  await apri()
-  const link = screen.getByRole('link', { name: 'Ascolta Titolo 2 su YouTube (nuova scheda)' }) as HTMLAnchorElement
-  const url = new URL(link.href)
-  expect(url.origin + url.pathname).toBe('https://www.youtube.com/results')
-  expect(url.searchParams.get('search_query')).toBe('Artista & 2 Titolo 2 Eurovision 2027')
-  expect([link.target, link.rel]).toEqual(['_blank', 'noreferrer'])
-})
-
 it('segna quelle nel proprio voto, con il posto', async () => {
   const api = await apri({ voti: { [ED]: ['c3', null, null, 'c1', null, null, null] } })
   const segni = () => screen.getAllByRole('listitem').map((v) => /Nel tuo voto: \d° posto/.exec(v.textContent!)?.[0])
@@ -53,7 +44,7 @@ it('se non ci sono ancora lo spiega', async () => {
   screen.getByText('Le canzoni non ci sono ancora: arrivano pochi giorni prima della finale.')
 })
 
-it('anche a serata conclusa si riascoltano', async () => {
+it('restano anche a serata conclusa', async () => {
   await apri({ edizioni: [edizioneFinta({ stato: 'conclusa' })] })
   screen.getByText('Le canzoni della finale 2027, in ordine di esibizione.')
   expect(screen.getAllByRole('listitem')).toHaveLength(3)

@@ -14,7 +14,7 @@ it('a foto chiuse rifiuta prima di conservare i file, come lo spazio vero', asyn
 })
 
 it('note, come annota_canzone', async () => {
-  const canzone = (id: string) => ({ id, ordine: 1, paese: id, artista: id, titolo: id, video: null })
+  const canzone = (id: string) => ({ id, ordine: 1, paese: id, artista: id, titolo: id })
   const api = apiFinta({
     io: 'pina',
     persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '123456' }],
@@ -40,7 +40,7 @@ describe('voto, come vota_top5 e chiudi_voto', () => {
     persone: [{ id: 'pina', nome: 'Pina', foto: null, pin: '123456' }],
     edizioni: [edizioneFinta({ top5_aperta: true, ...campi })],
     partecipazioni: [{ edizione: ED, persona: 'pina', presente: true, top5_chiuso, piatti_chiuso: false }],
-    canzoni: { [ED]: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id, video: null })) },
+    canzoni: { [ED]: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => ({ id, ordine: i + 1, paese: id, artista: id, titolo: id })) },
   })
   const rifiuta = (cosa: Promise<void>, codice: string) => expect(cosa).rejects.toMatchObject({ codice })
 

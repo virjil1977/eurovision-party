@@ -35,6 +35,11 @@ export interface StatoFinto {
   risultati: Record<string, Risultato[]>
   /** Il risultato della finale inserito dalla regia. */
   ufficiali: Record<string, string[]>
+  /** Dove l'automatico è acceso, e quando ha letto il risultato. */
+  autoAcceso: Record<string, boolean>
+  letti: Record<string, string>
+  /** La pagina con la classifica ufficiale; null per leggere quella vera. */
+  pagina: string | null
   generale: RigaGenerale[]
   /** I passi dello show, per edizione. */
   show: Record<string, ShowFinto>
@@ -106,6 +111,9 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     foto: {},
     risultati: {},
     ufficiali: {},
+    autoAcceso: {},
+    letti: {},
+    pagina: null,
     generale: [],
     show: {},
     viste: {},
@@ -320,6 +328,9 @@ export function apiFinta(iniziale: Partial<StatoFinto> = {}): ApiFinta {
     impostaFuoriPiatti: nonSimulato('impostaFuoriPiatti'),
     impostaCanzoni: nonSimulato('impostaCanzoni'),
     impostaRisultato: nonSimulato('impostaRisultato'),
+    paginaFinale: nonSimulato('paginaFinale'),
+    risultatoAutomatico: nonSimulato('risultatoAutomatico'),
+    impostaRisultatoAuto: nonSimulato('impostaRisultatoAuto'),
     salvaPiatto: nonSimulato('salvaPiatto'),
     eliminaPiatto: nonSimulato('eliminaPiatto'),
     ordinaPiatti: nonSimulato('ordinaPiatti'),

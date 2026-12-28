@@ -245,7 +245,7 @@ describe('uscita con foto da caricare', () => {
   })
 
   it('con note e foto in sospeso fa una domanda sola, senza aspettare', async () => {
-    const canzone = { id: 'c1', ordine: 1, paese: 'Italia', artista: 'A', titolo: 'T', video: null }
+    const canzone = { id: 'c1', ordine: 1, paese: 'Italia', artista: 'A', titolo: 'T' }
     localStorage.setItem('ep-note/pina/ed-2027/c1', 'bella')
     await inCarico({ canzoni: { 'ed-2027': [canzone] } })
     esci()

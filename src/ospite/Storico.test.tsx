@@ -19,7 +19,7 @@ const partecipa = (anno: number) =>
   ({ edizione: `ed-${anno}`, persona: 'pina', presente: true, top5_chiuso: true, piatti_chiuso: false })
 const edizione = (anno: number, altro = {}) => edizioneFinta({ id: `ed-${anno}`, anno, stato: 'conclusa', ...altro })
 const canzoni = ['Italia', 'Svezia', 'Cipro', 'Grecia', 'Irlanda', 'Norvegia', 'Malta'].map((paese, i) =>
-  ({ id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}`, video: null }))
+  ({ id: `c${i + 1}`, ordine: i + 1, paese, artista: `Artista ${i + 1}`, titolo: `Titolo ${i + 1}` }))
 const riga = (nome: string, punti: number | null, posto: number | null): Risultato => ({
   persona: nome.toLowerCase(), nome, foto: null, presente: true, punti_top5: punti, posto_top5: posto,
   punti_gioco2: null, nome_gioco2: null, totale: null, posto: null,
