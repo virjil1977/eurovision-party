@@ -172,7 +172,7 @@ it('senza il gioco Eurovision ci sono solo i punti dei piatti', () => {
   expect(righe()).toEqual(['1Ugo2 punti', '2Ada', '2Gigi', '2Lia'])
 })
 
-it('dopo l’ultimo unito arriva il podio della serata, senza la classifica complessiva; «Indietro» lo toglie', async () => {
+it('dopo l’ultimo unito arriva il podio della serata, senza la classifica generale; «Indietro» lo toglie', async () => {
   const { generale, passa } = apri(vista(TUTTI.slice(0, 3)))
   passa(vista(TUTTI))
   await passano(ULTIMA_UNIONE - 500)
@@ -184,7 +184,7 @@ it('dopo l’ultimo unito arriva il podio della serata, senza la classifica comp
   expect(righe()).toEqual(['4Ugo2 punti'])
   expect(screen.queryByText('Di fianco')).toBeNull()
   await passano(SOLO_PODIO + 1000)
-  expect(screen.queryByRole('region', { name: 'Classifica complessiva' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Classifica generale' })).toBeNull()
   expect(generale).not.toHaveBeenCalled()
 
   passa(vista(TUTTI.slice(0, 3)))
@@ -197,7 +197,7 @@ it('aperta a classifiche unite mostra subito il podio', () => {
   screen.getByRole('heading', { name: 'Vince la serata Lia!' })
 })
 
-it('il podio Eurovision ha ancora la classifica complessiva', async () => {
+it('il podio Eurovision ha ancora la classifica generale', async () => {
   const { righe: classificati } = vista([]).finale!
   apri({
     versione: 1, fase: 'top5', azioni: [], top5Finito: true, piattiFinito: false,
@@ -205,7 +205,7 @@ it('il podio Eurovision ha ancora la classifica complessiva', async () => {
   })
   await passano(500)
   screen.getByRole('heading', { name: 'Vince Ada!' })
-  screen.getByRole('region', { name: 'Classifica complessiva' })
+  screen.getByRole('region', { name: 'Classifica generale' })
 })
 
 it('senza nessuno da unire non resta un vuoto', () => {

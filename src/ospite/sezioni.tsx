@@ -28,14 +28,18 @@ export interface Schermata {
   chiamato: (nickname: string) => void
 }
 
-/** Le sezioni dell'ospite, nell'ordine della testata; l'indirizzo è #/<id>. La prima è quella di partenza. */
+/** Le sezioni della serata, nell'ordine della testata; l'indirizzo è #/<id>. La prima è quella di partenza. */
 export const SEZIONI: [Sezione, ...Sezione[]] = [
   { id: 'profilo', nome: 'Profilo', Schermata: Profilo },
   { id: 'canzoni', nome: 'Canzoni', Schermata: Canzoni },
   { id: 'vota', nome: 'Vota', Schermata: Vota },
   { id: 'foto', nome: 'Foto', Schermata: Foto },
+]
+
+/** Ciò che non riguarda la serata: nel menu «⋯» della testata. */
+export const ALTRE: Sezione[] = [
+  { id: 'classifica', nome: 'Classifica generale', Schermata: Classifica },
   { id: 'storico', nome: 'Storico', Schermata: Storico },
-  { id: 'classifica', nome: 'Classifica', Schermata: Classifica },
 ]
 
 /**
@@ -48,7 +52,7 @@ export const SHOW: Sezione = { id: 'show', nome: 'Show', Schermata: Show }
 export const PIATTI: Sezione = { id: 'piatti', nome: 'Piatti', Schermata: Piatti }
 
 /** Tutte, comprese quelle che nella testata non ci sono sempre. */
-export const TUTTE = [...SEZIONI, PIATTI, SHOW]
+export const TUTTE = [...SEZIONI, PIATTI, SHOW, ...ALTRE]
 
 export const vociPer = ({ daCasa, conPiatti }: { daCasa: boolean; conPiatti: boolean }): Voce[] => [
   ...SEZIONI.flatMap((s) => (s.id === 'vota' && conPiatti ? [s, PIATTI] : [s])), ...(daCasa ? [SHOW] : []),

@@ -5,7 +5,7 @@ import { codiceDi } from './lib/errori'
 import { dimenticaInvito, giaUsato, ricordaInvito } from './ospite/invito'
 import { creaInvii } from './ospite/invii'
 import { creaNote, dimenticaNote } from './ospite/note'
-import { haPiatti, segueDaCasa, SEZIONI, TUTTE, vociPer } from './ospite/sezioni'
+import { ALTRE, haPiatti, segueDaCasa, SEZIONI, TUTTE, vociPer } from './ospite/sezioni'
 import { useUscita } from './ospite/Uscita'
 import { creaRisposte } from './ospite/useRisposte'
 import { serataCorrente } from './ospite/useSerata'
@@ -100,7 +100,7 @@ export function App({ api }: { api: Api }) {
         voci={vociPer({
           daCasa: daCasa ?? accesso.mie.some(segueDaCasa), conPiatti: conPiatti ?? haPiatti(serataCorrente(accesso.mie)),
         })}
-        attuale={id} chi={nickname ?? io.nome}
+        altre={ALTRE} attuale={id} chi={nickname ?? io.nome}
         esci={() => void uscita.chiedi()} occupato={uscita.occupato} bottone={uscita.bottone}
       />
       {uscita.domanda}

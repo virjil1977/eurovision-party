@@ -13,7 +13,7 @@ import { larghezza } from './larghezza'
 
 /** Da sinistra a destra, come su un podio vero. */
 const GRADINI = [2, 1, 3]
-/** Quanto resta il solo podio prima della classifica complessiva: i gradini e gli applausi. */
+/** Quanto resta il solo podio prima della classifica generale: i gradini e gli applausi. */
 export const SOLO_PODIO = 14_000
 const RIPROVA = 3000
 
@@ -23,14 +23,14 @@ interface Proprieta {
   classifica: InClassifica[]
   /** Falso se lo schermo si è aperto a gioco finito: allora tutto è già al suo posto. */
   dalVivo: boolean
-  /** Il podio dei due giochi uniti: senza la classifica complessiva, che dipende dal solo Eurovision. */
+  /** Il podio dei due giochi uniti: senza la classifica generale, che dipende dal solo Eurovision. */
   serata?: boolean
   suona?: (eventi: Evento[]) => void
 }
 
 /**
  * Il podio: i primi tre posti, con tutti i pari merito, e accanto la classifica degli altri. Dopo gli applausi
- * di quello Eurovision arriva la classifica complessiva, che in TV prende il posto di quella degli altri.
+ * di quello Eurovision arriva la classifica generale, che in TV prende il posto di quella degli altri.
  */
 export function Podio({ api, edizione, classifica, dalVivo, serata = false, suona }: Proprieta) {
   const altri = classifica.filter((r) => r.posto > 3)

@@ -270,7 +270,7 @@ it('la musica: leggera a serata aperta, tesa durante lo show, zitta dal rullo, d
   expect(screen.queryByText(/Kevin MacLeod/)).toBeNull()
 })
 
-it('dopo gli applausi la classifica complessiva: un suono per ogni punteggio, poi le righe che si spostano', async () => {
+it('dopo gli applausi la classifica generale: un suono per ogni punteggio, poi le righe che si spostano', async () => {
   const { api, passo, svela } = await apri()
   // Gino scende e Lia, che è alla prima volta, entra; Pina sale.
   api.stato.generale = [['gino', 80, 1], ['pina', 40, 2]].map(([persona, punteggio, posto]) => ({

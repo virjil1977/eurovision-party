@@ -302,8 +302,27 @@ describe('accesso già valido', () => {
     await profilo()
     const voci = screen.getByRole('navigation', { name: 'Sezioni' }).querySelectorAll('a')
     expect([...voci].map((v) => [v.textContent, v.getAttribute('aria-current')])).toEqual([
-      ['Profilo', 'page'], ['Canzoni', null], ['Vota', null], ['Foto', null], ['Storico', null], ['Classifica', null],
+      ['Profilo', 'page'], ['Canzoni', null], ['Vota', null], ['Foto', null]
     ])
+  })
+
+  it('classifica generale e storico stanno nel menu accanto a «Esci»', async () => {
+    apri(dentro, '#/profilo')
+    await profilo()
+    const tasto = screen.getByRole('button', { name: 'Altro' })
+    const aperto = () => tasto.getAttribute('aria-expanded') === 'true'
+    expect(screen.queryByRole('link', { name: 'Storico' })).toBeNull()
+    fireEvent.click(tasto)
+    expect(['Classifica generale', 'Storico'].map((name) => screen.getByRole('link', { name }).getAttribute('href')))
+      .toEqual(['#/classifica', '#/storico'])
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect([aperto(), document.activeElement]).toEqual([false, tasto])
+    fireEvent.click(tasto)
+    fireEvent.pointerDown(screen.getByRole('main'))
+    expect(aperto()).toBe(false)
+    fireEvent.click(tasto)
+    fireEvent.click(screen.getByRole('link', { name: 'Storico' }))
+    expect(aperto()).toBe(false)
   })
 })
 
@@ -312,8 +331,7 @@ describe('voce «Show» per chi segue da casa', () => {
   const voci = () =>
     [...screen.getByRole('navigation', { name: 'Sezioni' }).querySelectorAll('a')].map((v) => [v.textContent, v.getAttribute('href')])
   const ALLA_FESTA = [
-    ['Profilo', '#/profilo'], ['Canzoni', '#/canzoni'], ['Vota', '#/vota'], ['Foto', '#/foto'], ['Storico', '#/storico'],
-    ['Classifica', '#/classifica'],
+    ['Profilo', '#/profilo'], ['Canzoni', '#/canzoni'], ['Vota', '#/vota'], ['Foto', '#/foto'],
   ]
   const DA_CASA = [...ALLA_FESTA, ['Show', '#/show']]
   const entra = async () => {
@@ -398,8 +416,8 @@ describe('voce «Piatti»', () => {
     io: 'pina', persone: [{ ...PINA }], partecipazioni: [{ ...partecipazione }], edizioni: [edizioneFinta(edizione)],
   })
   const voci = () => within(screen.getByRole('navigation', { name: 'Sezioni' })).getAllByRole('link').map((v) => v.textContent)
-  const SENZA = ['Profilo', 'Canzoni', 'Vota', 'Foto', 'Storico', 'Classifica']
-  const CON = ['Profilo', 'Canzoni', 'Vota', 'Piatti', 'Foto', 'Storico', 'Classifica']
+  const SENZA = ['Profilo', 'Canzoni', 'Vota', 'Foto']
+  const CON = ['Profilo', 'Canzoni', 'Vota', 'Piatti', 'Foto']
 
   it('compare dopo «Vota» quando la regia accende il gioco, e sparisce se lo spegne', async () => {
     const { api } = apri(stato({}))
@@ -424,7 +442,7 @@ describe('voce «Piatti»', () => {
     expect(voci()).toEqual(CON)
   })
 
-  it('da casa ci sono tutte e otto', async () => {
+  it('da casa ci sono tutte e sei', async () => {
     apri(stato({ piatti_esclusa: false }, daCasa))
     await profilo()
     expect(voci()).toEqual([...CON, 'Show'])

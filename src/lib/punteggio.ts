@@ -12,7 +12,7 @@ export const ESEMPI = [
   { da: 70, vincendo: 82, ultimo: 42 },
 ] as const
 
-/** Un posto nella classifica complessiva, prima e dopo questa serata. */
+/** Un posto nella classifica generale, prima e dopo questa serata. */
 export interface Cambio extends Persona {
   /** Come partecipa stasera; null chi stavolta non è in gara, e resta fermo. */
   presente: boolean | null
@@ -36,7 +36,7 @@ function sposta(da: number, posto: number, posti: number[]): number {
 }
 
 /**
- * La classifica complessiva con dentro la serata dell'anno `anno`, dal primo all'ultimo, anche se non è ancora salvata o è
+ * La classifica generale con dentro la serata dell'anno `anno`, dal primo all'ultimo, anche se non è ancora salvata o è
  * una prova. La regia vede tutti gli anni e rifà il conto senza arrotondare; un ospite vede solo i suoi, e dove non
  * bastano si parte dal punteggio già arrotondato: può venire un punto di differenza.
  */

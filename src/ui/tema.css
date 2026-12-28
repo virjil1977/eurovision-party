@@ -224,6 +224,67 @@ label.bottone:focus-within {
   flex-shrink: 0;
 }
 
+.altro {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: -8px;
+}
+
+.puntini {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.puntini[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.puntini.qui {
+  color: var(--magenta-vivo);
+}
+
+.altro ul {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--riga);
+  border-radius: 20px;
+  background: #020522;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  list-style: none;
+}
+
+.altro a {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.altro a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.altro a[aria-current] {
+  color: var(--magenta-vivo);
+  font-weight: 700;
+}
+
 .testata .collegato {
   position: relative;
   min-width: 0;
@@ -249,6 +310,20 @@ label.bottone:focus-within {
   .testata nav a {
     padding-inline: 4px;
     font-size: 15px;
+  }
+}
+
+/* Le sezioni della serata su una riga sola anche sui telefoni più stretti, con «Piatti» e «Show». */
+@media (max-width: 389px) {
+  .con-chi nav {
+    flex-wrap: nowrap;
+  }
+
+  .con-chi nav a {
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-inline: 2px;
+    font-size: clamp(13px, 4vw, 15px);
   }
 }
 
@@ -733,7 +808,7 @@ li.posto strong + span {
   flex: 1 1 160px;
 }
 
-/* Graduatorie: la classifica complessiva e quella di ogni anno */
+/* Graduatorie: la classifica generale e quella di ogni anno */
 
 .graduatoria {
   margin: 0;

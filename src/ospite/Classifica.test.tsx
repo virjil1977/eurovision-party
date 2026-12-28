@@ -29,10 +29,10 @@ const GENERALE = [
 async function apri(stato: Partial<StatoFinto> = {}) {
   const api = apiFinta({ io: 'pina', persone: [{ ...PINA }], partecipazioni: [{ ...mia }], generale: GENERALE, ...stato })
   const pagina = render(<App api={api} />)
-  await screen.findByRole('heading', { level: 1, name: 'Classifica complessiva' })
+  await screen.findByRole('heading', { level: 1, name: 'Classifica generale' })
   return { api, ...pagina }
 }
-const elenco = () => screen.getByRole('list', { name: 'Classifica complessiva' })
+const elenco = () => screen.getByRole('list', { name: 'Classifica generale' })
 const righe = () => [...elenco().children] as HTMLElement[]
 const visibile = (elemento: HTMLElement) => {
   const copia = elemento.cloneNode(true) as HTMLElement
@@ -73,7 +73,7 @@ it('se le foto di un anno non arrivano la classifica c’è lo stesso; le già l
     return vera(ed)
   })
   render(<App api={api} />)
-  await screen.findByRole('list', { name: 'Classifica complessiva' })
+  await screen.findByRole('list', { name: 'Classifica generale' })
   expect(righe()).toHaveLength(4)
   expect(ritratti()).toEqual([])
   expect(screen.queryByRole('alert')).toBeNull()
@@ -104,7 +104,7 @@ it('la mia riga è in evidenza e si apre sui miei anni; le altre no', async () =
 it('prima della prima serata niente elenco, ma la regola si legge', async () => {
   await apri({ generale: [] })
   screen.getByText('Si parte tutti da 50: la classifica arriva dopo la prima serata.')
-  expect(screen.queryByRole('list', { name: 'Classifica complessiva' })).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Classifica generale' })).toBeNull()
   screen.getByRole('heading', { name: 'Come si calcola' })
 })
 

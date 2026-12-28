@@ -21,7 +21,7 @@ interface Proprieta {
 }
 
 /**
- * La classifica complessiva accanto al podio: prima com'era, poi i punteggi nuovi uno alla volta dall'ultimo, infine
+ * La classifica generale accanto al podio: prima com'era, poi i punteggi nuovi uno alla volta dall'ultimo, infine
  * ognuno scivola al suo posto. Le righe sono nella pagina già nell'ordine finale: a spostarle è solo il CSS.
  */
 export function Complessiva({ api, righe, prova, dalVivo, suona }: Proprieta) {
@@ -43,8 +43,8 @@ export function Complessiva({ api, righe, prova, dalVivo, suona }: Proprieta) {
   const perColonna = Math.max(RIGHE_MINIME, doppia ? Math.ceil(righe.length / 2) : righe.length)
   const ordine = ordinata ? righe : comEra(righe)
   return (
-    <section className="complessiva" aria-label="Classifica complessiva">
-      <h2>Classifica complessiva</h2>
+    <section className="complessiva" aria-label="Classifica generale">
+      <h2>Classifica generale</h2>
       {prova && <p>È una prova: questi punteggi non si salvano.</p>}
       <ol
         className={`classifica${doppia ? ' doppia' : ''}${righe.some((r) => r.prima !== null) ? ' con-passato' : ''}`}

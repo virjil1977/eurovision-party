@@ -41,12 +41,12 @@ export function Classifica(schermata: Schermata) {
 
   return (
     <main className="colonna stretta">
-      <h1>Classifica complessiva</h1>
+      <h1>Classifica generale</h1>
       {errore && <p className="errore" role="alert">{messaggio(errore)}</p>}
       <AvvisoVoto voto={voto} archivio={archivio} />
       {righe.length ? (
         <>
-          <ol className="scheda graduatoria" aria-label="Classifica complessiva">
+          <ol className="scheda graduatoria" aria-label="Classifica generale">
             {righe.map((riga) => (
               <li key={riga.persona} className={riga.persona === io ? 'mia' : undefined}>
                 {riga.persona === io ? <Mia api={schermata.api} riga={riga} /> : <Una api={schermata.api} riga={riga} />}

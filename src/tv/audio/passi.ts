@@ -42,7 +42,7 @@ const stacco = (gia: number) => `ingresso-${(gia % INGRESSI) + 1}`
 /** Con le animazioni ridotte compare tutto insieme: i sette tocchi si sgranano appena, per distinguerli, e si legge solo il totale. */
 const RIDOTTI: typeof TEMPI = { ...TEMPI, primoPunto: 0, fraIPunti: 0.06, totale: 0.4, riga: 0 }
 
-/** I tempi della classifica complessiva accanto al podio: li usa anche la scena (Complessiva.tsx). */
+/** I tempi della classifica generale accanto al podio: li usa anche la scena (Complessiva.tsx). */
 export interface TempiComplessiva {
   /** Quando compare il nuovo punteggio di ognuno, dall'ultimo al primo. Chi non è in gara non c'è. */
   punteggi: Map<string, number>

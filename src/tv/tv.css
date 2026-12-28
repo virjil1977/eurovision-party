@@ -477,7 +477,7 @@
   color: #c4003f;
 }
 
-/* La classifica complessiva, accanto al podio dopo gli applausi: vedi Complessiva.tsx. */
+/* La classifica generale, accanto al podio dopo gli applausi: vedi Complessiva.tsx. */
 
 .complessiva {
   display: grid;
@@ -1556,7 +1556,7 @@
     --largo: 10;
   }
 
-  /* La classifica complessiva prende il posto di quella degli altri. */
+  /* La classifica generale prende il posto di quella degli altri. */
   .tv .finale:has(> .complessiva) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   }

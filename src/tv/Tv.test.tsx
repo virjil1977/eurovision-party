@@ -655,11 +655,11 @@ describe('rete', () => {
   })
 })
 
-describe('la classifica complessiva accanto al podio', () => {
+describe('la classifica generale accanto al podio', () => {
   const generale = (persona: string, punteggio: number, posto: number): RigaGenerale =>
     ({ persona, nome: persona, punteggio, variazione: 0, posto, anni: [] })
   const passati = [generale('gino', 80, 1), generale('zoe', 60, 2), generale('pina', 40, 3)]
-  const elenco = () => screen.queryByRole('region', { name: 'Classifica complessiva' })
+  const elenco = () => screen.queryByRole('region', { name: 'Classifica generale' })
   /** Le righe come si vedono: il posto è dato dal CSS. */
   const inOrdine = () => within(elenco()!).getAllByRole('listitem')
     .sort((a, b) => Number(a.style.getPropertyValue('--n')) - Number(b.style.getPropertyValue('--n')))
