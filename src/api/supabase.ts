@@ -171,7 +171,7 @@ export function creaApi(sb: SupabaseClient, ruolo: Ruolo, cercaGuasto: Diagnosi)
       type Opzione = Piatto['opzioni'][number] & { ordine: number }
       const righe = await dati<(Omit<Piatto, 'opzioni'> & { piatti_opzioni: Opzione[] })[]>(
         sb.from('piatti')
-          .select('id, ordine, nome, ingredienti, allergeni, immagine, piatti_opzioni(id, testo, ordine)')
+          .select('id, ordine, nome, ingredienti, immagine, piatti_opzioni(id, testo, ordine)')
           .eq('edizione', edizione).order('ordine'),
       )
       return righe.map(({ piatti_opzioni, ...piatto }) => ({

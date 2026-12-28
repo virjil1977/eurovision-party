@@ -370,7 +370,6 @@ function Riassunto({ api, piatto, giusta, titolo }: ProprietaRiassunto) {
           ))}
         </ul>
       </div>
-      <p className="nota">Allergeni: {piatto.allergeni}</p>
     </>
   )
 }

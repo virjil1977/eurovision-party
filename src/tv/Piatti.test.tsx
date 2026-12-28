@@ -139,7 +139,10 @@ describe('la premiazione', () => {
     screen.getByText('Piatto 5 di 5')
     await passano(500)
     screen.getByRole('heading', { level: 1, name: 'La classifica della serata' })
-    expect(righe()).toEqual(['1Lia10 + 5 =15 punti', '2Ada12 + 0 =12 punti', '3Gigi10 + 0 =10 punti', '4Mara4 + 5 =9 punti', '5Ugo0 + 0 =0 punti'])
+    expect(righe()).toEqual([
+      ['1Lia', 10, 5, 15], ['2Ada', 12, 0, 12], ['3Gigi', 10, 0, 10], ['4Mara', 4, 5, 9], ['5Ugo', 0, 0, 0],
+    ].map(([chi, eurovision, gioco, totale]) => `${chi}Eurovision ${eurovision}Gioco della serata ${gioco}${totale} punti`))
+    expect([...document.querySelectorAll('.intestazioni span')].map((c) => c.textContent)).toEqual(['Eurovision', 'Gioco della serata', 'Totale'])
     expect(screen.queryByText('Di fianco')).toBeNull()
     await passano(SERATA.lettura * 1000 - 500)
     expect(uscite()).toEqual([])
@@ -154,6 +157,14 @@ describe('la premiazione', () => {
     expect(document.querySelectorAll('.coriandoli i').length).toBeGreaterThan(50)
     passa(vista({ numero: 5 }))
     screen.getByText('Piatto 5 di 5')
+  })
+
+  it('senza l’Eurovision c’è il solo totale', async () => {
+    const { passa } = apri(vista({ numero: 5 }))
+    passa(vista({ ...SVELATO, numero: 5, classifica: [{ ...riga('Ada', 1, 2), puntiTop5: null }] }, { piattiFinito: true }))
+    await passano(ULTIMO_PIATTO)
+    expect(righe()).toEqual(['1Ada2 punti'])
+    expect(document.querySelector('.intestazioni')).toBeNull()
   })
 
   it('aperta a gioco finito c’è subito il podio, pari merito compresi, senza coriandoli', () => {

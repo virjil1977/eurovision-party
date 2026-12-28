@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import type { Api, RigaSerata } from '../api/tipi'
+import type { Api, Edizione, RigaSerata } from '../api/tipi'
 import { suoniPremiazione, tempiPremiazione, type Evento } from './audio/passi'
 import { animazioniRidotte } from './audio/useAudio'
 import { Cartello } from './Cartello'
-import { Classifica } from './Classifica'
+import { Classifica, IN_COLONNA } from './Classifica'
 import { vittoria } from './commento'
 import { Gradini } from './Gradini'
 import { larghezza } from './larghezza'
 
 interface Proprieta {
   api: Api
+  edizione: Edizione
   classifica: RigaSerata[]
   /** Falso se lo schermo si è aperto a gioco finito: allora c'è subito il podio. */
   dalVivo: boolean
@@ -20,7 +21,7 @@ interface Proprieta {
  * La fine della serata: la classifica con i punti dei due giochi a tutto schermo, da cui escono a uno a uno quelli dal
  * quarto posto in giù; chi resta vola sul podio, fra i coriandoli.
  */
-export function Premiazione({ api, classifica, dalVivo, suona }: Proprieta) {
+export function Premiazione({ api, edizione, classifica, dalVivo, suona }: Proprieta) {
   const riquadro = useRef<HTMLDivElement>(null)
   // La classifica si rilegge di continuo, ma la scena parte una volta sola.
   const allInizio = useRef({ classifica, suona })
@@ -49,7 +50,7 @@ export function Premiazione({ api, classifica, dalVivo, suona }: Proprieta) {
     for (const [chi, elemento] of elementi(riquadro.current)) {
       const da = partenze.current.get(chi)
       const a = elemento.getBoundingClientRect()
-      if (!da || !a.width) continue
+      if (!da?.width || !a.width) continue
       elemento.animate?.(
         [
           { transformOrigin: '0 0', transform: `translate(${da.x - a.x}px, ${da.y - a.y}px) scale(${da.width / a.width})` },
@@ -63,6 +64,9 @@ export function Premiazione({ api, classifica, dalVivo, suona }: Proprieta) {
 
   if (!classifica.length) return <Cartello titolo="Eurovision Party">Grazie a tutti!</Cartello>
   const titolo = vittoria(classifica, true)
+  // Senza l'Eurovision c'è un gioco solo: basta il totale.
+  const colonne = classifica[0]!.puntiTop5 === null ? null : ['Eurovision', edizione.nome_gioco2]
+  const doppia = classifica.length > IN_COLONNA
   return (
     <div ref={riquadro} className="tutta">
       {podio ? (
@@ -74,13 +78,22 @@ export function Premiazione({ api, classifica, dalVivo, suona }: Proprieta) {
       ) : (
         <div className="scena riepilogo">
           <h1>La classifica della serata</h1>
-          <Classifica
-            api={api} ferma
-            righe={classifica.map((r) => ({
-              ...r, classe: usciti.includes(r.id) ? 'esce' : undefined,
-              somma: r.puntiTop5 === null ? undefined : `${r.puntiTop5} + ${r.punti - r.puntiTop5} =`,
-            }))}
-          />
+          <div className={doppia ? 'tabella larga' : 'tabella'}>
+            {colonne && (
+              <div className="intestazioni" aria-hidden="true">
+                {(doppia ? [0, 1] : [0]).map((i) => (
+                  <div key={i} className="celle">{[...colonne, 'Totale'].map((c) => <span key={c}>{c}</span>)}</div>
+                ))}
+              </div>
+            )}
+            <Classifica
+              api={api} ferma
+              righe={classifica.map((r) => ({
+                ...r, classe: usciti.includes(r.id) ? 'esce' : undefined,
+                celle: colonne?.map((nome, i) => ({ nome, punti: i ? r.punti - r.puntiTop5! : r.puntiTop5! })),
+              }))}
+            />
+          </div>
         </div>
       )}
     </div>

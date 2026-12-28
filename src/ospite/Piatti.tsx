@@ -116,7 +116,6 @@ export function Piatti(schermata: Schermata) {
                 <h2>{piatto.nome}</h2>
               </div>
               <p className="nota">Ingredienti: {piatto.ingredienti.join(', ')}</p>
-              <p className="nota">Allergeni: {piatto.allergeni}</p>
               {fase === 'aperta' && <Possibili piatto={piatto} risposte={risposte} />}
               {fase === 'chiusa' && <Elenco piatto={piatto} mia={mie[piatto.id]} />}
               {fase === 'svelati' && <Esito piatto={piatto} giusta={giuste[piatto.id]} mia={gioca ? mie[piatto.id] ?? null : undefined} />}

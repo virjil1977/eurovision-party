@@ -604,7 +604,7 @@ describe('il presentatore', () => {
 describe('con il Gioco della serata', () => {
   const opzioni = ['Menta', 'Curry', 'Anice', 'Aneto', 'Timo'].map((testo, i) => ({ id: `o${i}`, testo }))
   const piatto = (n: number) => ({
-    id: `p${n}`, ordine: n, nome: `Piatto ${n}`, ingredienti: ['Riso'], allergeni: 'nessuno', immagine: null, giusta: 'o0',
+    id: `p${n}`, ordine: n, nome: `Piatto ${n}`, ingredienti: ['Riso'], immagine: null, giusta: 'o0',
     opzioni,
   })
   // Lia indovina il primo piatto, il secondo nessuno: Lia 12 + 50, Pina 52, Gino 12.

@@ -422,7 +422,7 @@ describe('piatti', () => {
           ordine: 1,
           nome: 'Piatto 1',
           ingredienti: ['Farina', 'Uova'],
-          allergeni: 'glutine, uova',
+          allergeni: null,
           immagine: null,
         },
       ])
@@ -454,7 +454,7 @@ describe('piatti', () => {
       const prima = await opzioni(A, p1)
       expect(await opzioni(B, p1)).toEqual(prima)
       for (let i = 0; i < 5; i++) {
-        const stesso = await chiama(REGIA, 'salva_piatto', id, piatto(1, { id: p1, nome: 'Torta', allergeni: 'nessuno' }))
+        const stesso = await chiama(REGIA, 'salva_piatto', id, piatto(1, { id: p1, nome: 'Torta' }))
         expect(stesso).toBe(p1)
       }
       expect(await opzioni(A, p1)).toEqual(prima)
@@ -526,9 +526,6 @@ describe('piatti', () => {
         piatto(3, { sbagliate: null }),
         piatto(3, { misterioso: '' }),
         piatto(3, { misterioso: null }),
-        piatto(3, { allergeni: '' }),
-        piatto(3, { allergeni: ' \u00a0' }),
-        piatto(3, { allergeni: null }),
         piatto(3, { nome: ' ' }),
         piatto(3, { ingredienti: null }),
         piatto(3, { ingredienti: [] }),
@@ -571,9 +568,9 @@ describe('piatti', () => {
       for (const p of rifiutati) {
         await expect(chiama(REGIA, 'salva_piatto', id, p)).rejects.toThrow('piatti_gia_votati')
       }
-      await chiama(REGIA, 'salva_piatto', id, piatto(1, { id: p1, allergeni: 'glutine, uova, latte' }))
-      expect(await leggi(A, 'select allergeni from piatti where id = $1', [p1])).toEqual([
-        { allergeni: 'glutine, uova, latte' },
+      await chiama(REGIA, 'salva_piatto', id, piatto(1, { id: p1, ingredienti: ['Farina', 'Latte'] }))
+      expect(await leggi(A, 'select ingredienti from piatti where id = $1', [p1])).toEqual([
+        { ingredienti: ['Farina', 'Latte'] },
       ])
       expect(await opzioni(A, p1)).toEqual(prima)
       expect(await leggi(A, 'select opzione from voti_piatti')).toEqual([{ opzione: prima[0].id }])

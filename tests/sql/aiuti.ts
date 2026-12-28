@@ -90,7 +90,6 @@ export const piatto = (ordine: number, altro: object = {}) => ({
   ordine,
   nome: `Piatto ${ordine}`,
   ingredienti: ['Farina', 'Uova'],
-  allergeni: 'glutine, uova',
   misterioso: 'Cannella',
   sbagliate: ['Zenzero', 'Curry', 'Menta', 'Anice'],
   ...altro,

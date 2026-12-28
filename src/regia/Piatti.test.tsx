@@ -19,7 +19,7 @@ afterEach(() => {
 
 const POSSIBILI = ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Menta']
 const piatto = (n: number, nome: string, altro: Partial<PiattoFinto> = {}): PiattoFinto => ({
-  id: `p${n}`, ordine: n, nome, ingredienti: ['Farina', 'Uova'], allergeni: 'glutine, uova', immagine: null,
+  id: `p${n}`, ordine: n, nome, ingredienti: ['Farina', 'Uova'], immagine: null,
   opzioni: POSSIBILI.map((testo, i) => ({ id: `p${n}-${i}`, testo })), giusta: `p${n}-2`, ...altro,
 })
 const TRE = () => [piatto(1, 'Lasagne'), piatto(2, 'Torta'), piatto(3, 'Zuppa')]
@@ -48,12 +48,11 @@ const premiDi = (nome: string, tasto: string | RegExp) => fireEvent.click(del(no
 const giusto = (n: number) => screen.getByRole('radio', { name: new RegExp(`È quello giusto.*${n}`) }) as HTMLInputElement
 const nonCe = (tasto: string | RegExp) => expect(screen.queryByRole('button', { name: tasto })).toBeNull()
 
-function compila({ nome = 'Focaccia', ingredienti = 'Farina\n\n  Olio  \n', possibili = POSSIBILI, giusta = 3, allergeni = 'glutine' } = {}) {
+function compila({ nome = 'Focaccia', ingredienti = 'Farina\n\n  Olio  \n', possibili = POSSIBILI, giusta = 3 } = {}) {
   scrivi('Nome del piatto', nome)
   scrivi(/Ingredienti visibili/, ingredienti)
   possibili.forEach((testo, i) => scrivi(`Possibile ingrediente ${i + 1}`, testo))
   if (giusta) fireEvent.click(giusto(giusta))
-  scrivi('Allergeni', allergeni)
 }
 const scegliFoto = (nome = /foto/) =>
   act(async () => void fireEvent.change(campo(nome), { target: { files: [new File(['x'], 'cena.jpg', { type: 'image/jpeg' })] } }))
@@ -169,7 +168,6 @@ describe('elenco', () => {
     await pronti([piatto(1, 'Lasagne', { immagine: 'l.jpg' }), piatto(2, 'Torta')], { file: { 'l.jpg': 'finta:l' } })
     const lasagne = del('Lasagne')
     lasagne.getByText('Ingredienti: Farina, Uova')
-    lasagne.getByText('Allergeni: glutine, uova')
     expect(lasagne.getAllByRole('listitem').map((r) => r.textContent)).toEqual(['Uvetta', 'Capperi', 'Pinoli (giusto)', 'Alici', 'Menta'])
     await waitFor(() => expect(document.querySelector('img.foto-piatto')?.getAttribute('src')).toBe('finta:l'))
     expect(document.querySelectorAll('span.foto-piatto')).toHaveLength(1)
@@ -244,7 +242,7 @@ describe('modulo', () => {
     premi('Salva il piatto')
     await waitFor(() => expect(nomi()).toEqual(['Focaccia']))
     expect(vi.mocked(api.salvaPiatto).mock.calls).toEqual([[ED, {
-      id: undefined, ordine: 1, nome: 'Focaccia', ingredienti: ['Farina', 'Olio'], allergeni: 'glutine',
+      id: undefined, ordine: 1, nome: 'Focaccia', ingredienti: ['Farina', 'Olio'],
       misterioso: 'Pinoli', sbagliate: ['Uvetta', 'Capperi', 'Alici', 'Menta'],
     }]])
     await premiPronto('Aggiungi un piatto')
@@ -256,7 +254,6 @@ describe('modulo', () => {
     ['gli ingredienti', { ingredienti: ' \n ' }, 'Scrivi almeno un ingrediente.'],
     ['un possibile', { possibili: ['Uvetta', 'Capperi', ' ', 'Alici', 'Menta'] }, 'Scrivi un ingrediente.'],
     ['quello giusto', { giusta: 0 }, 'Segna quello giusto.'],
-    ['gli allergeni', { allergeni: '' }, 'Scrivi gli allergeni, oppure: nessuno.'],
     ['doppione', { possibili: ['Caffè', 'Capperi', ' CAFFE ', 'Alici', 'Menta'] }, 'È uguale al possibile ingrediente 1.'],
     ['già visibile', { possibili: ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'farina'] }, 'È già fra gli ingredienti visibili.'],
   ])('manca o non va %s: lo dice e non chiama il database', async (_caso, dati, testo) => {

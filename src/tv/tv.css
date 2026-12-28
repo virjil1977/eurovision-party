@@ -433,8 +433,62 @@
   font-weight: 700;
 }
 
-.riepilogo > .classifica {
+.riepilogo .classifica {
   text-align: left;
+}
+
+/* Le colonne dei due giochi e del totale: la stessa griglia nelle intestazioni e nelle righe. */
+.tabella {
+  --cella: 48px;
+  --totale: 40px;
+  --bordo: 12px;
+}
+
+.celle {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: var(--cella) var(--cella) var(--totale);
+  align-items: center;
+  text-align: center;
+}
+
+.celle strong {
+  margin-left: 0;
+}
+
+.intestazioni {
+  display: flex;
+  padding: 0 var(--bordo) 8px 0;
+  color: var(--chiaro);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.intestazioni .celle {
+  align-items: end;
+}
+
+.tabella .classifica li {
+  padding-right: var(--bordo);
+  gap: 0.4em;
+}
+
+/* Le righe si misurano da qui, sotto le intestazioni. */
+.tabella .classifica {
+  position: relative;
+}
+
+.tabella .classifica .anello {
+  --lato: 32px;
+}
+
+/* Sui telefoni più stretti il posto serve al nome. */
+@media (max-width: 359px) {
+  .tabella .classifica .anello {
+    display: none;
+  }
 }
 
 /* Chi ha indovinato, quando arrivano i suoi punti. Il posto del premio c'è per tutti, così i punti restano in colonna. */
@@ -469,19 +523,6 @@
 .classifica .esce {
   transform: translateX(-120%);
   opacity: 0;
-}
-
-.classifica .somma {
-  margin-left: auto;
-  flex-shrink: 0;
-  white-space: nowrap;
-  color: var(--chiaro);
-}
-
-.somma + strong {
-  min-width: 1.7em;
-  margin-left: 0;
-  text-align: right;
 }
 
 .presenta {
@@ -1586,19 +1627,50 @@
   /* A tutto schermo: la classifica della serata prima del podio, e quella generale dopo il podio Eurovision. */
 
   .tv .riepilogo {
-    --alta: calc(44.5 * var(--u));
+    --alta: calc(40.5 * var(--u));
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   }
 
-  .tv .scena.riepilogo > .classifica {
-    grid-column: 1;
-    grid-row: 2;
-    width: calc(66 * var(--u));
+  .tv .tabella {
+    --cella: calc(11 * var(--u));
+    --totale: calc(9 * var(--u));
+    --bordo: calc(1.5 * var(--u));
+    width: calc(72 * var(--u));
     margin: 0 auto;
   }
 
-  .tv .scena.riepilogo > .doppia {
+  .tv .tabella.larga {
+    --cella: calc(6.6 * var(--u));
+    --totale: calc(5 * var(--u));
+    --bordo: calc(1 * var(--u));
     width: 100%;
+  }
+
+  .tv .intestazioni {
+    height: calc(4 * var(--u));
+    padding-bottom: calc(0.6 * var(--u));
+    align-items: end;
+    gap: calc(0.8 * var(--u));
+    font-size: calc(1.6 * var(--u));
+  }
+
+  .tv .larga .intestazioni {
+    padding-right: 0;
+    font-size: calc(1.2 * var(--u));
+  }
+
+  .tv .larga .intestazioni .celle {
+    flex: 1;
+    justify-content: end;
+    padding-right: var(--bordo);
+  }
+
+  .tv .tabella .classifica li {
+    padding-right: var(--bordo);
+  }
+
+  .tv .tabella .anello {
+    --lato: min(0.8 * var(--passo), 4 * var(--u));
   }
 
   .tv .scena.generale {

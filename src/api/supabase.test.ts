@@ -314,7 +314,7 @@ describe('letture', () => {
 
 describe('piatti', () => {
   it('li dà in ordine, con le possibilità come le ha mescolate il database', async () => {
-    const piatto = { id: 'p', ordine: 1, nome: 'Torta', ingredienti: ['Uova'], allergeni: 'uova', immagine: null }
+    const piatto = { id: 'p', ordine: 1, nome: 'Torta', ingredienti: ['Uova'], immagine: null }
     c.risposte.piatti = [ok([{
       ...piatto, piatti_opzioni: [{ id: 'b', testo: 'Menta', ordine: 2 }, { id: 'a', testo: 'Curry', ordine: 1 }],
     }])]
@@ -323,7 +323,7 @@ describe('piatti', () => {
     ])
     expect(c.letture).toEqual([{
       tabella: 'piatti', filtri: [['eq', 'edizione', 'e'], ['order', 'ordine']],
-      colonne: 'id, ordine, nome, ingredienti, allergeni, immagine, piatti_opzioni(id, testo, ordine)',
+      colonne: 'id, ordine, nome, ingredienti, immagine, piatti_opzioni(id, testo, ordine)',
     }])
   })
 
@@ -339,7 +339,7 @@ describe('piatti', () => {
   })
 
   it('risposte e modifiche chiamano la loro funzione', async () => {
-    const nuovo = { ordine: 1, nome: 'Torta', ingredienti: ['Uova'], allergeni: 'uova', misterioso: 'Curry', sbagliate: ['Menta'] }
+    const nuovo = { ordine: 1, nome: 'Torta', ingredienti: ['Uova'], misterioso: 'Curry', sbagliate: ['Menta'] }
     c.risposte.salva_piatto = [ok('p')]
     await api().votaPiatto('p', 'a')
     expect(c.rpc).toHaveBeenLastCalledWith('vota_piatto', { p_piatto: 'p', p_opzione: 'a' })

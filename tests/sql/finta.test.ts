@@ -139,8 +139,8 @@ describe('con il gioco dei piatti', () => {
     const c = await canzoni(REGIA, id)
     await chiama(REGIA, 'imposta_risultato', id, c.slice(0, 7))
     for (const n of [1, 2, 3]) await chiama(REGIA, 'salva_piatto', id, piatto(n))
-    const piatti = (await leggi<{ id: string; ordine: number; nome: string; ingredienti: string[]; allergeni: string; immagine: null }>(
-      REGIA, 'select id, ordine, nome, ingredienti, allergeni, immagine from piatti where edizione = $1 order by ordine', [id]))
+    const piatti = (await leggi<{ id: string; ordine: number; nome: string; ingredienti: string[]; immagine: null }>(
+      REGIA, 'select id, ordine, nome, ingredienti, immagine from piatti where edizione = $1 order by ordine', [id]))
     const giuste = Object.fromEntries((await leggi<{ piatto: string; opzione: string }>(
       REGIA, 'select piatto, opzione from piatti_segreti')).map((s) => [s.piatto, s.opzione]))
     const opzioni = await leggi<{ id: string; testo: string; piatto: string }>(

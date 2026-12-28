@@ -79,7 +79,6 @@ export interface Piatto {
   nome: string
   /** Quelli visibili. */
   ingredienti: string[]
-  allergeni: string
   /** Percorso nello spazio `piatti`. */
   immagine: string | null
   /** I cinque possibili, già mescolati dal database. */
@@ -92,7 +91,6 @@ export interface RigaPiatto {
   ordine: number
   nome: string
   ingredienti: string[]
-  allergeni: string
   misterioso: string
   sbagliate: string[]
 }

@@ -40,7 +40,7 @@ describe('ospiti', () => {
 
   it('se c’è il Gioco della serata dice a quanti ha risposto chi lo fa', async () => {
     const piatti = [1, 2].map((n) => ({
-      id: `p${n}`, ordine: n, nome: `Piatto ${n}`, ingredienti: ['Sale'], allergeni: 'nessuno', immagine: null,
+      id: `p${n}`, ordine: n, nome: `Piatto ${n}`, ingredienti: ['Sale'], immagine: null,
       opzioni: ['A', 'B', 'C', 'D', 'E'].map((testo) => ({ id: `p${n}-${testo}`, testo })), giusta: `p${n}-A`,
     }))
     const stato = {
@@ -306,7 +306,7 @@ describe('votazione', () => {
       const possibili = ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Menta'].map((testo, i) => ({ id: `o${i}`, testo }))
       const { api } = await apriSerata({ piatti_esclusa: false }, {
         ...ospiti, ufficiali: { [ED]: TUTTI }, risposte: { [ED]: { pina: { p1: 'o0' } } },
-        piatti: { [ED]: [{ id: 'p1', ordine: 1, nome: 'Torta', ingredienti: ['Uova'], allergeni: 'uova', immagine: null, opzioni: possibili, giusta: 'o0' }] },
+        piatti: { [ED]: [{ id: 'p1', ordine: 1, nome: 'Torta', ingredienti: ['Uova'], immagine: null, opzioni: possibili, giusta: 'o0' }] },
       })
       for (const [azione, chi] of passi) {
         await act(async () => void (await api.showAzione(ED, (await api.showVista(ED)).versione, azione, chi)))

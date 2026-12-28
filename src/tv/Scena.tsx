@@ -38,7 +38,7 @@ function Gioco({ api, edizione, vista, suona, accanto }: Proprieta) {
   const fine = useDopo(finito, attesa)
   const conclusione = { api, dalVivo: fine === 'dal vivo', suona }
   if (fine && top5?.classifica.length) return <Podio {...conclusione} edizione={edizione} classifica={top5.classifica} />
-  if (fine && piatti) return <Premiazione {...conclusione} classifica={piatti.classifica} />
+  if (fine && piatti) return <Premiazione {...conclusione} edizione={edizione} classifica={piatti.classifica} />
   const scena = piatti ? <Piatti api={api} piatti={piatti} /> : <Gara api={api} vista={vista} />
   return accanto ? <div className="accostata">{scena}{accanto}</div> : scena
 }

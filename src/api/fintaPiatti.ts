@@ -59,7 +59,6 @@ export function regiaPiatti(stato: StatoFinto, daCambiare: (ed: string) => Edizi
     async salvaPiatto(ed, riga) {
       daCambiare(ed)
       const nome = pulisci(riga.nome)
-      const allergeni = pulisci(riga.allergeni)
       const ingredienti = riga.ingredienti.map(pulisci)
       const misterioso = pulisci(riga.misterioso)
       const possibili = [...riga.sbagliate.map(pulisci), misterioso]
@@ -71,7 +70,7 @@ export function regiaPiatti(stato: StatoFinto, daCambiare: (ed: string) => Edizi
       const piatti = (stato.piatti[ed] ??= [])
       const prima = piatti.find((p) => p.id === riga.id)
       if (!riga.id && partito(ed)) no('show_iniziato')
-      if ((riga.id && !prima) || !nome || !allergeni
+      if ((riga.id && !prima) || !nome
         || !(Number.isInteger(riga.ordine) && riga.ordine >= 1 && riga.ordine <= MASSIMO)
         || piatti.some((p) => p !== prima && p.ordine === riga.ordine)) no('dati_non_validi')
 
@@ -84,7 +83,7 @@ export function regiaPiatti(stato: StatoFinto, daCambiare: (ed: string) => Edizi
       const opzioni = stesse ? prima.opzioni : mescola(possibili).map((testo) => ({ id: nuovoId('opzione'), testo }))
       const id = prima?.id ?? nuovoId('piatto')
       const nuovo: PiattoFinto = {
-        id, ordine: riga.ordine, nome, ingredienti, allergeni, immagine: prima?.immagine ?? null, opzioni,
+        id, ordine: riga.ordine, nome, ingredienti, immagine: prima?.immagine ?? null, opzioni,
         giusta: opzioni.find((o) => o.testo === misterioso)!.id,
       }
       stato.piatti[ed] = [...piatti.filter((p) => p !== prima), nuovo].sort((a, b) => a.ordine - b.ordine)

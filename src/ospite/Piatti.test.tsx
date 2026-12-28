@@ -10,12 +10,12 @@ import { ED, parte, persona } from '../regia/banco'
 const NOMI = ['Timballo', 'Polpette', 'Torta', 'Crema', 'Insalata']
 /** Di ogni piatto è giusta la Cannella. */
 const piatto = (n: number) => ({
-  id: `p${n}`, ordine: n, nome: NOMI[n - 1]!, ingredienti: ['Farina', 'Uova'], allergeni: 'glutine, uova', immagine: null,
+  id: `p${n}`, ordine: n, nome: NOMI[n - 1]!, ingredienti: ['Farina', 'Uova'], immagine: null,
   opzioni: ['Curry', 'Menta', 'Cannella', 'Anice', 'Timo'].map((testo) => ({ id: `p${n}-${testo}`, testo })), giusta: `p${n}-Cannella`,
 })
 const PIATTI = [1, 2, 3, 4, 5].map(piatto)
 const nuovo = {
-  ordine: 6, nome: 'Focaccia', ingredienti: ['Sale'], allergeni: 'glutine', misterioso: 'Patate', sbagliate: ['Uva', 'Salvia', 'Cipolla', 'Aglio'],
+  ordine: 6, nome: 'Focaccia', ingredienti: ['Sale'], misterioso: 'Patate', sbagliate: ['Uva', 'Salvia', 'Cipolla', 'Aglio'],
 }
 
 beforeEach(() => {
@@ -94,7 +94,6 @@ describe('quando non si gioca', () => {
   ])('%s: i piatti si leggono, i pulsanti non ci sono', async (_caso, edizione) => {
     await apri(conRisposte({ p1: 'p1-Curry' }), edizione)
     screen.getByText('Ora non si può rispondere.')
-    within(riquadro('Timballo')).getByText('Allergeni: glutine, uova')
     within(riquadro('Timballo')).getByText('Curry (la tua risposta)')
     expect(possibili()).toBe(0)
     expect(testo()).not.toContain('Tocca la tua risposta')
@@ -120,7 +119,7 @@ describe('quando non si gioca', () => {
 })
 
 describe('rispondere', () => {
-  it('ogni piatto ha nome, ingredienti, allergeni e i cinque possibili', async () => {
+  it('ogni piatto ha nome, ingredienti e i cinque possibili', async () => {
     await apri()
     screen.getByText(
       'Indovina l\'ingrediente misterioso: in ogni piatto ce n\'è uno che non è scritto. Quale? Tocca la tua risposta: puoi cambiarla finché il gioco non parte in TV.',
@@ -128,7 +127,6 @@ describe('rispondere', () => {
     screen.getByText('Hai risposto a 0 piatti su 5.')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(NOMI)
     within(riquadro('Torta')).getByText('Ingredienti: Farina, Uova')
-    within(riquadro('Torta')).getByText('Allergeni: glutine, uova')
     expect(within(riquadro('Torta')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Curry', 'Menta', 'Cannella', 'Anice', 'Timo'])
     expect(scelta('Torta')).toEqual([])
     // Non c'è un «Chiudi la votazione».

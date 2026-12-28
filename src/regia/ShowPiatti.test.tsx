@@ -15,7 +15,7 @@ afterEach(() => {
 const GIUSTO = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 const POSSIBILI = ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Menta']
 const piatto = (n: number, nome: string, giusta: number): PiattoFinto => ({
-  id: `p${n}`, ordine: n, nome, ingredienti: ['Farina'], allergeni: 'glutine', immagine: null,
+  id: `p${n}`, ordine: n, nome, ingredienti: ['Farina'], immagine: null,
   opzioni: POSSIBILI.map((testo, i) => ({ id: `p${n}-${i}`, testo })), giusta: `p${n}-${giusta}`,
 })
 /** Pina è prima nell'Eurovision (52 a 12), ma Lia indovina i due piatti, da 50 punti l'uno. Ada non fa nulla, Gino è da casa. */

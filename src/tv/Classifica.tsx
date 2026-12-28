@@ -10,8 +10,8 @@ export const IN_COLONNA = 16
 /** Con meno righe non si allargano oltre questa misura. */
 const RIGHE_MINIME = 8
 
-/** Senza `punti` il numero non si vede. `somma` dice da dove vengono, `freccia` va dopo. */
-type Riga = Mini & { posto: number; punti?: number | null; freccia?: ReactNode; classe?: string; somma?: string }
+/** Senza `punti` il numero non si vede. `celle` dice da dove vengono, una colonna per gioco; `freccia` va dopo. */
+type Riga = Mini & { posto: number; punti?: number | null; freccia?: ReactNode; classe?: string; celle?: { nome: string; punti: number }[] }
 
 interface Proprieta {
   api: Api
@@ -56,11 +56,19 @@ export function Classifica({ api, righe, attesa = [], evidenza, inScena, ferma: 
           <Anello presente={r.presente}><Ritratto api={api} persona={r} lato={36} /></Anello>
           <span className="nome" style={larghezzaACapo(r.nome, linee)}>{r.nome}</span>
           {!r.presente && <DaCasa />}
-          {r.somma && <span className="somma">{r.somma}</span>}
-          {r.punti != null && <strong>{r.punti}<span className="solo-voce"> {r.punti === 1 ? 'punto' : 'punti'}</span></strong>}
+          {r.celle ? (
+            <span className="celle">
+              {r.celle.map((c) => <span key={c.nome}><span className="solo-voce">{c.nome} </span>{c.punti}</span>)}
+              <Punti quanti={r.punti!} />
+            </span>
+          ) : r.punti != null && <Punti quanti={r.punti} />}
           {r.freccia}
         </li>
       ))}
     </ol>
   )
 }
+
+const Punti = ({ quanti }: { quanti: number }) => (
+  <strong>{quanti}<span className="solo-voce"> {quanti === 1 ? 'punto' : 'punti'}</span></strong>
+)

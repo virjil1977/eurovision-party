@@ -19,7 +19,6 @@ export interface BozzaPiatto {
   possibili: string[]
   /** Quale dei possibili, da 0. */
   giusta: number | null
-  allergeni: string
   /**
    * Solo per un piatto nuovo: i nomi con cui si è provato a salvarlo e quali piatti c'erano prima del primo
    * tentativo. Se si perde la risposta, così lo si riconosce, anche cambiandogli nome, e non si salva due volte.
@@ -28,12 +27,12 @@ export interface BozzaPiatto {
 }
 
 export const bozzaVuota = (): BozzaPiatto =>
-  ({ nome: '', ingredienti: '', possibili: Array<string>(QUANTI).fill(''), giusta: null, allergeni: '' })
+  ({ nome: '', ingredienti: '', possibili: Array<string>(QUANTI).fill(''), giusta: null })
 
-export function bozzaDi({ nome, ingredienti, opzioni, allergeni }: Piatto, giusta?: string): BozzaPiatto {
+export function bozzaDi({ nome, ingredienti, opzioni }: Piatto, giusta?: string): BozzaPiatto {
   const quale = opzioni.findIndex((o) => o.id === giusta)
   return {
-    nome, ingredienti: ingredienti.join('\n'), possibili: opzioni.map((o) => o.testo), giusta: quale < 0 ? null : quale, allergeni,
+    nome, ingredienti: ingredienti.join('\n'), possibili: opzioni.map((o) => o.testo), giusta: quale < 0 ? null : quale,
   }
 }
 
@@ -44,7 +43,7 @@ export const giaArrivato = ({ inviato }: BozzaPiatto, piatti: Piatto[]) =>
 const righe = (testo: string) => testo.split('\n').filter((r) => chiave(r)).map(pulisci)
 
 /** Per campo, che cosa manca o non va: le stesse regole del database, dette prima di chiamarlo. */
-function controlla({ nome, ingredienti, possibili, giusta, allergeni }: BozzaPiatto) {
+function controlla({ nome, ingredienti, possibili, giusta }: BozzaPiatto) {
   const visibili = righe(ingredienti).map(chiave)
   const chiavi = possibili.map(chiave)
   const errori = {
@@ -58,7 +57,6 @@ function controlla({ nome, ingredienti, possibili, giusta, allergeni }: BozzaPia
         : undefined
     }),
     giusta: giusta === null ? 'Segna quello giusto.' : undefined,
-    allergeni: pulisci(allergeni) ? undefined : 'Scrivi gli allergeni, oppure: nessuno.',
   }
   const { possibili: dei, ...altri } = errori
   return { errori, tuttoBene: ![...dei, ...Object.values(altri)].some(Boolean) }
@@ -133,7 +131,7 @@ export function SchedaPiatto(proprieta: Proprieta) {
         ordine = gia?.ordine ?? adesso.length + 1
       }
       const salvato = await api.salvaPiatto(edizione.id, {
-        id, ordine: ordine!, nome: pulisci(bozza.nome), ingredienti: righe(bozza.ingredienti), allergeni: pulisci(bozza.allergeni),
+        id, ordine: ordine!, nome: pulisci(bozza.nome), ingredienti: righe(bozza.ingredienti),
         misterioso: testi[bozza.giusta!]!, sbagliate: testi.filter((_, i) => i !== bozza.giusta),
       })
       if (!fotoNuova) return
@@ -189,11 +187,6 @@ export function SchedaPiatto(proprieta: Proprieta) {
         ))}
         {mostrati?.giusta && <p className="errore" role="alert">{mostrati.giusta}</p>}
       </fieldset>
-      <Campo
-        etichetta="Allergeni" autoComplete="off" value={bozza.allergeni} disabled={occupato} errore={mostrati?.allergeni}
-        cambia={(v) => cambia({ allergeni: v })}
-      />
-      <p className="nota">Anche quelli dell'ingrediente misterioso. Se non ce ne sono scrivi: nessuno.</p>
       <Foto
         {...{ api, edizione, piatto, rileggi, fotoNuova, setFotoNuova }} disabled={occupato} occupata={setFotoOccupata}
       />

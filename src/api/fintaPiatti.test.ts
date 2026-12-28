@@ -6,7 +6,7 @@ import type { Api, RigaPiatto } from './tipi'
 
 const ED = 'ed-2027'
 const riga = (ordine: number, altro: Partial<RigaPiatto> = {}): RigaPiatto => ({
-  ordine, nome: `Piatto ${ordine}`, ingredienti: ['Farina', 'Uova'], allergeni: 'glutine, uova',
+  ordine, nome: `Piatto ${ordine}`, ingredienti: ['Farina', 'Uova'],
   misterioso: 'Cannella', sbagliate: ['Zenzero', 'Curry', 'Menta', 'Anice'], ...altro,
 })
 const rifiuta = (cosa: Promise<unknown>, codice: string) => expect(cosa).rejects.toMatchObject({ codice })
@@ -74,7 +74,7 @@ describe('rispondere', () => {
 })
 
 describe('preparare i piatti', () => {
-  it('cinque possibilità diverse, allergeni obbligatori, nessuna già visibile', async () => {
+  it('cinque possibilità diverse, nessuna già visibile', async () => {
     const { regia } = await festa()
     const no = (altro: Partial<RigaPiatto>, codice = 'dati_non_validi') => rifiuta(regia.salvaPiatto(ED, riga(4, altro)), codice)
     await no({ sbagliate: ['Zenzero', 'Curry', 'Menta'] })
@@ -82,7 +82,6 @@ describe('preparare i piatti', () => {
     await no({ sbagliate: ['Zenzero', 'Curry', 'Menta', ' '] })
     await no({ ingredienti: [] })
     await no({ nome: ' ' })
-    await no({ allergeni: '' })
     await no({ ordine: 11 })
     await no({ ordine: 1 })
     await no({ id: 'nessuno' })
@@ -100,8 +99,8 @@ describe('preparare i piatti', () => {
       expect(await regia.salvaPiatto(ED, riga(2, { id: p2, ...cambio }))).toBe(p2)
     }
     const prima = (await ospite.piatti(ED))[0]!
-    await regia.salvaPiatto(ED, riga(1, { id: p1, nome: ' Torta  buona ', ingredienti: ['Latte'], allergeni: 'latte' }))
-    expect((await ospite.piatti(ED))[0]).toEqual({ ...prima, nome: 'Torta buona', ingredienti: ['Latte'], allergeni: 'latte' })
+    await regia.salvaPiatto(ED, riga(1, { id: p1, nome: ' Torta  buona ', ingredienti: ['Latte'] }))
+    expect((await ospite.piatti(ED))[0]).toEqual({ ...prima, nome: 'Torta buona', ingredienti: ['Latte'] })
     await ospite.votaPiatto(p1, null)
     await regia.salvaPiatto(ED, riga(1, { id: p1, ...altre }))
   })

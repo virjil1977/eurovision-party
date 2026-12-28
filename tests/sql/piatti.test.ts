@@ -134,9 +134,9 @@ describe('preparare i piatti', () => {
         await expect(salva(piatto(1, { id: p1, ...cambio }))).rejects.toThrow('piatti_gia_votati')
         expect(await salva(piatto(2, { id: p2, ...cambio }))).toBe(p2)
       }
-      await salva(piatto(1, { id: p1, nome: 'Torta', ingredienti: ['Latte'], allergeni: 'latte' }))
-      expect(await leggi(A, 'select nome, ingredienti, allergeni from piatti where id = $1', [p1])).toEqual([
-        { nome: 'Torta', ingredienti: ['Latte'], allergeni: 'latte' },
+      await salva(piatto(1, { id: p1, nome: 'Torta', ingredienti: ['Latte'] }))
+      expect(await leggi(A, 'select nome, ingredienti from piatti where id = $1', [p1])).toEqual([
+        { nome: 'Torta', ingredienti: ['Latte'] },
       ])
       const p3 = await salva(piatto(3))
       expect((await elenco(f.id)).map((x) => x.id)).toEqual([p1, p2, p3])
@@ -237,7 +237,7 @@ describe('preparare i piatti', () => {
         }
       }
       await bloccato()
-      await chiama(REGIA, 'salva_piatto', f.id, piatto(1, { id: p1, nome: 'Torta', allergeni: 'latte' }))
+      await chiama(REGIA, 'salva_piatto', f.id, piatto(1, { id: p1, nome: 'Torta' }))
       const foto = await caricaFoto(f.id, 50)
       await chiama(REGIA, 'imposta_foto_piatto', p1, foto)
       expect((await fai(f.id, 'piatto')).piatti).toMatchObject({ numero: 1, nome: 'Torta', immagine: foto })
@@ -423,7 +423,7 @@ describe('il gioco in TV', () => {
       await fai(f.id, 'avvia_piatti')
       await fai(f.id, 'piatto')
       await fai(f.id, 'svela')
-      const corretto = piatto(9, { id: f.piatti[0], nome: 'Torta', allergeni: 'latte' })
+      const corretto = piatto(9, { id: f.piatti[0], nome: 'Torta' })
       await chiama(REGIA, 'salva_piatto', f.id, corretto)
       const v = await vista(f.id)
       expect(v.piatti).toMatchObject({ numero: 1, nome: 'Torta', misterioso: 'Cannella' })
@@ -675,6 +675,8 @@ it('la 014 rimette in ordine le serate già cominciate', async () => {
   try {
     for (const nome of (await readdir(cartella)).filter((n) => n < '014')) await cp(join(cartella, nome), join(copia, nome))
     const vecchia = await apriFesta(TELEFONI, copia)
+    // Fino alla 015 gli allergeni erano obbligatori: i piatti di queste prove non li hanno più.
+    await vecchia.db.admin('alter table piatti alter column allergeni drop not null')
     const show = conShow(vecchia, TELEFONI)
     const passi = async (id: string) =>
       (await vecchia.db.admin<{ passi: { azione: string }[] }>('select passi from show where edizione = $1', [id]))[0]!

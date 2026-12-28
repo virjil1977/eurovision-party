@@ -37,7 +37,7 @@ it('piatti e risposte passano da una scheda all’altra, senza id ripetuti', asy
     return { api, regia }
   }
   const riga = (ordine: number) => ({
-    ordine, nome: `Piatto ${ordine}`, ingredienti: ['Uova'], allergeni: 'uova',
+    ordine, nome: `Piatto ${ordine}`, ingredienti: ['Uova'],
     misterioso: 'Curry', sbagliate: ['Menta', 'Aneto', 'Anice', 'Timo'],
   })
   /** L'avviso del browser, che qui non parte da solo. */

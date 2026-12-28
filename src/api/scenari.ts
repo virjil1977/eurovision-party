@@ -68,27 +68,27 @@ const CANZONI = [
 }))
 const PIENO = ['canzone-6', 'canzone-3', 'canzone-8', 'canzone-1', 'canzone-10', 'canzone-5', 'canzone-12']
 
-// Nome, ingredienti visibili, allergeni e i cinque possibili: il primo è quello giusto. Il secondo piatto è senza foto.
+// Nome, ingredienti visibili e i cinque possibili: il primo è quello giusto. Il secondo piatto è senza foto.
 const PIATTI = ([
   ['Timballo delle dodici stelle con melanzane, provola e una nevicata di mollica croccante',
-    ['Melanzane', 'Provola', 'Pasta corta', 'Pomodoro', 'Mollica di pane', 'Basilico'], 'glutine, latte',
+    ['Melanzane', 'Provola', 'Pasta corta', 'Pomodoro', 'Mollica di pane', 'Basilico'],
     ['Uvetta', 'Capperi', 'Pinoli', 'Alici', 'Noce moscata']],
-  ['Polpette in paillettes', ['Lenticchie', 'Carote', 'Pangrattato'], 'glutine, sesamo', ['Tahina', 'Curcuma', 'Menta', 'Cumino', 'Zenzero']],
-  ['Torta Bis', ['Farina', 'Uova', 'Zucchero', 'Cacao'], 'glutine, uova', ['Barbabietola', 'Caffè', 'Peperoncino', 'Zucchine', 'Birra scura']],
-  ['Crema del televoto', ['Ceci', 'Limone', 'Olio'], 'nessuno', ['Avocado', 'Aglio nero', 'Yuzu', 'Paprica affumicata', 'Coriandolo']],
-  ['Insalata Dodici Punti', ['Finocchi', 'Arance', 'Olive'], 'frutta a guscio', ['Pistacchi', 'Aneto', 'Miele', 'Pepe rosa', 'Melagrana']],
-  ['Involtini fuori scaletta', ['Verza', 'Riso', 'Funghi'], 'soia', ['Salsa di soia', 'Zafferano', 'Alloro', 'Castagne', 'Mele']],
-  ['Focaccia al ritornello', ['Farina', 'Olio', 'Sale grosso'], 'glutine', ['Patate', 'Rosmarino', 'Uva', 'Cipolla', 'Salvia']],
-  ['Zuppa della giuria', ['Zucca', 'Porri', 'Brodo vegetale'], 'latte, sedano', ['Gorgonzola', 'Amaretti', 'Mela verde', 'Curry', 'Latte di cocco']],
-  ['Bicchierini glitter', ['Yogurt', 'Biscotti', 'Lamponi'], 'glutine, latte', ['Cardamomo', 'Lavanda', 'Pepe nero', 'Rosa', 'Cannella']],
-  ['Spiedini senza stecca', ['Pollo', 'Peperoni', 'Lime'], 'arachidi', ['Burro di arachidi', 'Senape', 'Ananas', 'Paprica', 'Miele']],
-] as [string, string[], string, string[]][]).map(([nome, ingredienti, allergeni, possibili], i): PiattoFinto => {
+  ['Polpette in paillettes', ['Lenticchie', 'Carote', 'Pangrattato'], ['Tahina', 'Curcuma', 'Menta', 'Cumino', 'Zenzero']],
+  ['Torta Bis', ['Farina', 'Uova', 'Zucchero', 'Cacao'], ['Barbabietola', 'Caffè', 'Peperoncino', 'Zucchine', 'Birra scura']],
+  ['Crema del televoto', ['Ceci', 'Limone', 'Olio'], ['Avocado', 'Aglio nero', 'Yuzu', 'Paprica affumicata', 'Coriandolo']],
+  ['Insalata Dodici Punti', ['Finocchi', 'Arance', 'Olive'], ['Pistacchi', 'Aneto', 'Miele', 'Pepe rosa', 'Melagrana']],
+  ['Involtini fuori scaletta', ['Verza', 'Riso', 'Funghi'], ['Salsa di soia', 'Zafferano', 'Alloro', 'Castagne', 'Mele']],
+  ['Focaccia al ritornello', ['Farina', 'Olio', 'Sale grosso'], ['Patate', 'Rosmarino', 'Uva', 'Cipolla', 'Salvia']],
+  ['Zuppa della giuria', ['Zucca', 'Porri', 'Brodo vegetale'], ['Gorgonzola', 'Amaretti', 'Mela verde', 'Curry', 'Latte di cocco']],
+  ['Bicchierini glitter', ['Yogurt', 'Biscotti', 'Lamponi'], ['Cardamomo', 'Lavanda', 'Pepe nero', 'Rosa', 'Cannella']],
+  ['Spiedini senza stecca', ['Pollo', 'Peperoni', 'Lime'], ['Burro di arachidi', 'Senape', 'Ananas', 'Paprica', 'Miele']],
+] as [string, string[], string[]][]).map(([nome, ingredienti, possibili], i): PiattoFinto => {
   const id = `piatto-${i + 1}`
   const opzioni = possibili.map((testo, n) => ({ id: `${id}-${n + 1}`, testo }))
   // Quello giusto non sta sempre allo stesso posto.
   const taglio = (i * 2 + 3) % opzioni.length
   return {
-    id, ordine: i + 1, nome, ingredienti, allergeni, immagine: i === 1 ? null : `${id}.jpg`, giusta: opzioni[0]!.id,
+    id, ordine: i + 1, nome, ingredienti, immagine: i === 1 ? null : `${id}.jpg`, giusta: opzioni[0]!.id,
     opzioni: [...opzioni.slice(taglio), ...opzioni.slice(0, taglio)],
   }
 })
